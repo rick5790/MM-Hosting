@@ -51,7 +51,7 @@
 
 ### 验证、部署与回滚
 
-`check-cake-i18n.mjs` 新增支付列对齐、支付宝跨行锚点和窄屏汇率不拆分断言；`sh scripts/check-invariants.sh`、`sh scripts/ci/run-checks.sh`、`git diff --check` 全部通过。当前只修改本地 `index.html` 与测试脚本，尚未推送；真实 GPU、Safari/WebKit/iOS/Duo、微信内置浏览器和实机窄屏仍需设备验收。
+`check-cake-i18n.mjs` 新增支付列对齐、支付宝跨行锚点和窄屏汇率不拆分断言；`sh scripts/check-invariants.sh`、`sh scripts/ci/run-checks.sh`、`git diff --check` 全部通过。提交 `75b5253` 已推送到 `origin/7.6.1`；真实 GPU、Safari/WebKit/iOS/Duo、微信内置浏览器和实机窄屏仍需设备验收。
 
 防复发：支付行不要再用 flex 的百分比换行拼接，新增渠道必须同时定义宽视口三列、窄视口列宽和跨行内容锚点，并补充结构断言。
 
