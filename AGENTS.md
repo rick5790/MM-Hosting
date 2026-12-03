@@ -23,6 +23,8 @@
 - 重复账号检测只提供建议；忽略须按账号对持久化，不因重扫再次出现，不能自动合并。IP 只作为共享网络的弱信号；DOM/浏览器测试仅在本地运行，轻量 SQLite 回归必须显式指定临时 DB_FILE/UPLOAD_DIR，绝不对生产数据库运行测试种子。
 - 公开商品图片目前包括 `/uploads/collection/` 和 `/uploads/products/`；Nginx 的 CORP 例外必须覆盖两者，其他后台资源保持 `same-origin`，不能全放开 `/uploads/`。新增上传目录后用后台 `scripts/checkPublicImagePolicy.js --live` 核对实际菜单图片、旧图和受保护路径；HTTP 200 不代表浏览器可嵌入。
 - 官网商品说明的真值是 `products.description`，不是内部备注或图鉴的独立字段。图鉴/后台应展示同一份说明；没有 description 输入的图鉴重新上架操作必须保留旧说明，独立保存说明时不得夹带旧库存、价格或档期设置。
+- 后台折叠区的间距要加在实际 details 包装节点，不能只调整已被清零 margin 的原 section；全页布局使用共用间距变量并检查手机/展开屏的后置覆盖。运行后台 `scripts/checkAdminSpacingDom.js` 的本地 DOM 回归与契约，保留折叠状态、控件节点、弹窗及统计口径，不能在生产执行 DOM 压力测试。
+- 折叠标题只读本区块拥有的标题；正文去重限同一个最近 details 内的精确同名标题，并在整页/实时搜索共用的模板准备阶段完成。保留标题节点/ID、不同说明、数量和交互，不能全局隐藏标题元素或按相似文本删内容。
 
 # Frontend regressions: standing defences
 

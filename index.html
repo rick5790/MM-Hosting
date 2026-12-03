@@ -848,6 +848,8 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .portal-close{position:sticky;top:0;margin-left:auto;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid rgba(45,31,15,.1);background:rgba(255,255,255,.92);font-size:18px;color:var(--text);cursor:pointer;z-index:2;}
 /* 我的订单弹窗（与 shop-page.js / subpages.css 一致：上下结构 + 富订单卡 + 取消 + 历史 view） */
 #profileOverlay .portal-panel{width:min(100%,560px);max-height:min(88vh,940px);overflow:auto;}
+#paymentOverlay .portal-panel{width:min(100%,560px);max-height:min(88vh,940px);overflow:auto;}
+.payment-overlay-title{margin:.15rem 0 1rem;font-size:1.35rem;font-weight:800;color:#5f4633;}
 .shop-secondary-button--compact{min-height:44px;padding:.62rem 1rem;}
 .profile-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.2rem 0 .4rem;}
 .profile-head-label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#9a7d65;}
@@ -1094,18 +1096,27 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay{margin-bottom:.4rem;}
 .cake-pay-head{font-size:13px;font-weight:700;color:#5f4633;margin-bottom:.6rem;}
 .cake-pay-list{display:flex;flex-direction:column;gap:.55rem;}
-.cake-pay-item{display:flex;align-items:center;gap:.7rem;width:100%;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
+.cake-pay-item{display:flex;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
 .cake-pay-item:not(.cake-pay-item--rmb):hover{border-color:rgba(196,153,106,.5);background:#fffdfa;}
 .cake-pay-item.is-copied{border-color:rgba(74,140,88,.55);background:rgba(74,140,88,.08);}
 .cake-pay-item--rmb{cursor:default;align-items:flex-start;flex-wrap:wrap;}
 .cake-pay-brand{flex:0 0 auto;min-width:66px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:.28rem .55rem;border-radius:8px;text-align:center;color:#fff;}
 .cake-pay-brand--venmo{background:#3d95ce;}
 .cake-pay-brand--zelle{background:#6d1ed4;}
-.cake-pay-brand--rmb{background:#c0392b;}
-.cake-pay-value{flex:1;font-size:14px;font-weight:600;color:#2d1f0f;word-break:break-all;}
-.cake-pay-copy{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--accent);}
-.cake-pay-item.is-copied .cake-pay-copy{color:#3f8a54;}
-.cake-pay-rate{flex-basis:100%;font-size:11.5px;color:#8a6f5b;padding-left:calc(66px + .7rem);}
+.cake-pay-brand--rmb{background:#1677ff;}
+.cake-pay-brand--wechat{background:#07c160;}
+.cake-pay-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;min-height:34px;padding:.3rem .45rem;border-radius:9px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em;text-align:center;}
+.cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
+.cake-pay-item--unavailable{cursor:default;opacity:.88;}
+.cake-pay-item--unavailable .cake-pay-value{color:#765f52;text-align:center;}
+.cake-pay-value{flex:1;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;word-break:break-word;}
+.cake-pay-copy,.cake-pay-live{display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;min-height:32px;padding:0 .55rem;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;}
+.cake-pay-copy{background:#806c67;color:#fff;}
+.cake-pay-item.is-copied .cake-pay-copy{background:#3f8a54;color:#fff;}
+.cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;flex-basis:100%;padding-left:calc(66px + .7rem);}
+.cake-pay-live{background:#e3e4de;color:#426451;}
+.cake-pay-rate{font-size:11.5px;color:#8a6f5b;}
+.cake-pay-unavailable{flex-basis:100%;font-size:11.5px;font-weight:700;color:#a04a3f;padding-left:calc(66px + .7rem);}
 /* 询单成功界面 */
 .cake-success{text-align:center;padding:1.2rem 0 .4rem;}
 .cake-success-icon{display:flex;align-items:center;justify-content:center;width:66px;height:66px;margin:.4rem auto 1.2rem;border-radius:999px;background:#5a7c61;color:#fff;font-size:2rem;font-weight:800;box-shadow:0 12px 26px rgba(90,124,97,.28);}
@@ -2892,6 +2903,14 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   </div>
 </div>
 
+<div class="portal-overlay" id="paymentOverlay" hidden>
+  <div class="portal-overlay-backdrop" data-payment-close></div>
+  <div class="portal-panel" role="dialog" aria-modal="true" aria-labelledby="paymentOverlayTitle">
+    <button class="portal-close" type="button" aria-label="关闭付款方式" data-payment-close>×</button>
+    <div id="paymentOverlayBody"></div>
+  </div>
+</div>
+
 <div class="portal-overlay" id="adminOverlay" hidden>
   <div class="portal-overlay-backdrop" data-admin-close></div>
   <div class="portal-panel" role="dialog" aria-modal="true" aria-labelledby="adminOverlayTitle">
@@ -2946,6 +2965,8 @@ const orderReviewOverlay = document.getElementById('orderReviewOverlay');
 const orderReviewBody = document.getElementById('orderReviewBody');
 const profileOverlay = document.getElementById('profileOverlay');
 const profileOverlayBody = document.getElementById('profileOverlayBody');
+const paymentOverlay = document.getElementById('paymentOverlay');
+const paymentOverlayBody = document.getElementById('paymentOverlayBody');
 const adminOverlay = document.getElementById('adminOverlay');
 const adminOverlayBody = document.getElementById('adminOverlayBody');
 let mobileDrawerCloseTimer = null;
@@ -3375,7 +3396,7 @@ const orderPortalCopy = {
     payAutoCancel: '请在下单后 60 小时内完成付款，到期未付款订单会自动取消。',
     viewPayment: '查看付款方式',
     hidePayment: '收起付款方式',
-    payMethodsHead: '付款方式（任选其一）',
+    payMethodsHead: '付款方式',
     payCountdownLabel: '剩余付款时间',
     payCountdownOver: '付款倒计时已结束，请及时付款',
     balanceReminderTitle: '账户有可用余额',
@@ -3479,7 +3500,7 @@ const orderPortalCopy = {
     payAutoCancel: 'Please pay within 60 hours of placing your order. Unpaid orders are cancelled automatically.',
     viewPayment: 'View payment methods',
     hidePayment: 'Hide payment methods',
-    payMethodsHead: 'Payment methods (pick one)',
+    payMethodsHead: 'Payment methods',
     payCountdownLabel: 'Time left to pay',
     payCountdownOver: 'Payment countdown has ended. Please complete payment as soon as possible.',
     balanceReminderTitle: 'Account balance available',
@@ -4023,6 +4044,16 @@ function openOverlay(overlay) {
   document.body.style.overflow = 'hidden';
 }
 
+function openPaymentOverlay(price) {
+  if (!paymentOverlay || !paymentOverlayBody) return;
+  const copy = getOrderCopy();
+  paymentOverlayBody.innerHTML = `
+    <div class="payment-overlay-title" id="paymentOverlayTitle">${escapeHtml(copy.payMethodsHead)}</div>
+    ${cakePayBlockHtml(price, '', false)}`;
+  openOverlay(paymentOverlay);
+  refreshCakeRmb();
+}
+
 function getSavedNickname() {
   const u = siteState.auth && siteState.auth.user;
   if (!u) return '';
@@ -4230,15 +4261,12 @@ function renderOrderCard(order, allowCancel) {
   }
 
   // 未付款的本周订单：付款方式默认收起，点按钮展开（与蛋糕订单卡同一套开关）。
-  const payPanelId = `order-${order.id}`;
   const payMethodsHtml = !paid && (['pending', 'timeout_unpaid'].includes(String(order.status || '')) || cancelled) ? `
     <div class="my-order-btnrow">
       <button class="my-order-paybtn" type="button" aria-expanded="false"
-        data-pay-toggle="${escapeHtml(payPanelId)}"
-        data-pay-label-open="${escapeHtml(c.viewPayment)}"
-        data-pay-label-close="${escapeHtml(c.hidePayment)}" ${cancelled ? 'disabled aria-disabled="true"' : ''}>${escapeHtml(c.viewPayment)}</button>
+        data-payment-open data-payment-price="${escapeHtml(amountDue)}" ${cancelled ? 'disabled aria-disabled="true"' : ''}>${escapeHtml(c.viewPayment)}</button>
     </div>
-    <div class="my-order-paypanel" data-pay-panel="${escapeHtml(payPanelId)}" hidden>${cakePayBlockHtml(amountDue, c.payMethodsHead)}</div>` : '';
+    ` : '';
 
   const updatedHtml = unread ? `
     <div class="my-order-updated">
@@ -5544,8 +5572,8 @@ const CAKE_COPY = {
     notes: '备注（选填）', notesPlaceholder: '口味调整、字牌、过敏原等',
     warningTitle: '⚠️ 此处为「询单」，不是最终下单',
     warning: '提交后请<strong>微信联系店家</strong>确认口味 / 自提时间与付款，<strong>确认后才会开始制作</strong>。',
-    payment: '付款方式（任选其一，确认后支付）', copy: '复制', copied: '已复制 ✓',
-    rmb: '人民币', rmbMethods: '微信 / 支付宝', rateLoading: '汇率加载中…',
+    payment: '付款方式（确认后支付）', copy: '复制', copied: '已复制 ✓',
+    rmb: '人民币', rmbMethods: '支付宝', wechatPayUnavailable: '暂不支持微信支付', rateLoading: '汇率加载中…',
     rate: '实时汇率', rateFailed: '汇率获取失败，请询问店家',
     submit: '提交询单', submitting: '提交中…', submitFailed: '提交失败，请稍后再试',
     successTitle: '询单已提交！',
@@ -5572,8 +5600,8 @@ const CAKE_COPY = {
     notes: 'Notes (optional)', notesPlaceholder: 'Flavor requests, cake message, allergies, etc.',
     warningTitle: '⚠️ This is an inquiry, not a confirmed order',
     warning: 'After submitting, <strong>contact us on WeChat</strong> to confirm the flavor, pickup time and payment. <strong>We only start making your cake after confirmation.</strong>',
-    payment: 'Payment options (choose one; pay after confirmation)', copy: 'Copy', copied: 'Copied ✓',
-    rmb: 'CNY', rmbMethods: 'WeChat Pay / Alipay', rateLoading: 'Loading exchange rate…',
+    payment: 'Payment options (pay after confirmation)', copy: 'Copy', copied: 'Copied ✓',
+    rmb: 'CNY', rmbMethods: 'Alipay', wechatPayUnavailable: 'WeChat Pay currently unavailable', rateLoading: 'Loading exchange rate…',
     rate: 'Live rate', rateFailed: 'Exchange rate unavailable. Please ask us.',
     submit: 'Submit inquiry', submitting: 'Submitting…', submitFailed: 'Unable to submit. Please try again later.',
     successTitle: 'Inquiry submitted!',
@@ -5879,26 +5907,39 @@ function renderCakeReview() {
 }
 
 // 付款方式区块（Venmo / Zelle 可复制 + 人民币实时汇率），询单确认页与订单卡共用。
-function cakePayBlockHtml(price, head) {
+function cakePayLogoHtml(type) {
+  const logos = {
+    zelle: '<span class="cake-pay-logo cake-pay-brand--zelle" role="img" aria-label="Zelle"><img src="assets/images/payment/zelle.svg" alt="" aria-hidden="true"></span>',
+    venmo: '<span class="cake-pay-logo cake-pay-brand--venmo" role="img" aria-label="Venmo"><img src="assets/images/payment/venmo.svg" alt="" aria-hidden="true"></span>',
+    alipay: '<span class="cake-pay-logo cake-pay-brand--rmb" role="img" aria-label="Alipay"><img src="assets/images/payment/alipay.svg" alt="" aria-hidden="true"></span>',
+    wechat: '<span class="cake-pay-logo cake-pay-brand--wechat" role="img" aria-label="WeChat Pay"><img src="assets/images/payment/wechat.svg" alt="" aria-hidden="true"></span>'
+  };
+  return logos[type] || '';
+}
+function cakePayBlockHtml(price, head, includeHead = true) {
   const copy = getCakeCopy();
   return `
     <div class="cake-pay">
-      <div class="cake-pay-head">${escapeHtml(head || copy.payment)}</div>
+      ${includeHead ? `<div class="cake-pay-head">${escapeHtml(head || copy.payment)}</div>` : ''}
       <div class="cake-pay-list">
         <button class="cake-pay-item" type="button" data-cake-copy="makkiemua">
-          <span class="cake-pay-brand cake-pay-brand--venmo">Venmo</span>
+          ${cakePayLogoHtml('venmo')}
           <span class="cake-pay-value">makkiemua</span>
           <span class="cake-pay-copy">${copy.copy}</span>
         </button>
         <button class="cake-pay-item" type="button" data-cake-copy="makkiemua@gmail.com">
-          <span class="cake-pay-brand cake-pay-brand--zelle">Zelle</span>
+          ${cakePayLogoHtml('zelle')}
           <span class="cake-pay-value">makkiemua@gmail.com</span>
           <span class="cake-pay-copy">${copy.copy}</span>
         </button>
         <div class="cake-pay-item cake-pay-item--rmb">
-          <span class="cake-pay-brand cake-pay-brand--rmb">${copy.rmb}</span>
+          ${cakePayLogoHtml('alipay')}
           <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥— · ${copy.rmbMethods}</span>
-          <span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span>
+          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">• ${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
+        </div>
+        <div class="cake-pay-item cake-pay-item--unavailable">
+          ${cakePayLogoHtml('wechat')}
+          <span class="cake-pay-value">${copy.wechatPayUnavailable}</span>
         </div>
       </div>
     </div>`;
@@ -6029,10 +6070,9 @@ function renderCakeOrderCard(order, allowActions) {
       </div>
       ${(showPay || cancellable) ? `
       <div class="my-order-btnrow">
-        ${showPay ? `<button class="my-order-paybtn" type="button" aria-expanded="false" data-pay-label-open="${copy.showPayment}" data-pay-label-close="${copy.hidePayment}" data-pay-toggle="cake-${escapeHtml(order.id)}">${copy.showPayment}</button>` : ''}
+        ${showPay ? `<button class="my-order-paybtn" type="button" data-payment-open data-payment-price="${escapeHtml(price)}">${copy.showPayment}</button>` : ''}
         ${cancellable ? `<button class="my-order-cancel-btn" type="button" data-cake-cancel="${escapeHtml(order.id)}">${copy.cancel}</button>` : ''}
       </div>` : ''}
-      ${showPay ? `<div class="my-order-paypanel" data-pay-panel="cake-${escapeHtml(order.id)}" hidden>${cakePayBlockHtml(price)}</div>` : ''}
     </div>
   `;
 }
@@ -6163,22 +6203,17 @@ document.addEventListener('click', (event) => {
   const cancelEl = event.target.closest('[data-cake-cancel]');
   if (cancelEl) { cancelCakeOrder(cancelEl.getAttribute('data-cake-cancel')); return; }
 
-  // 订单卡「查看付款方式」——展开/收起该卡的付款方式（默认隐藏）。甜品卡与蛋糕卡共用。
-  const payToggleEl = event.target.closest('[data-pay-toggle]');
-  if (payToggleEl) {
-    if (payToggleEl.disabled || payToggleEl.closest('.is-cancelled')) return;
-    const id = payToggleEl.getAttribute('data-pay-toggle');
-    const panel = document.querySelector(`[data-pay-panel="${CSS.escape(id)}"]`);
-    if (panel) {
-      const willShow = panel.hidden;
-      panel.hidden = !willShow;
-      payToggleEl.textContent = willShow
-        ? (payToggleEl.dataset.payLabelClose || '收起付款方式')
-        : (payToggleEl.dataset.payLabelOpen || '查看付款方式');
-      payToggleEl.classList.toggle('is-open', willShow);
-      payToggleEl.setAttribute('aria-expanded', String(willShow));
-      if (willShow) refreshCakeRmb();
-    }
+  // 订单卡「查看付款方式」——打开独立付款弹窗，不在订单卡内展开。
+  const paymentOpenEl = event.target.closest('[data-payment-open]');
+  if (paymentOpenEl) {
+    if (paymentOpenEl.disabled || paymentOpenEl.closest('.is-cancelled')) return;
+    openPaymentOverlay(Number(paymentOpenEl.getAttribute('data-payment-price')) || 0);
+    return;
+  }
+
+  const paymentCloseEl = event.target.closest('[data-payment-close]');
+  if (paymentCloseEl) {
+    closeOverlay(paymentOverlay, paymentOverlayBody);
     return;
   }
 
@@ -6330,6 +6365,9 @@ document.addEventListener('keydown', (event) => {
     siteState.profileEditMode = false;
     siteState.profileView = 'main';
     closeOverlay(profileOverlay, profileOverlayBody);
+  }
+  if (event.key === 'Escape' && paymentOverlay && !paymentOverlay.hidden) {
+    closeOverlay(paymentOverlay, paymentOverlayBody);
   }
   if (event.key === 'Escape' && adminOverlay && !adminOverlay.hidden) {
     closeOverlay(adminOverlay, adminOverlayBody);
