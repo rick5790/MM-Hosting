@@ -256,4 +256,7 @@ assert(html.includes("wechatPayUnavailable: '暂不支持微信支付'"));
 assert.equal(rateLabel.textContent, '实时汇率 1 USD ≈ 7.20 CNY');
 assert(html.slice(html.indexOf('function applyBilingualLanguage(')).includes('refreshCakeLanguage();'));
 assert(html.includes('badge.textContent = getCakeCopy().copied;'));
+assert(html.includes('.cake-pay-item{display:grid;grid-template-columns:66px minmax(0,1fr) auto;'), 'Payment rows must keep logo, value and action columns aligned');
+assert(html.includes('.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;'), 'Alipay logo must anchor both the amount and rate rows');
+assert(html.includes('.cake-pay-rate{font-size:11px;white-space:nowrap;}'), 'Narrow payment rows must keep the live-rate label together');
 console.log('PASS cake orders: localized statuses/cancellation/errors and unchanged canonical API payloads');

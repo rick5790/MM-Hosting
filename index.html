@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="site-version" content="7.6">
+<meta name="site-version" content="7.6.1">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -1096,10 +1096,10 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay{margin-bottom:.4rem;}
 .cake-pay-head{font-size:13px;font-weight:700;color:#5f4633;margin-bottom:.6rem;}
 .cake-pay-list{display:flex;flex-direction:column;gap:.55rem;}
-.cake-pay-item{display:flex;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
+.cake-pay-item{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
 .cake-pay-item:not(.cake-pay-item--rmb):hover{border-color:rgba(196,153,106,.5);background:#fffdfa;}
 .cake-pay-item.is-copied{border-color:rgba(74,140,88,.55);background:rgba(74,140,88,.08);}
-.cake-pay-item--rmb{cursor:default;align-items:flex-start;flex-wrap:wrap;}
+.cake-pay-item--rmb{cursor:default;align-items:start;grid-template-columns:66px minmax(0,1fr);}
 .cake-pay-brand{flex:0 0 auto;min-width:66px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:.28rem .55rem;border-radius:8px;text-align:center;color:#fff;}
 .cake-pay-brand--venmo{background:#3d95ce;}
 .cake-pay-brand--zelle{background:#6d1ed4;}
@@ -1109,14 +1109,16 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
 .cake-pay-item--unavailable{cursor:default;opacity:.88;}
 .cake-pay-item--unavailable .cake-pay-value{color:#765f52;text-align:center;}
-.cake-pay-value{flex:1;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;word-break:break-word;}
+.cake-pay-value{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;overflow-wrap:anywhere;}
 .cake-pay-copy,.cake-pay-live{display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;min-height:32px;padding:0 .55rem;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;}
 .cake-pay-copy{background:#806c67;color:#fff;}
 .cake-pay-item.is-copied .cake-pay-copy{background:#3f8a54;color:#fff;}
-.cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;flex-basis:100%;padding-left:calc(66px + .7rem);}
+.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;align-self:start;}
+.cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;grid-column:2;min-width:0;width:100%;}
 .cake-pay-live{background:#e3e4de;color:#426451;}
 .cake-pay-rate{font-size:11.5px;color:#8a6f5b;}
-.cake-pay-unavailable{flex-basis:100%;font-size:11.5px;font-weight:700;color:#a04a3f;padding-left:calc(66px + .7rem);}
+.cake-pay-item--unavailable{grid-template-columns:66px minmax(0,1fr);}
+.cake-pay-item--unavailable .cake-pay-value{text-align:center;}
 /* 询单成功界面 */
 .cake-success{text-align:center;padding:1.2rem 0 .4rem;}
 .cake-success-icon{display:flex;align-items:center;justify-content:center;width:66px;height:66px;margin:.4rem auto 1.2rem;border-radius:999px;background:#5a7c61;color:#fff;font-size:2rem;font-weight:800;box-shadow:0 12px 26px rgba(90,124,97,.28);}
@@ -1152,6 +1154,13 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 @media(max-width:600px){
   .cake-pick-grid{grid-template-columns:1fr;}
   .cake-actions{flex-wrap:wrap;}
+  .cake-pay-item{grid-template-columns:60px minmax(0,1fr) auto;gap:.55rem;padding:.65rem .7rem;}
+  .cake-pay-item--rmb,.cake-pay-item--unavailable{grid-template-columns:60px minmax(0,1fr);}
+  .cake-pay-logo{width:60px;min-width:60px;min-height:32px;padding:.25rem .35rem;}
+  .cake-pay-copy,.cake-pay-live{flex-basis:58px;min-width:58px;font-size:11.5px;}
+  .cake-pay-value{font-size:13px;}
+  .cake-pay-rate-wrap{gap:.4rem;}
+  .cake-pay-rate{font-size:11px;white-space:nowrap;}
 }
 .qr-overlay[hidden]{display:none;}
 .qr-overlay{position:fixed;inset:0;z-index:320;display:grid;place-items:center;padding:24px;}

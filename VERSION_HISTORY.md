@@ -4,13 +4,17 @@
 
 ## 当前核验状态
 
+2026-12-02 远端核验：PR #76 已合并，main 合并提交为 `8a2be27`，`origin/main` 与已推送的 7.6 内容一致，当前正式版本仍为 `7.6`。本次 Duo 支付排列修复从该基线创建 hotfix 分支 `7.6.1`，已将 `VERSION` 与九个页面的 `site-version` 更新为 `7.6.1`；提交 `75b5253` 已推送到 `origin/7.6.1`，等待用户创建/合并 PR。
+
+2026-12-02 支付弹窗 Duo 窄视口排列修复：支付卡由 flex 改为稳定 grid 列，支付宝 logo 跨金额/汇率两行，窄屏邮箱与实时汇率保持在可读列内。新增支付布局回归断言；invariants、全量 CI 和 diff 检查通过。提交 `75b5253` 已推送到 `origin/7.6.1`，真实设备视觉仍待确认。
+
 2026-12-02 前端支付方式改为独立弹窗：订单卡不再内联展开支付资料，移除“任选其一/pick one”，加入本地支付宝/微信/Venmo/Zelle logo，支付宝为蓝色品牌底并单列“暂不支持微信支付”。中英文模板、复制按钮/实时状态尺寸及蛋糕询单契约同步更新；`check-cake-i18n.mjs`、invariants、全量 CI 和 diff 检查通过。提交 `f4d8912` 已推送到 `origin/7.6`；草稿 PR #76 仍等待营销公告，未合并、未发布；真实设备视觉仍待确认。
 
 2026-11-19 后续后台部署：统一去掉展开正文中与折叠栏完全相同的标题，保留不同说明、统计、交互及上一轮间距。JS/CSS 缓存 `20261119-fold-titles`，备份 `/home/ubuntu/admin-fold-titles-backup-V5aFq9`。360 项契约、本地 10 页 × 5 档结构及会员/订单/Pickup 回归通过，HTTPS 静态文件逐字节匹配，服务/API 正常，无重启或数据操作；main 本地镜像同步未提交。关联 FIX-20261119-02，真实浏览器/设备视觉仍待确认，前端待公告状态未操作。
 
 2026-11-19 后台独立部署补充：后台各页的折叠区、列表/表单和备货汇总间距加宽，CSS 缓存 `20261119-admin-spacing`；admin.js 与 KPI 注册表未变。备份 `/home/ubuntu/admin-spacing-backup-gYxIfQ`，358 项契约及本地 10 页 × 5 档结构回归通过，HTTPS 静态文件逐字节匹配、后台/API 200，PM2 PID 未变。后台 main 未提交镜像已同步；无数据库操作、服务重启或前端发布。下列前端 PR 状态为 11 月 18 日核验记录，本次未做新的分支/PR/合并操作，营销公告暂缓继续保留。
 
-核验日期：2026-11-18（America/Los_Angeles）；本次前端任务已重新 fetch，origin/main 仍为 `4af3ad9`。PR #75 的合并事实与该 main 合并提交一致；PR #76 已通过 GitHub 接口核验为 open、draft、未合并。
+核验日期：2026-11-18（America/Los_Angeles）；当时前端任务重新 fetch，origin/main 为 `4af3ad9`，PR #76 当时为 open、draft、未合并；2026-12-02 后续核验显示该 PR 已合并到 main，详见当前核验状态。
 
 - 仓库：`MM-Hosting`；远端：`rick5790/MM-Hosting`。
 - 当前工作分支：`7.6`，基线为刚 fetch 的 origin/main `4af3ad9`。用户随后明确要求数字分支并推送；核实本地/远端未占用 `7.6` 后，将尚未推送的 `fix/cake-inquiry-english` 改名。`VERSION` 与九个页面的 `site-version` 同步为 `7.6`。
@@ -90,7 +94,7 @@
 
 | 前端版本 | 合并日期 | PR | main 合并提交 | 主要内容 / 状态 |
 | --- | --- | --- | --- | --- |
-| 7.6 | 未合并 | [#76](https://github.com/rick5790/MM-Hosting/pull/76)，草稿 | — | 蛋糕询单双语；已推送、代码 CI 通过；等待营销公告，禁止自动合并/发布 |
+| 7.6 | 2026-12-02 | [#76](https://github.com/rick5790/MM-Hosting/pull/76) | `8a2be27` | 蛋糕询单双语与支付弹窗；已合并，客户站点部署及设备验收未核验 |
 | 7.5 | 2026-11-05 | [#75](https://github.com/rick5790/MM-Hosting/pull/75) | `4af3ad9` | Duo 外屏竖屏导览及 agent/版本/错题记录；已合并，客户站点部署及设备验收未核验 |
 | 7.4 | 2026-10-27 | [#74](https://github.com/rick5790/MM-Hosting/pull/74) | `2bf2da6` | 修复错题册、平板/展开触屏导航、Firefox 商品图布局；已合并 |
 | 7.3.1 | 2026-10-04、2026-10-09 | [#71](https://github.com/rick5790/MM-Hosting/pull/71)、[#72](https://github.com/rick5790/MM-Hosting/pull/72) | `d488d01`、`59d3199` | 手机菜单及蛋糕档期锁定；已合并 |
