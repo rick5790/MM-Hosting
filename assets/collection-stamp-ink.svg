@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 24">
+  <mask id="ink" maskUnits="userSpaceOnUse" x="0" y="0" width="30" height="24">
+    <path fill="white" d="M0 0h30v24H0z"/>
+    <path stroke="black" stroke-opacity=".33" stroke-width=".8" stroke-linecap="round"
+      d="M2 2h.4 M8 1l.5 .2 M16 3l.3 .1 M24 2l.5 .4 M28 5h.3 M4 7l.8 .3 M13 6h.3
+         M20 8l.6 .2 M1 11l.2 .2 M8 11l.8-.2 M16 12l.3 .3 M26 10l.6 .2 M29 14h.2
+         M4 16l.6 .3 M12 15h.2 M19 17l.5 .2 M23 15h.7 M2 21h.4 M9 19l.5 .3
+         M14 22l.6 .2 M21 21h.4 M25 20l.4 .4 M28 23h.2"/>
+    <path stroke="black" stroke-opacity=".54" stroke-width=".9" stroke-linecap="round"
+      d="M4 3h.4 M19 2l.7 .3 M10 8l.5 .4 M23 6h.6 M2 14h.3 M27 17l.6 .2 M6 22l.5 .3 M16 18h.6"/>
+  </mask>
+  <path mask="url(#ink)" d="M0 0h30v24H0z"/>
+</svg>
