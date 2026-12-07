@@ -297,8 +297,8 @@
       </div>
       <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
     return `${inDialog ? '' : `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>`}
-      <div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${viewToggle()}</div>
-      ${view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
+      <div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${inDialog ? '' : viewToggle()}</div>
+      ${!inDialog && view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
       ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
         <div role="navigation" class="mc-tiles" data-mc-track="more" aria-label="${copy[lang].more}">${others.map((other) => tile(other, 'mc-tile--more', false)).join('')}</div>
       </section>` : ''}`;
