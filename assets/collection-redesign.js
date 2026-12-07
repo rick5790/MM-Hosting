@@ -213,7 +213,7 @@
     const homeCategories = categories.filter(({ id }) => id !== 'ricepud');
     const pudding = categories.find(({ id }) => id === 'ricepud');
     if (pudding) homeCategories.splice(4, 0, pudding);
-    return `<div class="${list ? 'menu-shell mc-home-panel mc-home-panel--list' : 'mc-home-panel'}">
+    return `<div class="mc-home-panel${list ? ' mc-home-panel--list' : ''}">
       <div class="mc-panel-head"><h2 class="mc-serif">${copy[lang].section}</h2>${viewToggle()}</div>
       ${list ? legacyList() : `<div class="mc-home-carousel">
         <button type="button" class="mc-home-arrow mc-home-arrow--prev" aria-controls="mc-home-track" aria-label="${copy[lang].previousCards}" hidden></button>
@@ -296,7 +296,7 @@
     const strings = home ? [copy[lang].section] : category
       ? [localized(category.name), copy[lang].more, localized(categories[(categories.indexOf(category) + 1) % categories.length].name)]
       : [copy[lang].catalog];
-    if (view === 'cards') {
+    if (home || view === 'cards') {
       strings.push(...categories.map((entry) => localized(entry.name)));
       if (category && lang === 'zh') strings.push(...category.items.map((entry) => localized(entry.name)));
     } else if (!home && category) {
