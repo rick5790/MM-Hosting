@@ -9,6 +9,9 @@
 
 .mc-content *, .mc-content *::before, .mc-content *::after { box-sizing: border-box; min-width: 0; }
 .mc-content :focus-visible { outline: 2px solid var(--mc-ink); outline-offset: 3px; }
+/* The heading receives focus on route changes so assistive technology announces it. */
+.mc-title-row > h1[tabindex="-1"]:focus { outline: none; }
+.mc-content--catalog > .mc-title-row { padding-top: 24px; }
 .mc-content h1 { margin: 0; font-size: 28px; line-height: 1.2; text-wrap: balance; }
 .mc-serif { font-family: "Noto Serif SC", "Songti SC", STSong, serif; font-weight: 700; }
 .mc-content--catalog { max-width: 1100px; margin: 0 auto; }
@@ -26,24 +29,6 @@
 [data-collection-redesign="home"],
 [data-collection-redesign="home"] [data-collection-redesign-content] {
   scroll-margin-top: calc(var(--home-nav-height, 96px) + 12px);
-}
-
-.mc-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 20px 20px 8px;
-}
-
-.mc-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: #6f5a46;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
 }
 
 .mc-segment {
@@ -147,13 +132,31 @@
   height: 50px;
   border: 2px solid currentColor;
   border-radius: 50%;
-  background: rgba(255, 250, 242, .6);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.1;
   text-align: center;
   transform: rotate(-12deg);
   pointer-events: none;
+}
+
+/* Keep the small series label on list rows as a plain inline badge. */
+@supports ((mask-image: none) or (-webkit-mask-image: none)) {
+  .mc-stamp:not(.mc-list-series-stamp) {
+    border: 0;
+    opacity: .92;
+    -webkit-mask: url("collection-stamp-ink.svg") 0 0 / 24px 19.2px repeat;
+    mask: url("collection-stamp-ink.svg") 0 0 / 24px 19.2px repeat;
+  }
+
+  .mc-stamp:not(.mc-list-series-stamp)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    -webkit-mask: url("collection-stamp-edge.svg") center / contain no-repeat;
+    mask: url("collection-stamp-edge.svg") center / contain no-repeat;
+  }
 }
 
 .mc-content[lang="en"] .mc-stamp { font-size: 12px; }
@@ -363,7 +366,6 @@
   right: 14px;
   width: 72px;
   height: 72px;
-  background: rgba(255, 250, 242, .55);
   font-size: 14px;
   line-height: 1.2;
   transform: rotate(-14deg);
@@ -558,10 +560,25 @@
 .mc-old-name { font-size: 16px; font-weight: 600; }
 .mc-old-name.mc-gold { color: #e0b878; }
 .mc-old-meta { color: #c9ad8c; font-size: 13px; white-space: nowrap; }
+.mc-content .mc-list-series-heading { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.mc-content .mc-list-series-stamp {
+  position: static;
+  flex-direction: row;
+  gap: .2em;
+  width: auto;
+  height: auto;
+  padding: 2px 6px;
+  border-width: 1px;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 11px;
+  transform: none;
+}
 .mc-vlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 10px 20px 12px; }
 .mc-vitem { position: relative; margin: 0; overflow: hidden; border: 1px solid #eadfcd; border-radius: 20px; background: var(--mc-cream); }
 .mc-vitem img, .mc-vitem .mc-missing-photo { display: block; width: 100%; height: auto; aspect-ratio: 252 / 296; object-fit: cover; background: #efe6d8; }
 .mc-vitem .mc-code { left: 12px; top: 12px; }
+.mc-vitem .mc-list-item-stamp { top: 12px; right: 12px; }
 .mc-vitem figcaption { min-height: 48px; padding: 12px 16px; color: #3a2618; font-size: 15px; font-weight: 600; text-align: center; }
 
 @media (min-width: 700px) {
