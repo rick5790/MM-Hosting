@@ -558,10 +558,25 @@
 .mc-old-name { font-size: 16px; font-weight: 600; }
 .mc-old-name.mc-gold { color: #e0b878; }
 .mc-old-meta { color: #c9ad8c; font-size: 13px; white-space: nowrap; }
+.mc-content .mc-list-series-heading { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.mc-content .mc-list-series-stamp {
+  position: static;
+  flex-direction: row;
+  gap: .2em;
+  width: auto;
+  height: auto;
+  padding: 2px 6px;
+  border-width: 1px;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 11px;
+  transform: none;
+}
 .mc-vlist { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 10px 20px 12px; }
 .mc-vitem { position: relative; margin: 0; overflow: hidden; border: 1px solid #eadfcd; border-radius: 20px; background: var(--mc-cream); }
 .mc-vitem img, .mc-vitem .mc-missing-photo { display: block; width: 100%; height: auto; aspect-ratio: 252 / 296; object-fit: cover; background: #efe6d8; }
 .mc-vitem .mc-code { left: 12px; top: 12px; }
+.mc-vitem .mc-list-item-stamp { top: 12px; right: 12px; background: rgba(255, 250, 242, .9); }
 .mc-vitem figcaption { min-height: 48px; padding: 12px 16px; color: #3a2618; font-size: 15px; font-weight: 600; text-align: center; }
 
 @media (min-width: 700px) {

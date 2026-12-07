@@ -189,14 +189,20 @@
       return `<div class="menu-grid mc-home-list">${categories.map((category) => {
         const creative = category.id === 'creative';
         return `<a class="menu-card${creative ? ' menu-card--creative' : ''}" data-mc-series="${category.id}" href="${categoryLink(category)}">
-          <span class="menu-card-heading"><span class="menu-card-title${creative ? ' menu-card-title--creative' : ''}">${escapeHtml(localized(category.name))}</span></span>
+          <span class="menu-card-heading mc-list-series-heading">
+            <span class="menu-card-title${creative ? ' menu-card-title--creative' : ''}">${escapeHtml(localized(category.name))}</span>
+            ${stamp(category.stamp, 'mc-list-series-stamp', '#e0b878')}
+          </span>
           <span class="menu-card-icon">${copy[lang].listMeta}</span>
         </a>`;
       }).join('')}</div>`;
     }
     return `<ul class="mc-old-list">${categories.map((category) => `<li>
       <a class="mc-old-row" data-mc-series="${category.id}" href="${categoryLink(category)}">
-        <span class="mc-old-name${category.id === 'creative' ? ' mc-gold' : ''}">${escapeHtml(localized(category.name))}</span>
+        <span class="mc-list-series-heading">
+          <span class="mc-old-name${category.id === 'creative' ? ' mc-gold' : ''}">${escapeHtml(localized(category.name))}</span>
+          ${stamp(category.stamp, 'mc-list-series-stamp', '#e0b878')}
+        </span>
         <span class="mc-old-meta">${copy[lang].listMeta}</span>
       </a></li>`).join('')}</ul>`;
   }
@@ -271,9 +277,11 @@
     </article>`;
   }
 
-  function listItem(item, index) {
+  function listItem(category, item, index) {
+    const [, ink] = category.palette[index % category.palette.length];
     return `<figure class="mc-vitem">${itemImage(item, index, '(min-width: 1100px) 343px, (min-width: 700px) 30vw, calc(100vw - 40px)')}
-      ${itemCode(item)}<figcaption>${escapeHtml(localized(item.name))}${itemCopy(item)}</figcaption>
+      ${itemCode(item)}${stamp(item.stamp, 'mc-list-item-stamp', ink)}
+      <figcaption>${escapeHtml(localized(item.name))}${itemCopy(item)}</figcaption>
     </figure>`;
   }
 
@@ -298,7 +306,7 @@
       <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
     return `${inDialog ? '' : `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>`}
       <div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${inDialog ? '' : viewToggle()}</div>
-      ${!inDialog && view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
+      ${!inDialog && view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map((item, index) => listItem(category, item, index)).join('')}</div>`}
       ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
         <div role="navigation" class="mc-tiles" data-mc-track="more" aria-label="${copy[lang].more}">${others.map((other) => tile(other, 'mc-tile--more', false)).join('')}</div>
       </section>` : ''}`;
