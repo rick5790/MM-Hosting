@@ -20,15 +20,18 @@
   const defaultTile = '#d2b89c';
   const defaultInk = '#4a2e1e';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const phoneLayout = window.matchMedia('(max-width: 820px), (max-width: 980px) and (max-height: 500px) and (orientation: landscape)');
   const copy = {
     zh: {
       catalog: 'Makkie 图鉴', back: '‹ Makkie 图鉴', more: '其他系列',
+      close: '关闭',
       section: '甜品图鉴', next: '下一系列', item: '甜品',
       listMeta: '查看图鉴', view: '显示方式', cards: '卡片', list: '列表',
       previousCards: '向左查看更多系列', nextCards: '向右查看更多系列'
     },
     en: {
       catalog: 'Makkie Collection', back: '‹ Makkie Collection', more: 'More collections',
+      close: 'Close',
       section: 'Dessert Collection', next: 'Next collection', item: 'Dessert',
       listMeta: 'View collection', view: 'View', cards: 'Cards', list: 'List',
       previousCards: 'Scroll left to see more collections', nextCards: 'Scroll right to see more collections'
@@ -44,6 +47,11 @@
   let homeCarouselResizeObserver;
   let hoveredPile = null;
   let touchTrigger = null;
+  let seriesDialog;
+  let seriesDialogBody;
+  let phoneSeriesId = '';
+  let inlineSeriesId = '';
+  let seriesOpenerId = '';
 
   function getLanguage() {
     return /^en\b/i.test(document.documentElement.lang) ? 'en' : 'zh';
@@ -127,6 +135,10 @@
     return categories.find((category) => category.id === location.hash.slice(1)) || null;
   }
 
+  function useSeriesDialog() {
+    return phoneLayout.matches && typeof window.HTMLDialogElement?.prototype.showModal === 'function';
+  }
+
   function categoryLink(category) {
     return `${home ? 'collection.html' : ''}#${category.id}`;
   }
@@ -165,7 +177,7 @@
 
   function tile(category, size, eager) {
     const label = localized(category.name);
-    return `<a class="mc-tile ${size}" data-mc-pile="${category.id}" data-mc-trigger href="${categoryLink(category)}"
+    return `<a class="mc-tile ${size}" data-mc-pile="${category.id}" data-mc-trigger data-mc-series="${category.id}" href="${categoryLink(category)}"
       style="background:${category.tile}" aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false">
       <span class="mc-pile">${pile(category, eager)}</span>${stamp(category.stamp, '', category.ink)}
       <span class="mc-tile-label"><span class="mc-scallop"></span><span class="mc-serif">${escapeHtml(label)}</span></span>
@@ -176,14 +188,14 @@
     if (home) {
       return `<div class="menu-grid mc-home-list">${categories.map((category) => {
         const creative = category.id === 'creative';
-        return `<a class="menu-card${creative ? ' menu-card--creative' : ''}" href="${categoryLink(category)}">
+        return `<a class="menu-card${creative ? ' menu-card--creative' : ''}" data-mc-series="${category.id}" href="${categoryLink(category)}">
           <span class="menu-card-heading"><span class="menu-card-title${creative ? ' menu-card-title--creative' : ''}">${escapeHtml(localized(category.name))}</span></span>
           <span class="menu-card-icon">${copy[lang].listMeta}</span>
         </a>`;
       }).join('')}</div>`;
     }
     return `<ul class="mc-old-list">${categories.map((category) => `<li>
-      <a class="mc-old-row" href="${categoryLink(category)}">
+      <a class="mc-old-row" data-mc-series="${category.id}" href="${categoryLink(category)}">
         <span class="mc-old-name${category.id === 'creative' ? ' mc-gold' : ''}">${escapeHtml(localized(category.name))}</span>
         <span class="mc-old-meta">${copy[lang].listMeta}</span>
       </a></li>`).join('')}</ul>`;
@@ -198,7 +210,7 @@
       <span class="mc-hero-photo" style="--mc-photo-offset:${index - (photos.length - 1) / 2}">
         <img ${index === 0 ? 'src' : 'data-mc-src'}="${escapeHtml(item.thumb)}" width="240" height="240" alt="" decoding="async">
       </span>`).join('');
-    return `<a class="mc-hero" data-mc-pile="${featured.id}" data-mc-trigger href="${categoryLink(featured)}"
+    return `<a class="mc-hero" data-mc-pile="${featured.id}" data-mc-trigger data-mc-series="${featured.id}" href="${categoryLink(featured)}"
       style="background:${featured.tile};--mc-category-ink:${featured.ink}"
       aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false">
       <div class="mc-hero-photos" style="--mc-photo-count:${photos.length}">${photosMarkup}</div>
@@ -213,7 +225,7 @@
     const homeCategories = categories.filter(({ id }) => id !== 'ricepud');
     const pudding = categories.find(({ id }) => id === 'ricepud');
     if (pudding) homeCategories.splice(4, 0, pudding);
-    return `<div class="${list ? 'menu-shell mc-home-panel mc-home-panel--list' : 'mc-home-panel'}">
+    return `<div class="mc-home-panel${list ? ' mc-home-panel--list' : ''}">
       <div class="mc-panel-head"><h2 class="mc-serif">${copy[lang].section}</h2>${viewToggle()}</div>
       ${list ? legacyList() : `<div class="mc-home-carousel">
         <button type="button" class="mc-home-arrow mc-home-arrow--prev" aria-controls="mc-home-track" aria-label="${copy[lang].previousCards}" hidden></button>
@@ -266,7 +278,7 @@
   }
 
   function nextCard(category) {
-    return `<a class="mc-card mc-next" href="${categoryLink(category)}" style="background:${category.tile};--mc-category-ink:${category.ink}">
+    return `<a class="mc-card mc-next" data-mc-series="${category.id}" href="${categoryLink(category)}" style="background:${category.tile};--mc-category-ink:${category.ink}">
       <div class="mc-pile">${pile(category, false, false)}</div>${stamp(category.stamp, '', category.ink)}
       <div class="mc-next-text"><span class="mc-next-label">${copy[lang].next}</span>
         <h2 class="mc-serif">${escapeHtml(localized(category.name))}</h2><span class="mc-next-arrow" aria-hidden="true">→</span>
@@ -274,7 +286,7 @@
     </a>`;
   }
 
-  function categoryPage(category) {
+  function categoryPage(category, inDialog = false) {
     const name = localized(category.name);
     const others = categories.filter((other) => other !== category);
     const next = categories[(categories.indexOf(category) + 1) % categories.length];
@@ -284,19 +296,68 @@
         ${next !== category ? nextCard(next) : ''}
       </div>
       <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
-    return `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>
-      <div class="mc-title-row"><h1 class="mc-serif">${escapeHtml(name)}</h1>${viewToggle()}</div>
-      ${view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
+    return `${inDialog ? '' : `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>`}
+      <div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${inDialog ? '' : viewToggle()}</div>
+      ${!inDialog && view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
       ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
         <div role="navigation" class="mc-tiles" data-mc-track="more" aria-label="${copy[lang].more}">${others.map((other) => tile(other, 'mc-tile--more', false)).join('')}</div>
       </section>` : ''}`;
+  }
+
+  function showSeriesDialog(category, { focus = false, focusSelector = '' } = {}) {
+    if (!seriesDialog) {
+      seriesDialog = document.createElement('dialog');
+      seriesDialog.className = 'mc-content mc-series-dialog';
+      seriesDialog.setAttribute('aria-labelledby', 'mc-series-dialog-title');
+      seriesDialog.innerHTML = '<div class="mc-series-dialog-bar"><button type="button" class="mc-series-dialog-close">×</button></div><div class="mc-series-dialog-body"></div>';
+      seriesDialogBody = seriesDialog.querySelector('.mc-series-dialog-body');
+      seriesDialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        hideSeriesDialog();
+      });
+      seriesDialog.addEventListener('click', (event) => {
+        if (event.target === seriesDialog || event.target.closest('.mc-series-dialog-close')) hideSeriesDialog();
+      });
+      host.append(seriesDialog);
+    }
+    const sameSeries = seriesDialog.open && seriesDialogBody.dataset.series === category.id;
+    const offsets = sameSeries
+      ? new Map([...seriesDialogBody.querySelectorAll('[data-mc-track]')].map((track) => [track.dataset.mcTrack, track.scrollLeft]))
+      : new Map();
+    seriesDialog.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    seriesDialog.querySelector('.mc-series-dialog-close').setAttribute('aria-label', copy[lang].close);
+    seriesDialogBody.dataset.series = category.id;
+    seriesDialogBody.innerHTML = categoryPage(category, true);
+    if (!seriesDialog.open) seriesDialog.showModal();
+    if (!sameSeries) seriesDialog.scrollTop = 0;
+    seriesDialogBody.querySelectorAll('[data-mc-track]').forEach((track) => {
+      track.scrollLeft = offsets.get(track.dataset.mcTrack) || 0;
+    });
+    bindCounter(seriesDialogBody);
+    if (focusSelector) seriesDialogBody.querySelector(focusSelector)?.focus({ preventScroll: true });
+    else if (focus || !sameSeries) seriesDialogBody.querySelector('h1').focus({ preventScroll: true });
+  }
+
+  function hideSeriesDialog({ fromRender = false } = {}) {
+    if (!seriesDialog?.open) return;
+    const opener = seriesOpenerId ? content.querySelector(`[data-mc-series="${seriesOpenerId}"]`) : null;
+    phoneSeriesId = '';
+    seriesOpenerId = '';
+    seriesDialog.close();
+    seriesDialogBody.replaceChildren();
+    if (fromRender) return;
+    if (!home && getRoute() && !inlineSeriesId) history.replaceState(history.state, '', location.pathname + location.search);
+    const target = opener || catalogHero?.querySelector('h1');
+    if (target && !opener) target.tabIndex = -1;
+    target?.focus({ preventScroll: true });
+    syncFonts(null);
   }
 
   function syncFonts(category) {
     const strings = home ? [copy[lang].section] : category
       ? [localized(category.name), copy[lang].more, localized(categories[(categories.indexOf(category) + 1) % categories.length].name)]
       : [copy[lang].catalog];
-    if (view === 'cards') {
+    if (home || view === 'cards') {
       strings.push(...categories.map((entry) => localized(entry.name)));
       if (category && lang === 'zh') strings.push(...category.items.map((entry) => localized(entry.name)));
     } else if (!home && category) {
@@ -323,7 +384,12 @@
     if (!categories.length) return;
     const offsets = new Map([...content.querySelectorAll('[data-mc-track]')].map((track) => [track.dataset.mcTrack, track.scrollLeft]));
     const opened = !changeRoute && !hoveredPile && content.querySelector('[data-mc-pile].mc-open')?.dataset.mcPile;
-    const route = getRoute();
+    const hashRoute = getRoute();
+    const keepInline = hashRoute && hashRoute.id === inlineSeriesId;
+    const dialogCategory = useSeriesDialog() && (view === 'list' || seriesDialog?.open)
+      && (categories.find(({ id }) => id === phoneSeriesId) || (!keepInline && hashRoute));
+    const route = dialogCategory && !keepInline ? null : hashRoute;
+    inlineSeriesId = route?.id || '';
     const title = localized(route?.name);
     content.className = `mc-content${home ? ' mc-content--home' : ' mc-content--catalog'}`;
     content.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -346,7 +412,12 @@
     }
     bindCounter();
     bindHomeCarousel();
-    syncFonts(route);
+    syncFonts(dialogCategory || route);
+    if (dialogCategory) {
+      showSeriesDialog(dialogCategory, { focusSelector, focus: changeRoute });
+      return;
+    }
+    hideSeriesDialog({ fromRender: true });
     if (focusSelector) host.querySelector(focusSelector)?.focus({ preventScroll: true });
     if (changeRoute) {
       window.scrollTo(0, 0);
@@ -356,9 +427,9 @@
     }
   }
 
-  function bindCounter() {
-    const track = content.querySelector('.mc-row');
-    const counter = content.querySelector('[data-mc-counter]');
+  function bindCounter(scope = content) {
+    const track = scope.querySelector('.mc-row');
+    const counter = scope.querySelector('[data-mc-counter]');
     if (!track || !counter) return;
     const cards = [...track.children].filter((element) => !element.classList.contains('mc-next'));
     if (!cards.length) return;
@@ -473,7 +544,7 @@
 
   function closePiles() {
     hoveredPile = null;
-    content.querySelectorAll('[data-mc-pile].mc-open').forEach((tile) => {
+    host.querySelectorAll('[data-mc-pile].mc-open').forEach((tile) => {
       tile.classList.remove('mc-open');
       const photos = tile.querySelector('.mc-hero-photos');
       if (photos?.scrollLeft) photos.scrollTo({ left: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -498,22 +569,22 @@
     render({ focusSelector });
   }
 
-  content.addEventListener('pointerenter', (event) => {
+  host.addEventListener('pointerenter', (event) => {
     const tile = event.target;
     if (event.pointerType !== 'mouse' || event.buttons || !tile.matches('[data-mc-pile]') ||
         tile.classList.contains('mc-open')) return;
     openPile(tile);
     hoveredPile = tile;
   }, true);
-  content.addEventListener('pointerleave', (event) => {
+  host.addEventListener('pointerleave', (event) => {
     if (event.pointerType === 'mouse' && event.target === hoveredPile) closePiles();
   }, true);
-  content.addEventListener('pointerdown', (event) => {
+  host.addEventListener('pointerdown', (event) => {
     touchTrigger = event.pointerType === 'touch' || event.pointerType === 'pen'
       ? event.target.closest('[data-mc-trigger]')
       : null;
   });
-  content.addEventListener('pointercancel', () => { touchTrigger = null; });
+  host.addEventListener('pointercancel', () => { touchTrigger = null; });
 
   host.addEventListener('click', (event) => {
     const viewButton = event.target.closest('[data-mc-view]');
@@ -525,14 +596,26 @@
     const touchActivation = event.detail > 0 && trigger === touchTrigger;
     touchTrigger = null;
     const tile = trigger?.closest('[data-mc-pile]');
-    if (!tile || !touchActivation || (tile.classList.contains('mc-open') && tile !== hoveredPile) || event.defaultPrevented
-      || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (tile && touchActivation && (!tile.classList.contains('mc-open') || tile === hoveredPile)) {
+      event.preventDefault();
+      openPile(tile);
+      return;
+    }
+    const seriesLink = event.target.closest('[data-mc-series]');
+    if (!seriesLink || !useSeriesDialog() || (view !== 'list' && !seriesDialog?.open)) return;
+    const category = categories.find(({ id }) => id === seriesLink.dataset.mcSeries);
+    if (!category) return;
     event.preventDefault();
-    openPile(tile);
+    if (!seriesDialog?.open) seriesOpenerId = category.id;
+    phoneSeriesId = category.id;
+    closePiles();
+    syncFonts(category);
+    showSeriesDialog(category, { focus: true });
   });
 
   document.addEventListener('click', (event) => {
-    if (!content.contains(event.target) || !event.target.closest('[data-mc-pile]')) closePiles();
+    if (!host.contains(event.target) || !event.target.closest('[data-mc-pile]')) closePiles();
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !event.defaultPrevented) closePiles();
@@ -541,7 +624,12 @@
   new MutationObserver(() => followSiteLanguage()).observe(document.documentElement, {
     attributes: true, attributeFilter: ['lang']
   });
-  if (!home) window.addEventListener('hashchange', () => render({ changeRoute: true }));
+  if (!home) window.addEventListener('hashchange', () => {
+    phoneSeriesId = '';
+    inlineSeriesId = '';
+    render({ changeRoute: true });
+  });
+  phoneLayout.addEventListener?.('change', () => render());
   window.addEventListener('storage', (event) => {
     if (event.key !== viewKey) return;
     const next = readView();
