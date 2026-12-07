@@ -191,10 +191,10 @@ want index.html "const mobileTabsQuery = window.matchMedia('(max-width: 820px), 
   '展开折叠屏和 iPhone 横屏又会误用桌面导航，容易挤出视口'
 
 for html in collection.html contact.html instagram.html intro.html layers.html privacy.html shop.html terms.html; do
-  want "$html" 'assets/subpages.css?v=20261027-firefox-product-media' \
+  want "$html" 'assets/subpages.css?v=20261206-drawer-current' \
     '子页面仍可能从浏览器缓存拿到 6.7 样式，看不到折叠屏修复'
-  want "$html" 'assets/subpages.js?v=20261004-mobile-drawer-76' \
-    '子页面仍可能从浏览器缓存拿到旧的图鉴窄屏加载逻辑'
+  want "$html" 'assets/subpages.js?v=20261206-hide-layers' \
+    '子页面需要加载新版共享语言与图鉴逻辑'
 done
 
 # ---------- 首页品牌搜索与语言 ----------
@@ -203,9 +203,11 @@ want index.html '"alternateName": ["MakkieMua", "makkiemua.com"]' \
 want index.html 'alt="Makkie Mua (MakkieMua)"' \
   '首页可见品牌 H1 失去 Makkie Mua / MakkieMua 的等价名称'
 want index.html 'function getPreferredBilingualLanguage()' \
-  '首页首次访问不再按浏览器语言选择中英文'
+  '首页丢失可复用已保存偏好的语言初始化'
 want assets/subpages.js 'function getPreferredLanguage()' \
-  '子页面首次访问不再按浏览器语言选择中英文'
+  '子页面丢失可复用已保存偏好的语言初始化'
+want index.html 'data-collection-redesign="home"' '首页缺少新版图鉴入口'
+want collection.html 'data-collection-redesign="catalog"' '图鉴页缺少新版系列入口'
 
 want index.html 'collectionGroupOrderByZh' \
   '首页图鉴实时数据又会按接口顺序覆盖首屏顺序，加载后卡片会跳位'

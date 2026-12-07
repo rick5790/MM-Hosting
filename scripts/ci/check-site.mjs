@@ -113,9 +113,14 @@ function validateJavaScript(file, source) {
 }
 
 const reachableLinks = new Map();
+const unlistedPages = new Set();
 for (const htmlFile of htmlFiles) {
   const source = read(htmlFile);
   const staticMarkup = source.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+  const robots = staticMarkup.match(/<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["']([^"']+)["'][^>]*>/i);
+  if (robots?.[1].split(',').some((directive) => directive.trim().toLowerCase() === 'noindex')) {
+    unlistedPages.add(htmlFile);
+  }
   const titleMatches = [...source.matchAll(/<title>([\s\S]*?)<\/title>/gi)];
   if (titleMatches.length !== 1 || !titleMatches[0][1].trim()) fail(htmlFile, 'must have one non-empty title');
 
@@ -169,7 +174,7 @@ while (queue.length) {
   queue.push(...reachableLinks.get(page));
 }
 for (const htmlFile of htmlFiles) {
-  if (!visited.has(htmlFile)) fail(htmlFile, 'is not reachable through local links from index.html');
+  if (!visited.has(htmlFile) && !unlistedPages.has(htmlFile)) fail(htmlFile, 'is not reachable through local links from index.html');
 }
 
 for (const assetDir of ['assets']) {

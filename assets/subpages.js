@@ -30,7 +30,6 @@
   const pageLinks = [
     { key: 'home', url: 'index.html', zh: '主页', en: 'Home' },
     { key: 'collection', url: 'collection.html', zh: 'Makkie 图鉴', en: 'Collection' },
-    { key: 'layers', url: 'layers.html', zh: '层层夹心', en: 'Layers' },
     { key: 'instagram', url: 'instagram.html', zh: '甜品动态', en: 'Recent Post' },
     { key: 'contact', url: 'contact.html', zh: '联系我们', en: 'Contact' }
   ];
@@ -38,7 +37,6 @@
   const footerMenuLinks = [
     { url: 'index.html' },
     { url: 'collection.html' },
-    { url: 'layers.html' },
     { url: 'instagram.html' },
     { url: 'shop.html' }
   ];
@@ -149,7 +147,7 @@
     zh: {
       title1: '网站',
       title2: '关于 Makkie',
-      menu: ['主页', 'Makkie 图鉴', '探索夹心', '甜品动态', '马上预定'],
+      menu: ['主页', 'Makkie 图鉴', '甜品动态', '马上预定'],
       contacts: [
         { label: '联系我们', href: 'contact.html' },
         { label: 'Makkie 的故事', href: 'intro.html' },
@@ -168,7 +166,7 @@
     en: {
       title1: 'Shop',
       title2: 'About Makkie',
-      menu: ['Home', 'Collection', 'Layers', 'Recent Post', 'Order Now'],
+      menu: ['Home', 'Collection', 'Recent Post', 'Order Now'],
       contacts: [
         { label: 'Contact', href: 'contact.html' },
         { label: 'Makkie Story', href: 'intro.html' },
@@ -325,7 +323,6 @@
     return collectionItemEnglishOverridesByZh.get(item.name || '')
       || (!containsChinese && apiEnglish)
       || collectionItemEnglishByZh.get(item.name || '')
-      || item.name
       || '';
   }
 
@@ -646,7 +643,7 @@
     if (mobileDrawerLinks) {
       mobileDrawerLinks.innerHTML = `
         ${pageLinks.map((link) => `
-          <a href="${escapeHtml(link.url)}" class="mobile-drawer-link" data-mobile-link="${escapeHtml(link.key)}">
+          <a href="${escapeHtml(link.url)}" class="mobile-drawer-link" data-mobile-link="${escapeHtml(link.key)}"${link.key === page ? ' aria-current="page"' : ''}>
             ${escapeHtml(currentLang === 'en' ? link.en : link.zh)}
           </a>
         `).join('')}
@@ -781,10 +778,14 @@
 
   function scheduleCollectionImageWarmup() {
     if (page !== 'collection' || collectionWarmupTimer) return;
+    const catalog = document.querySelector('[data-collection-redesign="catalog"]');
+    if (catalog && (catalog.hasAttribute('data-collection-ready') ||
+        !catalog.hasAttribute('data-collection-fallback'))) return;
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (connection && (connection.saveData || /(^|-)2g$/.test(String(connection.effectiveType || '')))) return;
     const warmFirstImagePerGroup = () => {
       collectionWarmupTimer = null;
+      if (catalog && catalog.hasAttribute('data-collection-ready')) return;
       collectionGroups.forEach((group) => {
         const first = group.items && group.items[0];
         if (first) warmCollectionImage(first.image, 'low');
@@ -1450,6 +1451,7 @@
   // 从 BFCache 恢复或重新切回页面时也主动同步；失败仍保留最近一次成功数据或硬编码兜底。
   async function refreshCollectionFromApi() {
     if (page !== 'collection') return;
+    if (document.querySelector('[data-collection-redesign="catalog"][data-collection-ready]')) return;
     collectionLastApiRefresh = Date.now();
     try {
       const activeGroupTitle = activeCollectionOverlayId
@@ -1478,7 +1480,7 @@
           id: 'cat-' + i,
           title: {
             zh: g.group || '',
-            en: collectionGroupEnglishByZh.get(g.group || '') || g.group || ''
+            en: collectionGroupEnglishByZh.get(g.group || '') || ''
           },
           subtitle: fallback ? fallback.subtitle : { zh: '', en: '' },
           items: (g.items || [])
@@ -1505,6 +1507,11 @@
   }
 
   if (page === 'collection') {
+    document.addEventListener('makkie:collectionfallback', scheduleCollectionImageWarmup);
+    document.addEventListener('makkie:collectionready', () => {
+      const overlay = document.getElementById('menuOverlay');
+      if (overlay && !overlay.hidden) closeCollectionOverlay();
+    });
     refreshCollectionFromApi();
     window.addEventListener('pageshow', (event) => {
       if (event.persisted || Date.now() - collectionLastApiRefresh > 30000) refreshCollectionFromApi();
