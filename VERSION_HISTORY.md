@@ -4,7 +4,9 @@
 
 ## 当前核验状态
 
-2026-12-07 复核图鉴 [PR #78](https://github.com/rick5790/MM-Hosting/pull/78) 已合并，`origin/main` 为 `e5838ae`。首页图鉴标题居中、模式切换位置稳定的后续修复在 [PR #79](https://github.com/rick5790/MM-Hosting/pull/79)，分支 `fix/home-collection-heading`，沿用版本 `7.7`。代码已推送，前端全量本地 CI 与 Chrome 布局验证通过。PR #79 尚未合并或发布。
+2026-12-07 复核图鉴 [PR #78](https://github.com/rick5790/MM-Hosting/pull/78) 已合并，`origin/main` 为 `e5838ae`。[PR #79](https://github.com/rick5790/MM-Hosting/pull/79) 修复首页图鉴标题居中和切换时的位置，并恢复手机列表入口的系列弹窗。分支 `fix/home-collection-heading` 沿用版本 `7.7`，前端完整本地 CI 与 Chrome 布局和交互测试通过。PR #79 尚未合并或发布。
+
+2026-12-07 后台图鉴独立部署完成。备份 `/home/ubuntu/makkie-catalog-backup-20261207.8PePpE` 含已替换的运行文件、旧依赖及一致的 SQLite 快照。已为 7 个系列、50 款甜品生成 WebP，`makkie-web-api` 已重载。外网图鉴 v2 返回 200，21 个新版 WebP 响应头及公开图片保护策略复核通过。图鉴编辑包含中英文说明、编号和印章，产品配置显示相同编号。
 
 2026-12-06 前端 `7.7` 图鉴改版包含首页图鉴、独立图鉴页、汉堡菜单高亮，以及暂时隐藏「层层夹心」的公开入口。已同步 `VERSION` 与九个页面的 `site-version`。发布分支为 `7.7`，基于 `origin/main` 的 `de93bcf`（7.6.1 PR #77）。后台图鉴与商品说明保留为独立候选补丁。
 

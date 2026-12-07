@@ -550,6 +550,45 @@
   .mc-grid, .mc-vlist { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+html:has(.mc-series-dialog[open]) { overflow: hidden; }
+.mc-series-dialog {
+  width: min(calc(100% - 20px), 680px);
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #e7dac5;
+  border-radius: 24px;
+  background: var(--mc-bg);
+  overscroll-behavior: contain;
+}
+.mc-series-dialog::backdrop { background: rgba(26, 15, 5, .63); }
+.mc-series-dialog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 12px 0;
+  background: var(--mc-bg);
+}
+.mc-series-dialog-close {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e7dac5;
+  border-radius: 50%;
+  color: var(--mc-ink);
+  background: var(--mc-cream);
+  font: inherit;
+  font-size: 24px;
+  cursor: pointer;
+}
+.mc-series-dialog .mc-card { flex-basis: min(100%, 316px); }
+.mc-series-dialog .mc-polaroid { left: 7%; width: 86%; }
+.mc-series-dialog .mc-polaroid img,
+.mc-series-dialog .mc-polaroid .mc-missing-photo { width: 100%; }
+
 @media (prefers-reduced-motion: reduce) {
   .mc-content *, .mc-content *::before, .mc-content *::after {
     animation: none !important;
