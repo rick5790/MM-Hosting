@@ -9,6 +9,8 @@
   if (!content) return;
 
   const legacy = host.querySelector('[data-collection-legacy]');
+  const catalogHero = host.querySelector('[data-mc-catalog-hero]');
+  const catalogTools = catalogHero?.querySelector('[data-mc-catalog-tools]');
   const adminOrigin = 'https://admin.makkiemua.com';
   const endpoint = new URL(host.dataset.collectionEndpoint || adminOrigin + '/api/collection/v2', location.href);
   const viewKey = 'mk-view';
@@ -21,13 +23,15 @@
   const copy = {
     zh: {
       catalog: 'Makkie 图鉴', back: '‹ Makkie 图鉴', more: '其他系列',
-      enter: '进入 →', section: '甜品图鉴', next: '下一系列', item: '甜品',
-      listMeta: '查看图鉴', language: '语言', view: '显示方式', cards: '卡片', list: '列表'
+      section: '甜品图鉴', next: '下一系列', item: '甜品',
+      listMeta: '查看图鉴', view: '显示方式', cards: '卡片', list: '列表',
+      previousCards: '向左查看更多系列', nextCards: '向右查看更多系列'
     },
     en: {
       catalog: 'Makkie Collection', back: '‹ Makkie Collection', more: 'More collections',
-      enter: 'Explore →', section: 'Dessert Collection', next: 'Next collection', item: 'Dessert',
-      listMeta: 'View collection', language: 'Language', view: 'View', cards: 'Cards', list: 'List'
+      section: 'Dessert Collection', next: 'Next collection', item: 'Dessert',
+      listMeta: 'View collection', view: 'View', cards: 'Cards', list: 'List',
+      previousCards: 'Scroll left to see more collections', nextCards: 'Scroll right to see more collections'
     }
   };
 
@@ -37,6 +41,9 @@
   let view = readView();
   let lastFetch = 0;
   let loading = false;
+  let homeCarouselResizeObserver;
+  let hoveredPile = null;
+  let touchTrigger = null;
 
   function getLanguage() {
     return /^en\b/i.test(document.documentElement.lang) ? 'en' : 'zh';
@@ -102,6 +109,7 @@
         code: typeof item.code === 'string' && /^[A-Z]+-\d{2}$/.test(item.code) ? item.code : '',
         name: item.name,
         note: item.note,
+        description: item.description,
         stamp: item.stamp,
         thumb: imageUrl(item.images?.thumb),
         small: imageUrl(item.images?.small),
@@ -134,23 +142,11 @@
     return `<span class="mc-stamp ${classes}" style="color:${ink}">${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}</span>`;
   }
 
-  function segmented(kind, label, options) {
-    return `<div class="mc-segment mc-segment--${kind}" role="group" aria-label="${label}">
-      ${options.map(([value, text, current]) =>
-        `<button type="button" data-mc-${kind}="${value}" aria-pressed="${current}">${text}</button>`
-      ).join('')}
-    </div>`;
-  }
-
-  function languageToggle() {
-    return segmented('lang', copy[lang].language, [['zh', '中', lang === 'zh'], ['en', 'EN', lang === 'en']]);
-  }
-
   function viewToggle() {
-    return segmented('view', copy[lang].view, [
-      ['cards', copy[lang].cards, view === 'cards'],
-      ['list', copy[lang].list, view === 'list']
-    ]);
+    return `<div class="mc-segment mc-segment--view" role="group" aria-label="${copy[lang].view}">
+      <button type="button" data-mc-view="cards" aria-pressed="${view === 'cards'}">${copy[lang].cards}</button>
+      <button type="button" data-mc-view="list" aria-pressed="${view === 'list'}">${copy[lang].list}</button>
+    </div>`;
   }
 
   function pile(category, eager, expandable = true) {
@@ -194,26 +190,38 @@
   }
 
   function catalogOverview() {
+    if (view === 'list') return legacyList();
     const [featured, ...rest] = categories;
     const label = localized(featured.name);
-    const href = categoryLink(featured);
-    const featuredTile = `<div class="mc-hero" data-mc-pile="${featured.id}" style="background:${featured.tile};--mc-category-ink:${featured.ink}">
-      <a class="mc-hero-hit" data-mc-trigger href="${href}" aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false"></a>
-      <div class="mc-pile">${pile(featured, true)}${stamp(featured.stamp, '', featured.ink)}</div>
-      <div class="mc-hero-text"><h2 class="mc-serif">${escapeHtml(label)}</h2>
-        <a class="mc-pill" href="${href}">${copy[lang].enter}</a>
-      </div>
-    </div>`;
-    return `<header class="mc-top"><h1 class="mc-serif">${copy[lang].catalog}</h1>${languageToggle()}</header>
-      <div class="mc-viewbar">${viewToggle()}</div>
-      ${view === 'list' ? legacyList() : featuredTile + `<div class="mc-grid">${rest.map((category, index) => tile(category, '', index < 2)).join('')}</div>`}`;
+    const photos = featured.items.filter((item) => item.thumb).slice(0, 4);
+    const photosMarkup = photos.map((item, index) => `
+      <span class="mc-hero-photo" style="--mc-photo-offset:${index - (photos.length - 1) / 2}">
+        <img ${index === 0 ? 'src' : 'data-mc-src'}="${escapeHtml(item.thumb)}" width="240" height="240" alt="" decoding="async">
+      </span>`).join('');
+    return `<a class="mc-hero" data-mc-pile="${featured.id}" data-mc-trigger href="${categoryLink(featured)}"
+      style="background:${featured.tile};--mc-category-ink:${featured.ink}"
+      aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false">
+      <div class="mc-hero-photos" style="--mc-photo-count:${photos.length}">${photosMarkup}</div>
+      ${stamp(featured.stamp, '', featured.ink)}
+      <h2 class="mc-serif">${escapeHtml(label)}</h2>
+    </a>
+    <div class="mc-grid">${rest.map((category, index) => tile(category, '', index < 2)).join('')}</div>`;
   }
 
   function homeSection() {
     const list = view === 'list';
+    const homeCategories = categories.filter(({ id }) => id !== 'ricepud');
+    const pudding = categories.find(({ id }) => id === 'ricepud');
+    if (pudding) homeCategories.splice(4, 0, pudding);
     return `<div class="${list ? 'menu-shell mc-home-panel mc-home-panel--list' : 'mc-home-panel'}">
       <div class="mc-panel-head"><h2 class="mc-serif">${copy[lang].section}</h2>${viewToggle()}</div>
-      ${list ? legacyList() : `<div class="mc-tiles" data-mc-track="home">${categories.map((category, index) => tile(category, 'mc-tile--home', index < 3)).join('')}</div>`}
+      ${list ? legacyList() : `<div class="mc-home-carousel">
+        <button type="button" class="mc-home-arrow mc-home-arrow--prev" aria-controls="mc-home-track" aria-label="${copy[lang].previousCards}" hidden></button>
+        <div id="mc-home-track" class="mc-tiles" data-mc-track="home" role="region" aria-label="${copy[lang].section}" tabindex="0">
+          ${homeCategories.map((category, index) => tile(category, 'mc-tile--home', index < 3)).join('')}
+        </div>
+        <button type="button" class="mc-home-arrow mc-home-arrow--next" aria-controls="mc-home-track" aria-label="${copy[lang].nextCards}" hidden></button>
+      </div>`}
     </div>`;
   }
 
@@ -231,6 +239,13 @@
     return item.code ? `<span class="mc-code">${item.code}</span>` : '';
   }
 
+  function itemCopy(item) {
+    const description = localized(item.description).trim();
+    const note = localized(item.note).trim();
+    return [...new Set([description, note].filter(Boolean))]
+      .map((text) => `<p>${escapeHtml(text)}</p>`).join('');
+  }
+
   function itemCard(category, item, index) {
     const colorIndex = index % 4;
     const [background, ink] = category.palette[colorIndex];
@@ -240,13 +255,13 @@
         <span class="mc-tape" aria-hidden="true"></span>
       </div>
       ${stamp(item.stamp, 'mc-stamp--item', ink)}
-      <div class="mc-note"><p>${escapeHtml(localized(item.note))}</p></div>
+      <div class="mc-note"><div class="mc-note-copy">${itemCopy(item)}</div></div>
     </article>`;
   }
 
   function listItem(item, index) {
     return `<figure class="mc-vitem">${itemImage(item, index, '(min-width: 1100px) 343px, (min-width: 700px) 30vw, calc(100vw - 40px)')}
-      ${itemCode(item)}<figcaption>${escapeHtml(localized(item.name))}</figcaption>
+      ${itemCode(item)}<figcaption>${escapeHtml(localized(item.name))}${itemCopy(item)}</figcaption>
     </figure>`;
   }
 
@@ -269,7 +284,7 @@
         ${next !== category ? nextCard(next) : ''}
       </div>
       <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
-    return `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a>${languageToggle()}</header>
+    return `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>
       <div class="mc-title-row"><h1 class="mc-serif">${escapeHtml(name)}</h1>${viewToggle()}</div>
       ${view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
       ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
@@ -307,11 +322,17 @@
   function render({ changeRoute = false, focusSelector = '' } = {}) {
     if (!categories.length) return;
     const offsets = new Map([...content.querySelectorAll('[data-mc-track]')].map((track) => [track.dataset.mcTrack, track.scrollLeft]));
-    const opened = !changeRoute && content.querySelector('[data-mc-pile].mc-open')?.dataset.mcPile;
+    const opened = !changeRoute && !hoveredPile && content.querySelector('[data-mc-pile].mc-open')?.dataset.mcPile;
     const route = getRoute();
     const title = localized(route?.name);
     content.className = `mc-content${home ? ' mc-content--home' : ' mc-content--catalog'}`;
     content.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    if (catalogHero) catalogHero.hidden = Boolean(route);
+    if (catalogTools) {
+      catalogTools.hidden = Boolean(route);
+      catalogTools.innerHTML = route ? '' : viewToggle();
+    }
+    hoveredPile = null;
     content.innerHTML = home ? homeSection() : route ? categoryPage(route) : catalogOverview();
     if (!home) document.title = `${title ? title + ' · ' : ''}${copy[lang].catalog}`;
     if (!changeRoute) {
@@ -324,11 +345,12 @@
       }
     }
     bindCounter();
+    bindHomeCarousel();
     syncFonts(route);
-    if (focusSelector) content.querySelector(focusSelector)?.focus({ preventScroll: true });
+    if (focusSelector) host.querySelector(focusSelector)?.focus({ preventScroll: true });
     if (changeRoute) {
       window.scrollTo(0, 0);
-      const heading = content.querySelector('h1');
+      const heading = content.querySelector('h1') || catalogHero?.querySelector('h1');
       heading?.setAttribute('tabindex', '-1');
       heading?.focus({ preventScroll: true });
     }
@@ -367,9 +389,94 @@
     update();
   }
 
+  function bindHomeCarousel() {
+    homeCarouselResizeObserver?.disconnect();
+    const track = content.querySelector('[data-mc-track="home"]');
+    if (!track) return;
+    const previous = content.querySelector('.mc-home-arrow--prev');
+    const next = content.querySelector('.mc-home-arrow--next');
+    let pointer = null;
+    let suppressClick = false;
+
+    const scrollOneCard = (direction) => {
+      const [first, second] = track.children;
+      if (!second) return;
+      track.scrollBy({
+        left: direction * (second.offsetLeft - first.offsetLeft),
+        behavior: reducedMotion.matches ? 'instant' : 'smooth'
+      });
+    };
+    const updateArrows = () => {
+      const atStart = track.scrollLeft <= 1;
+      const atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1;
+      if ((atStart && document.activeElement === previous) || (atEnd && document.activeElement === next)) {
+        track.focus({ preventScroll: true });
+      }
+      previous.hidden = atStart;
+      next.hidden = atEnd;
+    };
+    previous.addEventListener('click', () => scrollOneCard(-1));
+    next.addEventListener('click', () => scrollOneCard(1));
+    track.addEventListener('scroll', updateArrows, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      homeCarouselResizeObserver = new ResizeObserver(updateArrows);
+      homeCarouselResizeObserver.observe(track);
+    }
+    updateArrows();
+
+    track.addEventListener('keydown', (event) => {
+      if (event.target !== track || !['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+      event.preventDefault();
+      scrollOneCard(event.key === 'ArrowRight' ? 1 : -1);
+    });
+    track.addEventListener('pointerdown', (event) => {
+      suppressClick = false;
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      // Keep the browser's link/image drag from interrupting pointer capture.
+      event.preventDefault();
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, scrollLeft: track.scrollLeft };
+    });
+    track.addEventListener('pointermove', (event) => {
+      if (pointer?.id !== event.pointerId) return;
+      const delta = event.clientX - pointer.x;
+      if (!suppressClick) {
+        if (Math.abs(delta) < 8 || Math.abs(delta) < Math.abs(event.clientY - pointer.y)) return;
+        track.setPointerCapture(event.pointerId);
+        track.classList.add('mc-is-dragging');
+        if (hoveredPile) closePiles();
+        suppressClick = true;
+      }
+      track.scrollLeft = pointer.scrollLeft - delta;
+    });
+    const finishDrag = (event) => {
+      if (pointer?.id !== event.pointerId) return;
+      pointer = null;
+      if (track.classList.contains('mc-is-dragging')) {
+        const left = track.scrollLeft;
+        track.classList.remove('mc-is-dragging');
+        track.scrollTo({ left, behavior: 'instant' });
+      }
+    };
+    track.addEventListener('pointerleave', (event) => {
+      if (!suppressClick) finishDrag(event);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      track.addEventListener(type, finishDrag);
+    }
+    track.addEventListener('click', (event) => {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+  }
+
   function closePiles() {
+    hoveredPile = null;
     content.querySelectorAll('[data-mc-pile].mc-open').forEach((tile) => {
       tile.classList.remove('mc-open');
+      const photos = tile.querySelector('.mc-hero-photos');
+      if (photos?.scrollLeft) photos.scrollTo({ left: 0, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
       (tile.matches('[data-mc-trigger]') ? tile : tile.querySelector('[data-mc-trigger]'))?.setAttribute('aria-expanded', 'false');
     });
   }
@@ -391,22 +498,34 @@
     render({ focusSelector });
   }
 
-  content.addEventListener('click', (event) => {
+  content.addEventListener('pointerenter', (event) => {
+    const tile = event.target;
+    if (event.pointerType !== 'mouse' || event.buttons || !tile.matches('[data-mc-pile]') ||
+        tile.classList.contains('mc-open')) return;
+    openPile(tile);
+    hoveredPile = tile;
+  }, true);
+  content.addEventListener('pointerleave', (event) => {
+    if (event.pointerType === 'mouse' && event.target === hoveredPile) closePiles();
+  }, true);
+  content.addEventListener('pointerdown', (event) => {
+    touchTrigger = event.pointerType === 'touch' || event.pointerType === 'pen'
+      ? event.target.closest('[data-mc-trigger]')
+      : null;
+  });
+  content.addEventListener('pointercancel', () => { touchTrigger = null; });
+
+  host.addEventListener('click', (event) => {
     const viewButton = event.target.closest('[data-mc-view]');
     if (viewButton) {
       setView(viewButton.dataset.mcView);
       return;
     }
-    const languageButton = event.target.closest('[data-mc-lang]');
-    if (languageButton) {
-      const next = languageButton.dataset.mcLang;
-      window.MakkieSite?.applyLanguage(next);
-      content.querySelector(`[data-mc-lang="${next}"]`)?.focus({ preventScroll: true });
-      return;
-    }
     const trigger = event.target.closest('[data-mc-trigger]');
+    const touchActivation = event.detail > 0 && trigger === touchTrigger;
+    touchTrigger = null;
     const tile = trigger?.closest('[data-mc-pile]');
-    if (!tile || tile.classList.contains('mc-open') || event.defaultPrevented
+    if (!tile || !touchActivation || (tile.classList.contains('mc-open') && tile !== hoveredPile) || event.defaultPrevented
       || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     openPile(tile);
@@ -436,12 +555,26 @@
     if (loading || Date.now() - lastFetch < freshFor) return;
     loading = true;
     lastFetch = Date.now();
+    const waiting = !host.hasAttribute('data-collection-ready') && !host.hasAttribute('data-collection-fallback');
+    if (waiting && view === 'cards') host.setAttribute('data-collection-pending', '');
     try {
       const url = new URL(endpoint);
       url.searchParams.set('fresh', String(lastFetch));
-      const response = await fetch(url, { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } });
-      if (!response.ok) return;
-      const incoming = normalizeCategories(await response.json());
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 4500);
+      let incoming;
+      try {
+        const response = await fetch(url, {
+          credentials: 'omit',
+          cache: 'no-store',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal
+        });
+        if (!response.ok) return;
+        incoming = normalizeCategories(await response.json());
+      } finally {
+        window.clearTimeout(timeout);
+      }
       const nextSignature = JSON.stringify(incoming);
       if (!incoming.length || nextSignature === signature) return;
       categories = incoming;
@@ -457,6 +590,7 @@
       // Keep the published legacy view or the last successful catalog if the API is unavailable.
     } finally {
       loading = false;
+      host.removeAttribute('data-collection-pending');
       if (!host.hasAttribute('data-collection-ready') && !host.hasAttribute('data-collection-fallback')) {
         host.setAttribute('data-collection-fallback', '');
         host.dispatchEvent(new CustomEvent('makkie:collectionfallback', { bubbles: true }));

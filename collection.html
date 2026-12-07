@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="site-version" content="7.6.1">
+<meta name="site-version" content="7.7">
 <title>Makkie Mua 图鉴 | 甜品图鉴</title>
 <meta name="description" content="浏览 Makkie Mua 的甜品图鉴，查看近期巴斯克、Makkie 胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://admin.makkiemua.com" crossorigin>
 <link rel="dns-prefetch" href="//admin.makkiemua.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/subpages.css?v=20261027-firefox-product-media">
-<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection">
-<script src="assets/collection-redesign.js?v=20261206-collection" defer></script>
+<link rel="stylesheet" href="assets/subpages.css?v=20261206-drawer-current">
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection-code">
+<script src="assets/collection-redesign.js?v=20261206-collection-feature" defer onerror="document.querySelector('[data-collection-pending]')?.removeAttribute('data-collection-pending')"></script>
 </head>
 <body data-page="collection">
 <nav>
@@ -64,23 +64,24 @@
   </div>
 </div>
 
-<main class="page-main" data-collection-redesign="catalog">
-  <div data-collection-legacy>
-  <section class="page-hero reveal">
+<main class="page-main" data-collection-redesign="catalog" data-collection-pending>
+  <section class="page-hero reveal" data-mc-catalog-hero>
     <div class="page-hero-shell">
-      <div class="sec-eye" id="pageEye">Makkie Collection</div>
+      <div class="mc-catalog-heading">
+        <div class="sec-eye" id="pageEye">Makkie Collection</div>
+        <div class="mc-catalog-tools" data-mc-catalog-tools hidden></div>
+      </div>
       <h1 class="sec-title" id="pageTitle">甜品图鉴</h1>
       <p class="sec-sub" id="pageSub">出现过的风味，造型和记忆</p>
       <div class="page-actions" id="pageActions"></div>
     </div>
   </section>
 
-  <section class="menu-set reveal">
+  <section class="menu-set reveal" data-collection-legacy>
     <div class="menu-shell">
       <div class="menu-grid" id="menuGrid"></div>
     </div>
   </section>
-  </div>
   <div data-collection-redesign-content hidden></div>
 </main>
 
@@ -128,6 +129,6 @@
   </div>
 </div>
 
-<script src="assets/subpages.js?v=20261206-collection"></script>
+<script src="assets/subpages.js?v=20261206-hide-layers"></script>
 </body>
 </html>

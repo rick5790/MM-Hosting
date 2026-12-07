@@ -1,6 +1,5 @@
 ﻿(function () {
   const storageKey = 'makkie-language';
-  const collectionLanguageKey = 'mk-lang';
   const body = document.body;
   const page = body.dataset.page || 'collection';
   const navMenuButton = document.getElementById('navMenuButton');
@@ -31,7 +30,6 @@
   const pageLinks = [
     { key: 'home', url: 'index.html', zh: '主页', en: 'Home' },
     { key: 'collection', url: 'collection.html', zh: 'Makkie 图鉴', en: 'Collection' },
-    { key: 'layers', url: 'layers.html', zh: '层层夹心', en: 'Layers' },
     { key: 'instagram', url: 'instagram.html', zh: '甜品动态', en: 'Recent Post' },
     { key: 'contact', url: 'contact.html', zh: '联系我们', en: 'Contact' }
   ];
@@ -39,7 +37,6 @@
   const footerMenuLinks = [
     { url: 'index.html' },
     { url: 'collection.html' },
-    { url: 'layers.html' },
     { url: 'instagram.html' },
     { url: 'shop.html' }
   ];
@@ -150,7 +147,7 @@
     zh: {
       title1: '网站',
       title2: '关于 Makkie',
-      menu: ['主页', 'Makkie 图鉴', '探索夹心', '甜品动态', '马上预定'],
+      menu: ['主页', 'Makkie 图鉴', '甜品动态', '马上预定'],
       contacts: [
         { label: '联系我们', href: 'contact.html' },
         { label: 'Makkie 的故事', href: 'intro.html' },
@@ -169,7 +166,7 @@
     en: {
       title1: 'Shop',
       title2: 'About Makkie',
-      menu: ['Home', 'Collection', 'Layers', 'Recent Post', 'Order Now'],
+      menu: ['Home', 'Collection', 'Recent Post', 'Order Now'],
       contacts: [
         { label: 'Contact', href: 'contact.html' },
         { label: 'Makkie Story', href: 'intro.html' },
@@ -592,11 +589,10 @@
     try {
       const savedLanguage = localStorage.getItem(storageKey);
       if (savedLanguage === 'zh' || savedLanguage === 'en') return savedLanguage;
-      const collectionLanguage = localStorage.getItem(collectionLanguageKey);
-      if (collectionLanguage === 'zh' || collectionLanguage === 'en') return collectionLanguage;
     } catch (error) {}
 
-    return 'zh';
+    const browserLanguage = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    return browserLanguage.toLowerCase().startsWith('zh') ? 'zh' : 'en';
   }
 
   currentLang = getPreferredLanguage();
@@ -647,7 +643,7 @@
     if (mobileDrawerLinks) {
       mobileDrawerLinks.innerHTML = `
         ${pageLinks.map((link) => `
-          <a href="${escapeHtml(link.url)}" class="mobile-drawer-link" data-mobile-link="${escapeHtml(link.key)}">
+          <a href="${escapeHtml(link.url)}" class="mobile-drawer-link" data-mobile-link="${escapeHtml(link.key)}"${link.key === page ? ' aria-current="page"' : ''}>
             ${escapeHtml(currentLang === 'en' ? link.en : link.zh)}
           </a>
         `).join('')}
@@ -1055,7 +1051,6 @@
 
     try {
       localStorage.setItem(storageKey, currentLang);
-      localStorage.setItem(collectionLanguageKey, currentLang);
     } catch (error) {}
 
     const copy = pageCopy[page];

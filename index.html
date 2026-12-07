@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="site-version" content="7.6.1">
+<meta name="site-version" content="7.7">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -26,8 +26,8 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20260903-ga4-ecommerce-67"></script>
-<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection">
-<script src="assets/collection-redesign.js?v=20261206-collection" defer></script>
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection-code">
+<script src="assets/collection-redesign.js?v=20261206-collection-feature" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -161,6 +161,8 @@ nav.is-engaged{background-color:var(--dark);border-bottom-color:rgba(255,255,255
 .mobile-drawer-link{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem .15rem;border-bottom:1px solid rgba(71,51,33,.12);color:inherit;text-decoration:none;font-size:.98rem;letter-spacing:.02em;text-transform:none;position:relative;overflow:visible;isolation:isolate;outline:none;}
 .mobile-drawer-link--button{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;}
 .mobile-drawer-link::after{content:'\203A';font-size:1.2rem;color:var(--accent);}
+.mobile-drawer-link[aria-current="page"]{background:#f1e4d7;color:#4a2e1e;font-weight:700;}
+.mobile-drawer-link[aria-current="page"]::after{color:currentColor;}
 .mobile-drawer-switch-row{
   display:flex;
   align-items:center;
@@ -1934,9 +1936,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
       <button class="mobile-drawer-close" type="button" aria-label="Close navigation" data-mobile-drawer-close>×</button>
     </div>
     <div class="mobile-drawer-links">
-      <a href="index.html" class="mobile-drawer-link" data-mobile-drawer-link>主页</a>
+      <a href="index.html" class="mobile-drawer-link" data-mobile-drawer-link aria-current="page">主页</a>
       <a href="collection.html" class="mobile-drawer-link" data-mobile-drawer-link>Makkie 图鉴</a>
-      <a href="layers.html" class="mobile-drawer-link" data-mobile-drawer-link>层层夹心</a>
       <a href="instagram.html" class="mobile-drawer-link" data-mobile-drawer-link>甜品动态</a>
       <button class="mobile-drawer-link mobile-drawer-link--button" type="button" data-mobile-cake-entry>蛋糕询单</button>
       <a href="contact.html" class="mobile-drawer-link" data-mobile-drawer-link>联系我们</a>
@@ -1979,7 +1980,6 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   <div class="hero-links">
     <a href="index.html" class="btn-chip">主页</a>
     <a href="collection.html" class="btn-chip">Makkie 图鉴</a>
-    <a href="layers.html" class="btn-chip">层层夹心</a>
     <a href="instagram.html" class="btn-chip">甜品动态</a>
     <a href="contact.html" class="btn-chip">联系我们</a>
   </div>
@@ -2373,7 +2373,6 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   <div class="hero-links">
     <a href="index.html" class="btn-chip">主页</a>
     <a href="collection.html" class="btn-chip">Makkie 图鉴</a>
-    <a href="layers.html" class="btn-chip">层层夹</a>
     <a href="instagram.html" class="btn-chip">甜品动态</a>
     <a href="contact.html" class="btn-chip">联系我们</a>
   </div>
@@ -2865,7 +2864,6 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
       <div class="ft-col">
         <a href="index.html">主页</a>
         <a href="collection.html">Makkie 图鉴</a>
-        <a href="layers.html">层层夹心</a>
         <a href="instagram.html">甜品动态</a>
         <a href="shop.html">马上预定</a>
       </div>
@@ -6413,7 +6411,6 @@ const bilingualOgLocale = document.querySelector('meta[property="og:locale"]');
 const bilingualTwitterTitle = document.querySelector('meta[name="twitter:title"]');
 const bilingualTwitterDescription = document.querySelector('meta[name="twitter:description"]');
 const bilingualStorageKey = 'makkie-language';
-const collectionLanguageKey = 'mk-lang';
 let bilingualLanguage = 'zh';
 let bilingualActiveMenuId = null;
 
@@ -6425,17 +6422,16 @@ function getPreferredBilingualLanguage() {
   try {
     const savedLanguage = localStorage.getItem(bilingualStorageKey);
     if (savedLanguage === 'zh' || savedLanguage === 'en') return savedLanguage;
-    const collectionLanguage = localStorage.getItem(collectionLanguageKey);
-    if (collectionLanguage === 'zh' || collectionLanguage === 'en') return collectionLanguage;
   } catch (error) {}
 
-  return 'zh';
+  const browserLanguage = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  return browserLanguage.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 }
 
 try {
   bilingualLanguage = getPreferredBilingualLanguage();
 } catch (error) {
-  bilingualLanguage = 'zh';
+  bilingualLanguage = 'en';
 }
 
 const bilingualCopy = {
@@ -6464,10 +6460,10 @@ const bilingualCopy = {
       videoAria: 'Makkie Mua 挥手 logo',
       eyebrow: '独家创意甜品',
       sub: '每一层都是手作的温度<br>Los Angeles &amp; Orange County',
-      links: ['主页', 'Makkie 图鉴', '层层夹心', '甜品动态', '联系我们']
+      links: ['主页', 'Makkie 图鉴', '甜品动态', '联系我们']
     },
   mobileDrawer: {
-    links: ['主页', 'Makkie 图鉴', '层层夹心', '甜品动态', '联系我们'],
+    links: ['主页', 'Makkie 图鉴', '甜品动态', '联系我们'],
       cakeInquiry: '蛋糕询单'
     },
     menu: {
@@ -6573,7 +6569,7 @@ const bilingualCopy = {
       credit: 'Makkie 艺术设计 by @littlejulia_art',
       location: 'Los Angeles & Orange County',
       sectionTitles: ['网站', '关于 Makkie'],
-      menuLinks: ['主页', 'Makkie 图鉴', '层层夹心', '甜品动态', '马上预定'],
+      menuLinks: ['主页', 'Makkie 图鉴', '甜品动态', '马上预定'],
       aboutLinks: ['联系我们', 'Makkie 的故事', '隐私政策', '电商条款与条件'],
       copy: '© 2026 Makkie Mua. All Rights Reserved.'
     },
@@ -6609,10 +6605,10 @@ const bilingualCopy = {
       videoAria: 'Makkie Mua waving logo',
       eyebrow: 'Signature Creative Desserts',
       sub: 'Handmade warmth in every layer<br>Los Angeles &amp; Orange County',
-      links: ['Home', 'Collection', 'Explore the Layers', 'Recent Post', 'Contact']
+      links: ['Home', 'Collection', 'Recent Post', 'Contact']
     },
     mobileDrawer: {
-      links: ['Home', 'Collection', 'Layers', 'Recent Post', 'Contact'],
+      links: ['Home', 'Collection', 'Recent Post', 'Contact'],
       cakeInquiry: 'Cake Inquiry'
     },
     menu: {
@@ -6718,7 +6714,7 @@ const bilingualCopy = {
       credit: 'Makkie art direction by @littlejulia_art',
       location: 'Los Angeles & Orange County',
       sectionTitles: ['Shop', 'About Makkie'],
-      menuLinks: ['Home', 'Collection', 'Layers', 'Recent Post', 'Order Now'],
+      menuLinks: ['Home', 'Collection', 'Recent Post', 'Order Now'],
       aboutLinks: ['Contact', 'Makkie Story', 'Privacy Policy', 'Terms & Conditions'],
       copy: '© 2026 Makkie Mua. All Rights Reserved.'
     },
@@ -6805,7 +6801,6 @@ function applyBilingualLanguage(lang) {
 
   try {
     localStorage.setItem(bilingualStorageKey, lang);
-    localStorage.setItem(collectionLanguageKey, lang);
   } catch (error) {}
 
   if (bilingualLangToggle) {
