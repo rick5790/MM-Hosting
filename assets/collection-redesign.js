@@ -23,14 +23,14 @@
   const phoneLayout = window.matchMedia('(max-width: 820px), (max-width: 980px) and (max-height: 500px) and (orientation: landscape)');
   const copy = {
     zh: {
-      catalog: 'Makkie 图鉴', back: '‹ Makkie 图鉴', more: '其他系列',
+      catalog: 'Makkie 图鉴', more: '其他系列',
       close: '关闭',
       section: '甜品图鉴', next: '下一系列', item: '甜品',
       listMeta: '查看图鉴', view: '显示方式', cards: '卡片', list: '列表',
       previousCards: '向左查看更多系列', nextCards: '向右查看更多系列'
     },
     en: {
-      catalog: 'Makkie Collection', back: '‹ Makkie Collection', more: 'More collections',
+      catalog: 'Makkie Collection', more: 'More collections',
       close: 'Close',
       section: 'Dessert Collection', next: 'Next collection', item: 'Dessert',
       listMeta: 'View collection', view: 'View', cards: 'Cards', list: 'List',
@@ -304,8 +304,7 @@
         ${next !== category ? nextCard(next) : ''}
       </div>
       <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
-    return `${inDialog ? '' : `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a></header>`}
-      <div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${inDialog ? '' : viewToggle()}</div>
+    return `<div class="mc-title-row"><h1 class="mc-serif"${inDialog ? ' id="mc-series-dialog-title" tabindex="-1"' : ''}>${escapeHtml(name)}</h1>${inDialog ? '' : viewToggle()}</div>
       ${!inDialog && view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map((item, index) => listItem(category, item, index)).join('')}</div>`}
       ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
         <div role="navigation" class="mc-tiles" data-mc-track="more" aria-label="${copy[lang].more}">${others.map((other) => tile(other, 'mc-tile--more', false)).join('')}</div>
