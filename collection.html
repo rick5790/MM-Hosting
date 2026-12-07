@@ -14,6 +14,8 @@
 <link rel="dns-prefetch" href="//admin.makkiemua.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/subpages.css?v=20261027-firefox-product-media">
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection">
+<script src="assets/collection-redesign.js?v=20261206-collection" defer></script>
 </head>
 <body data-page="collection">
 <nav>
@@ -62,7 +64,8 @@
   </div>
 </div>
 
-<main class="page-main">
+<main class="page-main" data-collection-redesign="catalog">
+  <div data-collection-legacy>
   <section class="page-hero reveal">
     <div class="page-hero-shell">
       <div class="sec-eye" id="pageEye">Makkie Collection</div>
@@ -77,6 +80,8 @@
       <div class="menu-grid" id="menuGrid"></div>
     </div>
   </section>
+  </div>
+  <div data-collection-redesign-content hidden></div>
 </main>
 
 <footer>
@@ -123,6 +128,6 @@
   </div>
 </div>
 
-<script src="assets/subpages.js?v=20261004-mobile-drawer-76"></script>
+<script src="assets/subpages.js?v=20261206-collection"></script>
 </body>
 </html>

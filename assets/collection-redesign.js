@@ -1,0 +1,472 @@
+(function () {
+  'use strict';
+
+  const host = document.querySelector('[data-collection-redesign]');
+  if (!host) return;
+
+  const home = host.dataset.collectionRedesign === 'home';
+  const content = host.querySelector('[data-collection-redesign-content]');
+  if (!content) return;
+
+  const legacy = host.querySelector('[data-collection-legacy]');
+  const adminOrigin = 'https://admin.makkiemua.com';
+  const endpoint = new URL(host.dataset.collectionEndpoint || adminOrigin + '/api/collection/v2', location.href);
+  const viewKey = 'mk-view';
+  const freshFor = 30000;
+  const rotations = [-2.5, 2, -1.5, 2.5];
+  const tapeRotations = [4, -3, 3, -4];
+  const defaultTile = '#d2b89c';
+  const defaultInk = '#4a2e1e';
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const copy = {
+    zh: {
+      catalog: 'Makkie 图鉴', back: '‹ Makkie 图鉴', more: '其他系列',
+      enter: '进入 →', section: '甜品图鉴', next: '下一系列', item: '甜品',
+      listMeta: '查看图鉴', language: '语言', view: '显示方式', cards: '卡片', list: '列表'
+    },
+    en: {
+      catalog: 'Makkie Collection', back: '‹ Makkie Collection', more: 'More collections',
+      enter: 'Explore →', section: 'Dessert Collection', next: 'Next collection', item: 'Dessert',
+      listMeta: 'View collection', language: 'Language', view: 'View', cards: 'Cards', list: 'List'
+    }
+  };
+
+  let categories = [];
+  let signature = '';
+  let lang = getLanguage();
+  let view = readView();
+  let lastFetch = 0;
+  let loading = false;
+
+  function getLanguage() {
+    return /^en\b/i.test(document.documentElement.lang) ? 'en' : 'zh';
+  }
+
+  function readView() {
+    try {
+      if (localStorage.getItem(viewKey) === 'list') return 'list';
+    } catch (error) {}
+    return 'cards';
+  }
+
+  function setView(value) {
+    if ((value !== 'cards' && value !== 'list') || value === view) return;
+    view = value;
+    try { localStorage.setItem(viewKey, view); } catch (error) {}
+    render({ focusSelector: `[data-mc-view="${view}"]` });
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[character]));
+  }
+
+  function localized(value) {
+    return typeof value?.[lang] === 'string' ? value[lang] : '';
+  }
+
+  function safeColor(value, fallback) {
+    return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  }
+
+  function imageUrl(value) {
+    if (typeof value !== 'string' || !value || /[\u0000-\u001f\u007f]/.test(value)) return '';
+    try {
+      const url = new URL(value, endpoint);
+      const publicUpload = url.origin === adminOrigin && url.pathname.startsWith('/uploads/collection/');
+      const sameOrigin = endpoint.origin === location.origin && url.origin === location.origin;
+      if ((publicUpload || sameOrigin) && !url.username && !url.password) {
+        return url.href.replaceAll(',', '%2C');
+      }
+    } catch (error) {}
+    return '';
+  }
+
+  function normalizeCategories(payload) {
+    const incoming = payload?.data?.categories;
+    if (!Array.isArray(incoming) || !incoming.length) return [];
+    const normalized = [];
+    const ids = new Set();
+    for (const category of incoming) {
+      if (!category || typeof category.id !== 'string' || !/^[a-z][a-z0-9-]{0,47}$/.test(category.id)
+        || !Array.isArray(category.items) || ids.has(category.id)) continue;
+      ids.add(category.id);
+      const tile = safeColor(category.tile, defaultTile);
+      const ink = safeColor(category.ink, defaultInk);
+      const palette = Array.from({ length: 4 }, (_, index) => [
+        safeColor(category.palette?.[index]?.[0], tile),
+        safeColor(category.palette?.[index]?.[1], ink)
+      ]);
+      const items = category.items.filter((item) => item && typeof item === 'object').map((item) => ({
+        code: typeof item.code === 'string' && /^[A-Z]+-\d{2}$/.test(item.code) ? item.code : '',
+        name: item.name,
+        note: item.note,
+        stamp: item.stamp,
+        thumb: imageUrl(item.images?.thumb),
+        small: imageUrl(item.images?.small),
+        large: imageUrl(item.images?.large)
+      }));
+      normalized.push({ id: category.id, name: category.name, stamp: category.stamp, tile, ink, palette, items });
+    }
+    const creative = normalized.findIndex((category) => category.id === 'creative');
+    if (creative > 0) normalized.unshift(...normalized.splice(creative, 1));
+    return normalized;
+  }
+
+  function getRoute() {
+    if (home) return null;
+    return categories.find((category) => category.id === location.hash.slice(1)) || null;
+  }
+
+  function categoryLink(category) {
+    return `${home ? 'collection.html' : ''}#${category.id}`;
+  }
+
+  function stamp(field, classes, ink) {
+    const value = localized(field).trim();
+    if (!value) return '';
+    const units = lang === 'zh' ? [...value] : value.split(/\s+/);
+    if (units.length > (lang === 'zh' ? 4 : 2)) return '';
+    const lines = lang === 'en' ? units : units.length === 4
+      ? [units.slice(0, 2).join(''), units.slice(2).join('')]
+      : [value];
+    return `<span class="mc-stamp ${classes}" style="color:${ink}">${lines.map((line) => `<span>${escapeHtml(line)}</span>`).join('')}</span>`;
+  }
+
+  function segmented(kind, label, options) {
+    return `<div class="mc-segment mc-segment--${kind}" role="group" aria-label="${label}">
+      ${options.map(([value, text, current]) =>
+        `<button type="button" data-mc-${kind}="${value}" aria-pressed="${current}">${text}</button>`
+      ).join('')}
+    </div>`;
+  }
+
+  function languageToggle() {
+    return segmented('lang', copy[lang].language, [['zh', '中', lang === 'zh'], ['en', 'EN', lang === 'en']]);
+  }
+
+  function viewToggle() {
+    return segmented('view', copy[lang].view, [
+      ['cards', copy[lang].cards, view === 'cards'],
+      ['list', copy[lang].list, view === 'list']
+    ]);
+  }
+
+  function pile(category, eager, expandable = true) {
+    const thumb = category.items[0]?.thumb;
+    const back = (index, position) => {
+      const url = expandable && category.items[index]?.thumb;
+      return `<span class="mc-photo mc-photo--${position}">${url
+        ? `<img data-mc-src="${escapeHtml(url)}" width="120" height="120" alt="" decoding="async">`
+        : ''}</span>`;
+    };
+    return `${back(1, 'left') + back(2, 'right')}
+      <span class="mc-photo mc-photo--front">${thumb
+        ? `<img src="${escapeHtml(thumb)}" width="120" height="120" alt="" loading="${eager ? 'eager' : 'lazy'}" decoding="async">`
+        : ''}</span>`;
+  }
+
+  function tile(category, size, eager) {
+    const label = localized(category.name);
+    return `<a class="mc-tile ${size}" data-mc-pile="${category.id}" data-mc-trigger href="${categoryLink(category)}"
+      style="background:${category.tile}" aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false">
+      <span class="mc-pile">${pile(category, eager)}</span>${stamp(category.stamp, '', category.ink)}
+      <span class="mc-tile-label"><span class="mc-scallop"></span><span class="mc-serif">${escapeHtml(label)}</span></span>
+    </a>`;
+  }
+
+  function legacyList() {
+    if (home) {
+      return `<div class="menu-grid mc-home-list">${categories.map((category) => {
+        const creative = category.id === 'creative';
+        return `<a class="menu-card${creative ? ' menu-card--creative' : ''}" href="${categoryLink(category)}">
+          <span class="menu-card-heading"><span class="menu-card-title${creative ? ' menu-card-title--creative' : ''}">${escapeHtml(localized(category.name))}</span></span>
+          <span class="menu-card-icon">${copy[lang].listMeta}</span>
+        </a>`;
+      }).join('')}</div>`;
+    }
+    return `<ul class="mc-old-list">${categories.map((category) => `<li>
+      <a class="mc-old-row" href="${categoryLink(category)}">
+        <span class="mc-old-name${category.id === 'creative' ? ' mc-gold' : ''}">${escapeHtml(localized(category.name))}</span>
+        <span class="mc-old-meta">${copy[lang].listMeta}</span>
+      </a></li>`).join('')}</ul>`;
+  }
+
+  function catalogOverview() {
+    const [featured, ...rest] = categories;
+    const label = localized(featured.name);
+    const href = categoryLink(featured);
+    const featuredTile = `<div class="mc-hero" data-mc-pile="${featured.id}" style="background:${featured.tile};--mc-category-ink:${featured.ink}">
+      <a class="mc-hero-hit" data-mc-trigger href="${href}" aria-label="${escapeHtml(label || copy[lang].listMeta)}" aria-expanded="false"></a>
+      <div class="mc-pile">${pile(featured, true)}${stamp(featured.stamp, '', featured.ink)}</div>
+      <div class="mc-hero-text"><h2 class="mc-serif">${escapeHtml(label)}</h2>
+        <a class="mc-pill" href="${href}">${copy[lang].enter}</a>
+      </div>
+    </div>`;
+    return `<header class="mc-top"><h1 class="mc-serif">${copy[lang].catalog}</h1>${languageToggle()}</header>
+      <div class="mc-viewbar">${viewToggle()}</div>
+      ${view === 'list' ? legacyList() : featuredTile + `<div class="mc-grid">${rest.map((category, index) => tile(category, '', index < 2)).join('')}</div>`}`;
+  }
+
+  function homeSection() {
+    const list = view === 'list';
+    return `<div class="${list ? 'menu-shell mc-home-panel mc-home-panel--list' : 'mc-home-panel'}">
+      <div class="mc-panel-head"><h2 class="mc-serif">${copy[lang].section}</h2>${viewToggle()}</div>
+      ${list ? legacyList() : `<div class="mc-tiles" data-mc-track="home">${categories.map((category, index) => tile(category, 'mc-tile--home', index < 3)).join('')}</div>`}
+    </div>`;
+  }
+
+  function itemImage(item, index, size) {
+    const src = item.small || item.large;
+    if (!src) return '<span class="mc-missing-photo" aria-hidden="true"></span>';
+    const responsive = item.small && item.large
+      ? ` srcset="${escapeHtml(item.small)} 480w, ${escapeHtml(item.large)} 720w" sizes="${size}"`
+      : '';
+    return `<img src="${escapeHtml(src)}"${responsive} width="252" height="296" alt=""
+      loading="${index < 2 ? 'eager' : 'lazy'}" decoding="async"${index === 0 ? ' fetchpriority="high"' : ''}>`;
+  }
+
+  function itemCode(item) {
+    return item.code ? `<span class="mc-code">${item.code}</span>` : '';
+  }
+
+  function itemCard(category, item, index) {
+    const colorIndex = index % 4;
+    const [background, ink] = category.palette[colorIndex];
+    return `<article class="mc-card" style="background:${background};--mc-category-ink:${ink};--mc-photo-turn:${rotations[colorIndex]}deg;--mc-tape-turn:${tapeRotations[colorIndex]}deg">
+      <div class="mc-polaroid">${itemImage(item, index, '316px')}${itemCode(item)}
+        <div class="mc-caption"><h2 class="mc-serif">${escapeHtml(localized(item.name))}</h2></div>
+        <span class="mc-tape" aria-hidden="true"></span>
+      </div>
+      ${stamp(item.stamp, 'mc-stamp--item', ink)}
+      <div class="mc-note"><p>${escapeHtml(localized(item.note))}</p></div>
+    </article>`;
+  }
+
+  function listItem(item, index) {
+    return `<figure class="mc-vitem">${itemImage(item, index, '(min-width: 1100px) 343px, (min-width: 700px) 30vw, calc(100vw - 40px)')}
+      ${itemCode(item)}<figcaption>${escapeHtml(localized(item.name))}</figcaption>
+    </figure>`;
+  }
+
+  function nextCard(category) {
+    return `<a class="mc-card mc-next" href="${categoryLink(category)}" style="background:${category.tile};--mc-category-ink:${category.ink}">
+      <div class="mc-pile">${pile(category, false, false)}</div>${stamp(category.stamp, '', category.ink)}
+      <div class="mc-next-text"><span class="mc-next-label">${copy[lang].next}</span>
+        <h2 class="mc-serif">${escapeHtml(localized(category.name))}</h2><span class="mc-next-arrow" aria-hidden="true">→</span>
+      </div>
+    </a>`;
+  }
+
+  function categoryPage(category) {
+    const name = localized(category.name);
+    const others = categories.filter((other) => other !== category);
+    const next = categories[(categories.indexOf(category) + 1) % categories.length];
+    const count = category.items.length;
+    const cards = `<div class="mc-row" data-mc-track="series" tabindex="0" role="region"
+        aria-label="${escapeHtml(name || copy[lang].section)}">${category.items.map((item, index) => itemCard(category, item, index)).join('')}
+        ${next !== category ? nextCard(next) : ''}
+      </div>
+      <p class="mc-counter" data-mc-counter>${count ? 1 : 0} / ${count}</p>`;
+    return `<header class="mc-top"><a class="mc-back" href="#">${copy[lang].back}</a>${languageToggle()}</header>
+      <div class="mc-title-row"><h1 class="mc-serif">${escapeHtml(name)}</h1>${viewToggle()}</div>
+      ${view === 'cards' ? cards : `<div class="mc-vlist">${category.items.map(listItem).join('')}</div>`}
+      ${others.length ? `<section class="mc-more"><h2 class="mc-serif">${copy[lang].more}</h2>
+        <div role="navigation" class="mc-tiles" data-mc-track="more" aria-label="${copy[lang].more}">${others.map((other) => tile(other, 'mc-tile--more', false)).join('')}</div>
+      </section>` : ''}`;
+  }
+
+  function syncFonts(category) {
+    const strings = home ? [copy[lang].section] : category
+      ? [localized(category.name), copy[lang].more, localized(categories[(categories.indexOf(category) + 1) % categories.length].name)]
+      : [copy[lang].catalog];
+    if (view === 'cards') {
+      strings.push(...categories.map((entry) => localized(entry.name)));
+      if (category && lang === 'zh') strings.push(...category.items.map((entry) => localized(entry.name)));
+    } else if (!home && category) {
+      strings.push(...categories.map((entry) => localized(entry.name)));
+    }
+    const characters = [...new Set([...strings.join('')])].sort().join('');
+    if (characters) {
+      syncFont('serif', 'Noto+Serif+SC:wght@700', characters);
+    }
+    if (category) syncFont('type', 'Special+Elite');
+  }
+
+  function syncFont(id, family, characters) {
+    const linkId = `makkie-collection-font-${id}`;
+    let link = document.getElementById(linkId);
+    const href = `https://fonts.googleapis.com/css2?family=${family}&display=swap${characters ? '&text=' + encodeURIComponent(characters) : ''}`;
+    if (link?.href === href) return;
+    const next = Object.assign(document.createElement('link'), { id: linkId, rel: 'stylesheet', href });
+    if (link) link.replaceWith(next);
+    else document.head.append(next);
+  }
+
+  function render({ changeRoute = false, focusSelector = '' } = {}) {
+    if (!categories.length) return;
+    const offsets = new Map([...content.querySelectorAll('[data-mc-track]')].map((track) => [track.dataset.mcTrack, track.scrollLeft]));
+    const opened = !changeRoute && content.querySelector('[data-mc-pile].mc-open')?.dataset.mcPile;
+    const route = getRoute();
+    const title = localized(route?.name);
+    content.className = `mc-content${home ? ' mc-content--home' : ' mc-content--catalog'}`;
+    content.lang = lang === 'zh' ? 'zh-CN' : 'en';
+    content.innerHTML = home ? homeSection() : route ? categoryPage(route) : catalogOverview();
+    if (!home) document.title = `${title ? title + ' · ' : ''}${copy[lang].catalog}`;
+    if (!changeRoute) {
+      content.querySelectorAll('[data-mc-track]').forEach((track) => {
+        track.scrollLeft = offsets.get(track.dataset.mcTrack) || 0;
+      });
+      if (opened) {
+        const current = [...content.querySelectorAll('[data-mc-pile]')].find((tile) => tile.dataset.mcPile === opened);
+        if (current) openPile(current);
+      }
+    }
+    bindCounter();
+    syncFonts(route);
+    if (focusSelector) content.querySelector(focusSelector)?.focus({ preventScroll: true });
+    if (changeRoute) {
+      window.scrollTo(0, 0);
+      const heading = content.querySelector('h1');
+      heading?.setAttribute('tabindex', '-1');
+      heading?.focus({ preventScroll: true });
+    }
+  }
+
+  function bindCounter() {
+    const track = content.querySelector('.mc-row');
+    const counter = content.querySelector('[data-mc-counter]');
+    if (!track || !counter) return;
+    const cards = [...track.children].filter((element) => !element.classList.contains('mc-next'));
+    if (!cards.length) return;
+    let frame = 0;
+    const cardStep = () => cards.length > 1
+      ? cards[1].offsetLeft - cards[0].offsetLeft
+      : cards[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap);
+    const update = () => {
+      frame = 0;
+      if (!track.isConnected) return;
+      const step = cardStep();
+      if (step > 0) {
+        const index = Math.min(cards.length - 1, Math.max(0, Math.round(track.scrollLeft / step)));
+        counter.textContent = `${index + 1} / ${cards.length}`;
+      }
+    };
+    track.addEventListener('scroll', () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    }, { passive: true });
+    track.addEventListener('keydown', (event) => {
+      if (event.target !== track || !['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+      event.preventDefault();
+      track.scrollBy({
+        left: (event.key === 'ArrowRight' ? 1 : -1) * cardStep(),
+        behavior: reducedMotion.matches ? 'instant' : 'smooth'
+      });
+    });
+    update();
+  }
+
+  function closePiles() {
+    content.querySelectorAll('[data-mc-pile].mc-open').forEach((tile) => {
+      tile.classList.remove('mc-open');
+      (tile.matches('[data-mc-trigger]') ? tile : tile.querySelector('[data-mc-trigger]'))?.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function openPile(tile) {
+    closePiles();
+    tile.querySelectorAll('img[data-mc-src]').forEach((image) => {
+      image.src = image.dataset.mcSrc;
+      image.removeAttribute('data-mc-src');
+    });
+    tile.classList.add('mc-open');
+    (tile.matches('[data-mc-trigger]') ? tile : tile.querySelector('[data-mc-trigger]'))?.setAttribute('aria-expanded', 'true');
+  }
+
+  function followSiteLanguage(focusSelector = '') {
+    const next = getLanguage();
+    if (next === lang) return;
+    lang = next;
+    render({ focusSelector });
+  }
+
+  content.addEventListener('click', (event) => {
+    const viewButton = event.target.closest('[data-mc-view]');
+    if (viewButton) {
+      setView(viewButton.dataset.mcView);
+      return;
+    }
+    const languageButton = event.target.closest('[data-mc-lang]');
+    if (languageButton) {
+      const next = languageButton.dataset.mcLang;
+      window.MakkieSite?.applyLanguage(next);
+      content.querySelector(`[data-mc-lang="${next}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const trigger = event.target.closest('[data-mc-trigger]');
+    const tile = trigger?.closest('[data-mc-pile]');
+    if (!tile || tile.classList.contains('mc-open') || event.defaultPrevented
+      || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    openPile(tile);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!content.contains(event.target) || !event.target.closest('[data-mc-pile]')) closePiles();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented) closePiles();
+  });
+  document.addEventListener('makkie:languagechange', () => followSiteLanguage());
+  new MutationObserver(() => followSiteLanguage()).observe(document.documentElement, {
+    attributes: true, attributeFilter: ['lang']
+  });
+  if (!home) window.addEventListener('hashchange', () => render({ changeRoute: true }));
+  window.addEventListener('storage', (event) => {
+    if (event.key !== viewKey) return;
+    const next = readView();
+    if (next !== view) {
+      view = next;
+      render();
+    }
+  });
+
+  async function refresh() {
+    if (loading || Date.now() - lastFetch < freshFor) return;
+    loading = true;
+    lastFetch = Date.now();
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set('fresh', String(lastFetch));
+      const response = await fetch(url, { credentials: 'omit', cache: 'no-store', headers: { Accept: 'application/json' } });
+      if (!response.ok) return;
+      const incoming = normalizeCategories(await response.json());
+      const nextSignature = JSON.stringify(incoming);
+      if (!incoming.length || nextSignature === signature) return;
+      categories = incoming;
+      signature = nextSignature;
+      const first = !host.hasAttribute('data-collection-ready');
+      host.setAttribute('data-collection-ready', '');
+      host.removeAttribute('data-collection-fallback');
+      if (legacy) legacy.hidden = true;
+      content.hidden = false;
+      render();
+      if (first) host.dispatchEvent(new CustomEvent('makkie:collectionready', { bubbles: true }));
+    } catch (error) {
+      // Keep the published legacy view or the last successful catalog if the API is unavailable.
+    } finally {
+      loading = false;
+      if (!host.hasAttribute('data-collection-ready') && !host.hasAttribute('data-collection-fallback')) {
+        host.setAttribute('data-collection-fallback', '');
+        host.dispatchEvent(new CustomEvent('makkie:collectionfallback', { bubbles: true }));
+      }
+    }
+  }
+
+  window.addEventListener('pageshow', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh();
+  });
+  refresh();
+})();

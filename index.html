@@ -26,6 +26,8 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20260903-ga4-ecommerce-67"></script>
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261206-collection">
+<script src="assets/collection-redesign.js?v=20261206-collection" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -2455,14 +2457,15 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   </div>
 </div>
 
-<section id="menu" class="menu-set">
-  <div class="menu-shell">
+<section id="menu" class="menu-set" data-collection-redesign="home">
+  <div class="menu-shell" data-collection-legacy>
     <div class="menu-head">
       <div class="sec-eye">&#x6D4F;&#x89C8;&#x56FE;&#x9274;</div>
       <h2 class="sec-title">&#x751C;&#x54C1;&#x56FE;&#x9274;</h2>
     </div>
     <div class="menu-grid" id="menuGrid"></div>
   </div>
+  <div data-collection-redesign-content hidden></div>
 </section>
 
 <section id="products" class="products">
@@ -3114,7 +3117,6 @@ function getCollectionItemEnglish(item) {
   return collectionItemEnglishOverridesByZh.get(item.name || '')
     || (!containsChinese && apiEnglish)
     || collectionItemEnglishByZh.get(item.name || '')
-    || item.name
     || '';
 }
 let activeHomeCollectionOverlayId = '';
@@ -3230,6 +3232,7 @@ renderMenuCards();
 // 从 BFCache 恢复或重新切回页面时也主动同步（失败保留最近数据或硬编码兜底）。
 const COLLECTION_API_URL = 'https://admin.makkiemua.com/api/collection';
 async function loadCollectionFromApi() {
+  if (document.querySelector('[data-collection-redesign="home"][data-collection-ready]')) return;
   collectionLastApiRefresh = Date.now();
   try {
     const activeGroupTitle = activeHomeCollectionOverlayId
@@ -3254,7 +3257,7 @@ async function loadCollectionFromApi() {
       id: 'cat-' + i,
       title: {
         zh: g.group || '',
-        en: collectionGroupEnglishByZh.get(g.group || '') || g.group || ''
+        en: collectionGroupEnglishByZh.get(g.group || '') || ''
       },
       subtitle: { zh: '', en: '' },
       items: (g.items || [])
@@ -6410,6 +6413,7 @@ const bilingualOgLocale = document.querySelector('meta[property="og:locale"]');
 const bilingualTwitterTitle = document.querySelector('meta[name="twitter:title"]');
 const bilingualTwitterDescription = document.querySelector('meta[name="twitter:description"]');
 const bilingualStorageKey = 'makkie-language';
+const collectionLanguageKey = 'mk-lang';
 let bilingualLanguage = 'zh';
 let bilingualActiveMenuId = null;
 
@@ -6421,16 +6425,17 @@ function getPreferredBilingualLanguage() {
   try {
     const savedLanguage = localStorage.getItem(bilingualStorageKey);
     if (savedLanguage === 'zh' || savedLanguage === 'en') return savedLanguage;
+    const collectionLanguage = localStorage.getItem(collectionLanguageKey);
+    if (collectionLanguage === 'zh' || collectionLanguage === 'en') return collectionLanguage;
   } catch (error) {}
 
-  const browserLanguage = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-  return browserLanguage.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  return 'zh';
 }
 
 try {
   bilingualLanguage = getPreferredBilingualLanguage();
 } catch (error) {
-  bilingualLanguage = 'en';
+  bilingualLanguage = 'zh';
 }
 
 const bilingualCopy = {
@@ -6800,6 +6805,7 @@ function applyBilingualLanguage(lang) {
 
   try {
     localStorage.setItem(bilingualStorageKey, lang);
+    localStorage.setItem(collectionLanguageKey, lang);
   } catch (error) {}
 
   if (bilingualLangToggle) {
@@ -6938,6 +6944,7 @@ function applyBilingualLanguage(lang) {
   bilingualSetText('.qr-overlay-title', copy.overlays.qrTitle);
   bilingualSetText('.qr-overlay-sub', copy.overlays.qrSub);
   renderShop();
+  document.dispatchEvent(new CustomEvent('makkie:languagechange', { detail: { lang } }));
 }
 
 bilingualMenuCloseButtons.forEach((button) => {
@@ -6958,6 +6965,13 @@ if (bilingualLangToggle) {
   });
 }
 
+window.MakkieSite = {
+  applyLanguage: applyBilingualLanguage,
+  getLang: () => bilingualLanguage
+};
+document.addEventListener('makkie:collectionready', () => {
+  if (menuOverlay && !menuOverlay.hidden) closeMenuOverlay();
+});
 applyBilingualLanguage(bilingualLanguage);
 </script>
 </body>

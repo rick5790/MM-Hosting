@@ -1,5 +1,6 @@
 ﻿(function () {
   const storageKey = 'makkie-language';
+  const collectionLanguageKey = 'mk-lang';
   const body = document.body;
   const page = body.dataset.page || 'collection';
   const navMenuButton = document.getElementById('navMenuButton');
@@ -325,7 +326,6 @@
     return collectionItemEnglishOverridesByZh.get(item.name || '')
       || (!containsChinese && apiEnglish)
       || collectionItemEnglishByZh.get(item.name || '')
-      || item.name
       || '';
   }
 
@@ -592,10 +592,11 @@
     try {
       const savedLanguage = localStorage.getItem(storageKey);
       if (savedLanguage === 'zh' || savedLanguage === 'en') return savedLanguage;
+      const collectionLanguage = localStorage.getItem(collectionLanguageKey);
+      if (collectionLanguage === 'zh' || collectionLanguage === 'en') return collectionLanguage;
     } catch (error) {}
 
-    const browserLanguage = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-    return browserLanguage.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    return 'zh';
   }
 
   currentLang = getPreferredLanguage();
@@ -781,10 +782,14 @@
 
   function scheduleCollectionImageWarmup() {
     if (page !== 'collection' || collectionWarmupTimer) return;
+    const catalog = document.querySelector('[data-collection-redesign="catalog"]');
+    if (catalog && (catalog.hasAttribute('data-collection-ready') ||
+        !catalog.hasAttribute('data-collection-fallback'))) return;
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (connection && (connection.saveData || /(^|-)2g$/.test(String(connection.effectiveType || '')))) return;
     const warmFirstImagePerGroup = () => {
       collectionWarmupTimer = null;
+      if (catalog && catalog.hasAttribute('data-collection-ready')) return;
       collectionGroups.forEach((group) => {
         const first = group.items && group.items[0];
         if (first) warmCollectionImage(first.image, 'low');
@@ -1050,6 +1055,7 @@
 
     try {
       localStorage.setItem(storageKey, currentLang);
+      localStorage.setItem(collectionLanguageKey, currentLang);
     } catch (error) {}
 
     const copy = pageCopy[page];
@@ -1450,6 +1456,7 @@
   // 从 BFCache 恢复或重新切回页面时也主动同步；失败仍保留最近一次成功数据或硬编码兜底。
   async function refreshCollectionFromApi() {
     if (page !== 'collection') return;
+    if (document.querySelector('[data-collection-redesign="catalog"][data-collection-ready]')) return;
     collectionLastApiRefresh = Date.now();
     try {
       const activeGroupTitle = activeCollectionOverlayId
@@ -1478,7 +1485,7 @@
           id: 'cat-' + i,
           title: {
             zh: g.group || '',
-            en: collectionGroupEnglishByZh.get(g.group || '') || g.group || ''
+            en: collectionGroupEnglishByZh.get(g.group || '') || ''
           },
           subtitle: fallback ? fallback.subtitle : { zh: '', en: '' },
           items: (g.items || [])
@@ -1505,6 +1512,11 @@
   }
 
   if (page === 'collection') {
+    document.addEventListener('makkie:collectionfallback', scheduleCollectionImageWarmup);
+    document.addEventListener('makkie:collectionready', () => {
+      const overlay = document.getElementById('menuOverlay');
+      if (overlay && !overlay.hidden) closeCollectionOverlay();
+    });
     refreshCollectionFromApi();
     window.addEventListener('pageshow', (event) => {
       if (event.persisted || Date.now() - collectionLastApiRefresh > 30000) refreshCollectionFromApi();
