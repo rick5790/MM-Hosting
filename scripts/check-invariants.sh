@@ -208,6 +208,7 @@ want assets/subpages.js 'function getPreferredLanguage()' \
   '子页面丢失可复用已保存偏好的语言初始化'
 want index.html 'data-collection-redesign="home"' '首页缺少新版图鉴入口'
 want collection.html 'data-collection-redesign="catalog"' '图鉴页缺少新版系列入口'
+want_count assets/collection-redesign.js 'touchTrigger' 0 '触屏点首页系列时需要直接进入图鉴，不能恢复两次点击'
 
 want index.html 'collectionGroupOrderByZh' \
   '首页图鉴实时数据又会按接口顺序覆盖首屏顺序，加载后卡片会跳位'
