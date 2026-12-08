@@ -4,9 +4,11 @@
 
 ## 当前核验状态
 
+2026-12-07 图鉴首页保留原尺寸的系列列表，点击直接到对应系列。详情页各系列横排逐行展示，按屏幕宽度调整尺寸，卡片说明区使用直边。触屏保留进度条和数字，鼠标设备隐藏。分支 `fix/catalog-series-rows` 基于 `dc31635`，已推送并创建 [PR #81](https://github.com/rick5790/MM-Hosting/pull/81)，沿用 7.7。320、390、768、1440、1920px Chrome 行为和本地 CI 已通过，真实 Safari、Duo 和微信待核验。未合并、未发布。
+
 2026-12-07 复核图鉴 [PR #78](https://github.com/rick5790/MM-Hosting/pull/78) 已合并，`origin/main` 为 `e5838ae`。[PR #79](https://github.com/rick5790/MM-Hosting/pull/79) 修复首页图鉴标题居中和切换时的位置，并恢复手机列表入口的系列弹窗。弹窗内固定显示列表，沿用旧版的单一展示方式。图鉴卡片展开时，两侧拍立得可越过卡片边缘。分支 `fix/home-collection-heading` 沿用版本 `7.7`，前端完整本地 CI 与 Chrome 布局和交互测试通过。PR #79 已合并到 `56f897b`，客户站点的部署状态另行核验。
 
-2026-12-07 后台图鉴表单通过 SSH 独立部署，缓存标记 `20261207-collection-form`，备份 `/home/ubuntu/makkie-admin-catalog-form-backup.osZS1u`。甜品编辑只有一组名称与系列字段，保留双语说明、注释、编号和印章。365 项契约、本地 Chrome 桌面与窄屏、线上静态资源字节比对和服务健康均通过。只替换静态管理页相关文件，未进行数据库操作，Makkie-Backend main 本地备份同步。官网列表印章从 `56f897b` 单独修复并推送到 [PR #80](https://github.com/rick5790/MM-Hosting/pull/80)，沿用 7.7。桌面和 390px Chrome 通过回归，前端 PR 待合并、待发布。后续在同一 PR 修复系列标题的焦点黑框，并移除系列页左上的返回链接。圆形印章增加花边与轻微缺墨纹理，使用原后台文案及颜色。
+2026-12-07 后台图鉴表单通过 SSH 独立部署，缓存标记 `20261207-collection-form`，备份 `/home/ubuntu/makkie-admin-catalog-form-backup.osZS1u`。甜品编辑只有一组名称与系列字段，保留双语说明、注释、编号和印章。365 项契约、本地 Chrome 桌面与窄屏、线上静态资源字节比对和服务健康均通过。只替换静态管理页相关文件，未进行数据库操作，Makkie-Backend main 本地备份同步。官网列表印章从 `56f897b` 单独修复并推送到 [PR #80](https://github.com/rick5790/MM-Hosting/pull/80)，沿用 7.7。桌面和 390px Chrome 通过回归，PR #80 已合并到 `dc31635`，线上发布未核验。后续在同一 PR 修复系列标题的焦点黑框，并移除系列页左上的返回链接。圆形印章增加花边与轻微缺墨纹理，使用原后台文案及颜色。
 
 2026-12-07 后台图鉴独立部署完成。备份 `/home/ubuntu/makkie-catalog-backup-20261207.8PePpE` 含已替换的运行文件、旧依赖及一致的 SQLite 快照。已为 7 个系列、50 款甜品生成 WebP，`makkie-web-api` 已重载。外网图鉴 v2 返回 200，21 个新版 WebP 响应头及公开图片保护策略复核通过。图鉴编辑包含中英文说明、编号和印章，产品配置显示相同编号。
 
