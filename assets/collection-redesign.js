@@ -81,7 +81,6 @@
       const items = category.items.filter((item) => item && typeof item === 'object').map((item) => ({
         code: typeof item.code === 'string' && /^[A-Z]+-\d{2}$/.test(item.code) ? item.code : '',
         name: item.name,
-        note: item.note,
         description: item.description,
         stamp: item.stamp,
         thumb: imageUrl(item.images?.thumb),
@@ -144,9 +143,7 @@
 
   function itemCopy(item) {
     const description = localized(item.description).trim();
-    const note = localized(item.note).trim();
-    return [...new Set([description, note].filter(Boolean))]
-      .map((text) => `<p>${escapeHtml(text)}</p>`).join('');
+    return description ? `<p>${escapeHtml(description)}</p>` : '';
   }
 
   function itemCard(category, item, index, isInitialSeries) {

@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-08 前端 `7.8` 基于刚刷新后的 `origin/main` `a8d5325`，提交 `1d2a66a` 已推送到 `origin/7.8`，PR [#82](https://github.com/rick5790/MM-Hosting/pull/82) 已创建，目标为 `main`，尚未合并。PR 首次 Site CI 失败的根因是 `collection.html` 仍引用旧的 `collection-redesign` 缓存标记，与 `index.html` 的合并说明标记不一致；修复提交 `e138791` 已推送，push 与 pull request 两条 Site CI 均成功。后台顾客可见说明合并已通过 SSH 独立部署，备份与契约结果见本次发布记录。
+
 2026-12-07 图鉴首页保留原尺寸的系列列表，点击直接到对应系列。详情页各系列横排逐行展示，按屏幕宽度调整尺寸，卡片说明区使用直边。触屏保留进度条和数字，鼠标设备隐藏。分支 `fix/catalog-series-rows` 基于 `dc31635`，已推送并创建 [PR #81](https://github.com/rick5790/MM-Hosting/pull/81)，沿用 7.7。320、390、768、1440、1920px Chrome 行为和本地 CI 已通过，真实 Safari、Duo 和微信待核验。未合并、未发布。
 
 2026-12-07 复核图鉴 [PR #78](https://github.com/rick5790/MM-Hosting/pull/78) 已合并，`origin/main` 为 `e5838ae`。[PR #79](https://github.com/rick5790/MM-Hosting/pull/79) 修复首页图鉴标题居中和切换时的位置，并恢复手机列表入口的系列弹窗。弹窗内固定显示列表，沿用旧版的单一展示方式。图鉴卡片展开时，两侧拍立得可越过卡片边缘。分支 `fix/home-collection-heading` 沿用版本 `7.7`，前端完整本地 CI 与 Chrome 布局和交互测试通过。PR #79 已合并到 `56f897b`，客户站点的部署状态另行核验。
@@ -106,6 +108,7 @@
 
 | 前端版本 | 合并日期 | PR | main 合并提交 | 主要内容 / 状态 |
 | --- | --- | --- | --- | --- |
+| 7.8 | 2026-12-08 | [#82](https://github.com/rick5790/MM-Hosting/pull/82) | `e138791` | 结算库存安全、付款 logo、一次性自提点修改与图鉴说明统一；PR 已创建，Site CI push/PR 均通过，尚未合并 |
 | 7.6 | 2026-12-02 | [#76](https://github.com/rick5790/MM-Hosting/pull/76) | `8a2be27` | 蛋糕询单双语与支付弹窗；已合并，客户站点部署及设备验收未核验 |
 | 7.5 | 2026-11-05 | [#75](https://github.com/rick5790/MM-Hosting/pull/75) | `4af3ad9` | Duo 外屏竖屏导览及 agent/版本/错题记录；已合并，客户站点部署及设备验收未核验 |
 | 7.4 | 2026-10-27 | [#74](https://github.com/rick5790/MM-Hosting/pull/74) | `2bf2da6` | 修复错题册、平板/展开触屏导航、Firefox 商品图布局；已合并 |

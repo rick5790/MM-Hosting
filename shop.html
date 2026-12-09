@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="site-version" content="7.7">
+<meta name="site-version" content="7.8">
 <title>Makkie Mua 预定 | 本周菜单</title>
 <meta name="description" content="查看 Makkie Mua 本周菜单、预定状态与取货信息。">
 <meta name="robots" content="index,follow,max-image-preview:large">
@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="assets/images/brand/Makkie_Original_Logo.png">
 <script src="assets/analytics.js?v=20260903-ga4-ecommerce-67"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/subpages.css?v=20261206-drawer-current">
+<link rel="stylesheet" href="assets/subpages.css?v=20261206-drawer-current&checkout=20261208">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body data-page="shop">
@@ -127,6 +127,13 @@
     <div id="pickupOverlayBody"></div>
   </div>
 </div>
+<div class="portal-overlay" id="pickupChangeOverlay" hidden>
+  <div class="portal-overlay-backdrop" data-pickup-change-close-overlay></div>
+  <div class="portal-panel" role="dialog" aria-modal="true">
+    <button class="portal-close" type="button" aria-label="Close pickup change" data-pickup-change-close-overlay>&times;</button>
+    <div id="pickupChangeOverlayBody"></div>
+  </div>
+</div>
 <div class="portal-overlay" id="paymentInfoOverlay" hidden>
   <div class="portal-overlay-backdrop" data-payment-info-close></div>
   <div class="portal-panel" role="dialog" aria-modal="true">
@@ -143,6 +150,6 @@
 </div>
 
 <script src="assets/subpages.js?v=20261206-hide-layers"></script>
-<script src="assets/shop-page.js?v=20260821-payment-timeout-v20"></script>
+<script src="assets/shop-page.js?v=20261208-checkout-visuals"></script>
 </body>
 </html>

@@ -202,6 +202,9 @@
   font-size: 13px;
   line-height: 1.2;
   transform: rotate(-14deg);
+  background: rgba(251, 246, 236, .78);
+  text-shadow: 0 1px 0 rgba(251, 246, 236, .9);
+  filter: drop-shadow(0 2px 2px rgba(58, 38, 24, .16));
 }
 
 .mc-content[lang="en"] .mc-card .mc-stamp--item { font-size: 11px; }
