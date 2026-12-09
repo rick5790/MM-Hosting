@@ -16,7 +16,7 @@
 
 | 编号 | 日期 | 故障 | 根因 | 修复状态 |
 | --- | --- | --- | --- | --- |
-| [FIX-20261208-02](#fix-20261208-02前端-site-ci-缓存版本不一致) | 2026-12-08 | 7.8 PR 的 Site CI 在发布/PR 两条检查均失败 | `collection.html` 与 `index.html` 为同一组 collection 资源使用了不同缓存版本标记 | 本地修复并待推送；GitHub 重跑待确认 |
+| [FIX-20261208-02](#fix-20261208-02前端-site-ci-缓存版本不一致) | 2026-12-08 | 7.8 PR 的 Site CI 在发布/PR 两条检查均失败 | `collection.html` 与 `index.html` 为同一组 collection 资源使用了不同缓存版本标记 | 修复提交 `e138791` 已推送；GitHub push/PR Site CI 均通过 |
 | [FIX-20261208-01](#fix-20261208-01结算库存冲突与付款识别) | 2026-12-08 | 库存冲突只能看到原生弹窗，结算付款方式缺少 logo | 提交失败统一走浏览器 alert，结算页与订单付款卡使用了两套模板 | 本地修复；待前端发布与设备验收 |
 | [FIX-20261207-05](#fix-20261207-05触屏要点两次才进入系列) | 2026-12-07 | 触屏点系列需要两次才进入 | 首次触摸被卡片展开逻辑截留 | 本地图鉴布局预览 |
 | [FIX-20261207-04](#fix-20261207-04图鉴系列标题出现黑框) | 2026-12-07 | 手机进入系列后标题外出现黑框 | 路由切换聚焦标题，继承了通用可见焦点描边 | PR #80 修复，待合并发布 |
@@ -51,7 +51,7 @@
 
 7.8 的 push 与 pull request Site CI 都在发布契约阶段停止，HTML、JavaScript、库存和支付回归尚未执行。GitHub 日志确认 `collection.html` 为 `assets/collection-redesign.css/js` 使用 `20261207-series-device-layout`，而 `index.html` 已使用 `20261208-merged-descriptions`；检查器按资源要求单一活动缓存版本，因此将两条 collection.html 引用统一到后者。未改变运行时代码或页面功能。
 
-本地使用 CI 同版本的 Node 运行 `sh scripts/ci/run-checks.sh`：承重、发布/缓存契约、节日/Duo/蛋糕双语、HTML/CSS/JS、HTTP smoke 全部通过；`git diff --check` 通过。修复提交推送后需以 PR #82 的两条 GitHub 检查重新确认，Safari、Duo、微信和真实手机视觉仍待用户设备验收。
+本地使用 CI 同版本的 Node 运行 `sh scripts/ci/run-checks.sh`：承重、发布/缓存契约、节日/Duo/蛋糕双语、HTML/CSS/JS、HTTP smoke 全部通过；`git diff --check` 通过。修复提交 `e138791` 推送后，PR #82 的 push 与 pull request Site CI 分别以运行 97、98 通过；Safari、Duo、微信和真实手机视觉仍待用户设备验收。
 
 ## FIX-20261207-05：触屏要点两次才进入系列
 
