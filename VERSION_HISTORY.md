@@ -108,6 +108,7 @@
 
 | 前端版本 | 合并日期 | PR | main 合并提交 | 主要内容 / 状态 |
 | --- | --- | --- | --- | --- |
+| 7.8 | — | [创建 PR](https://github.com/rick5790/MM-Hosting/compare/main...7.8?expand=1) | — | 结算库存安全、付款 logo、一次性自提点修改与图鉴说明统一；已推送 `origin/7.8`，尚未合并 |
 | 7.6 | 2026-12-02 | [#76](https://github.com/rick5790/MM-Hosting/pull/76) | `8a2be27` | 蛋糕询单双语与支付弹窗；已合并，客户站点部署及设备验收未核验 |
 | 7.5 | 2026-11-05 | [#75](https://github.com/rick5790/MM-Hosting/pull/75) | `4af3ad9` | Duo 外屏竖屏导览及 agent/版本/错题记录；已合并，客户站点部署及设备验收未核验 |
 | 7.4 | 2026-10-27 | [#74](https://github.com/rick5790/MM-Hosting/pull/74) | `2bf2da6` | 修复错题册、平板/展开触屏导航、Firefox 商品图布局；已合并 |
