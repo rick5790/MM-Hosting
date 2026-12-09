@@ -1565,7 +1565,13 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
 .confirm-total-row .confirm-heading{margin-bottom:0;}
 .confirm-total{font-size:1.5rem;font-weight:800;color:#2d1f0f;}
 .confirm-currency-warning{font-size:13px;color:#8a6f42;margin-bottom:.7rem;}
-.confirm-pay-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 1rem;border-radius:18px;background:rgba(124,101,97,.06);border:1px solid rgba(124,101,97,.1);margin-bottom:.6rem;}
+.confirm-pay-card{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:.8rem;padding:.85rem 1rem;border-radius:18px;background:rgba(124,101,97,.06);border:1px solid rgba(124,101,97,.1);margin-bottom:.6rem;}
+.confirm-pay-logo{display:flex;align-items:center;justify-content:center;width:58px;height:42px;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 4px 10px rgba(45,31,15,.08);}
+.confirm-pay-logo img{display:block;width:100%;height:100%;padding:7px 9px;object-fit:contain;filter:brightness(0) invert(1);}
+.confirm-pay-logo--zelle{background:#651fc4;}
+.confirm-pay-logo--venmo{background:#3d9bd3;}
+.confirm-pay-logo--alipay{background:#1677ee;}
+.confirm-pay-logo--wechat{background:#20c879;}
 .confirm-pay-info{min-width:0;}
 .confirm-pay-name{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9a7d65;}
 .confirm-pay-value{margin-top:.2rem;font-size:15px;font-weight:700;color:#2d1f0f;word-break:break-all;}
@@ -1591,6 +1597,16 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
 .confirm-total-cur{font-size:.92rem;font-weight:700;color:#9a7d65;margin-left:.15rem;}
 /* 支付宝实时汇率卡片 */
 .confirm-pay-card--alipay{align-items:center;}
+.confirm-pay-card--unavailable{grid-template-columns:58px minmax(0,1fr);}
+.confirm-pay-card--unavailable .confirm-pay-value{color:#8a7467;text-align:center;}
+.confirm-stock-warning{display:flex;flex-direction:column;gap:.25rem;margin-bottom:.8rem;padding:.85rem 1rem;border-radius:16px;background:#fff0df;border:1px solid #e3a65c;color:#7d4e20;line-height:1.55;}
+.confirm-stock-warning strong{font-size:14px;color:#9a4e22;}
+.confirm-stock-warning span{font-size:13px;}
+.shop-order-error{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:310px;padding:2rem 1rem;text-align:center;}
+.shop-order-error-icon{display:flex;align-items:center;justify-content:center;width:54px;height:54px;margin-bottom:1rem;border-radius:50%;background:#f3c36d;color:#6a3b18;font-size:30px;font-weight:900;}
+.shop-order-error p{max-width:30rem;margin:.75rem auto 0;color:#765f52;font-size:14px;line-height:1.7;}
+.shop-order-error small{max-width:30rem;margin:.5rem auto 0;color:#a08b7e;font-size:11px;line-height:1.5;}
+.shop-order-error .shop-submit-button{width:min(100%,260px);margin-top:1.5rem;}
 .confirm-pay-rate{display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;margin-top:.3rem;}
 .confirm-pay-rate strong{font-size:1.15rem;font-weight:800;color:#c0392b;}
 .confirm-pay-rate span{font-size:12px;color:#8a7467;}
@@ -1707,6 +1723,16 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
 .my-order-pickup-title{font-size:13px;font-weight:800;color:#9a6841;letter-spacing:.04em;margin-bottom:.45rem;}
 .my-order-pickup-name{font-size:17px;font-weight:850;color:#2f241c;}
 .my-order-pickup-line{font-size:15px;color:#6f594b;line-height:1.55;margin-top:.18rem;}
+.my-order-pickup-change{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-top:.75rem;padding:.45rem .85rem;border:1px solid rgba(107,75,49,.22);border-radius:999px;background:#fff;color:#62442f;font:inherit;font-size:12px;font-weight:800;cursor:pointer;}
+.my-order-pickup-change:hover{background:#f3e8dc;}
+.pickup-change-hint{margin-bottom:1rem;padding:.7rem .85rem;border-radius:14px;background:rgba(196,153,106,.12);border:1px solid rgba(196,153,106,.25);text-align:left;}
+.pickup-change-current{display:flex;flex-direction:column;gap:.25rem;padding:.8rem .9rem;border-radius:16px;background:rgba(124,101,97,.06);border:1px solid rgba(124,101,97,.12);color:#5f4c3d;}
+.pickup-change-current strong{font-size:16px;color:#2d1f0f;}
+.pickup-change-current span{font-size:12px;line-height:1.5;color:#8a7467;}
+.pickup-change-label{font-size:12px;letter-spacing:.04em;color:#9a7d65;font-weight:800;}
+.pickup-change-options-label{margin-top:1rem;}
+.pickup-change-options{margin-top:.55rem;}
+.pickup-change-actions{margin-top:1rem;}
 .my-order-map-links{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.75rem;}
 .my-order-map-link{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:.4rem .7rem;border:1px solid rgba(107,75,49,.18);border-radius:999px;background:#fff;color:#62442f;font-size:12px;font-weight:750;text-decoration:none;}
 .my-order-map-link:hover{background:#f3e8dc;}
@@ -1734,6 +1760,10 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
 .my-order-card--rich.is-cancelled .my-order-pay-btn,.my-order-card--rich.is-cancelled .my-order-paybtn{cursor:not-allowed;pointer-events:none;}
 
 @media (max-width:640px){
+  .confirm-pay-card{grid-template-columns:52px minmax(0,1fr) auto;gap:.6rem;padding:.75rem .8rem;}
+  .confirm-pay-logo{width:52px;height:40px;}
+  .confirm-pay-card--unavailable{grid-template-columns:52px minmax(0,1fr);}
+  .confirm-stock-warning{padding:.75rem .85rem;}
   #profileOverlay .portal-panel{width:min(100%,420px);}
   .profile-head{display:grid;grid-template-columns:1fr;justify-items:center;text-align:center;gap:.7rem;padding:.2rem 0 .2rem;}
   .profile-head-name{font-size:1.12rem;line-height:1.18;overflow-wrap:anywhere;}

@@ -9,6 +9,8 @@
   const profileOverlayBody = document.getElementById('profileOverlayBody');
   const pickupOverlay = document.getElementById('pickupOverlay');
   const pickupOverlayBody = document.getElementById('pickupOverlayBody');
+  const pickupChangeOverlay = document.getElementById('pickupChangeOverlay');
+  const pickupChangeOverlayBody = document.getElementById('pickupChangeOverlayBody');
   const paymentInfoOverlay = document.getElementById('paymentInfoOverlay');
   const paymentInfoBody = document.getElementById('paymentInfoBody');
   const adminOverlay = document.getElementById('adminOverlay');
@@ -196,6 +198,13 @@
       placeOrder: '确认下单',
       backToEdit: '返回修改',
       confirmLine1: '付款后请私信 Makkie Mua 发送付款截图，以便确认订单。截单后秉承不浪费食物原则，不接受临时取消。',
+      payAfterOrderTitle: '请下单后再付款',
+      payAfterOrder: '下单时会再次确认库存；库存可能在提交前变化，请先完成下单，看到订单号后再付款。',
+      stockUnavailableTitle: '库存刚刚发生变化',
+      stockUnavailableMessage: '这份订单暂时没有成功提交。请返回菜单刷新库存后再试。',
+      stockUnavailableBack: '返回菜单',
+      submitFailedTitle: '订单暂时未提交',
+      submitFailedMessage: '请稍后再试；如果问题持续，请联系 Makkie。',
       rules: '截单规则',
       rulesLine: '🍪 秉承不浪费食物的原则 截单后不接受临时取消订单',
       pickupInfo: '自提信息',
@@ -229,6 +238,13 @@
       cancelKeep: '暂不取消',
       cancelSuccess: '订单已取消，库存已释放。',
       cancelFailed: '取消失败，请稍后再试。',
+      pickupChangeTitle: '更改自提地点',
+      pickupChangeHint: '每笔订单只能修改一次，只更新取货点，不会改变库存、商品或金额。',
+      pickupChangeCurrent: '当前自提点',
+      pickupChangeSelect: '请选择新的自提点',
+      pickupChangeConfirm: '确认更改',
+      pickupChangeUsed: '本单已使用过自提点修改次数',
+      pickupChangeFailed: '自提点修改失败，请稍后再试。',
       ordersLoading: '正在读取订单...',
       ordersFailed: '订单读取失败，请稍后再试。',
       editNickname: '修改昵称',
@@ -329,6 +345,13 @@
       placeOrder: 'Place order',
       backToEdit: 'Back to edit',
       confirmLine1: 'After payment, message Makkie Mua with your payment screenshot to confirm the order. To avoid food waste, temporary cancellations are not accepted after the deadline.',
+      payAfterOrderTitle: 'Please pay after placing the order',
+      payAfterOrder: 'Stock is checked again when you submit. Inventory can change before then, so submit first and pay only after you see your order number.',
+      stockUnavailableTitle: 'Stock just changed',
+      stockUnavailableMessage: 'This order was not submitted. Return to the menu, refresh the stock, and try again.',
+      stockUnavailableBack: 'Back to menu',
+      submitFailedTitle: 'Order not submitted',
+      submitFailedMessage: 'Please try again in a moment. If the problem continues, contact Makkie.',
       rules: 'Cancellation Policy',
       rulesLine: '🍪 To avoid food waste, temporary cancellations are not accepted after the deadline.',
       pickupInfo: 'Pickup Info',
@@ -362,6 +385,13 @@
       cancelKeep: 'Keep order',
       cancelSuccess: 'Order cancelled. The stock has been released.',
       cancelFailed: 'Failed to cancel. Please try again later.',
+      pickupChangeTitle: 'Change pickup location',
+      pickupChangeHint: 'Each order can be changed once. This only updates the pickup point — inventory, items, and price stay the same.',
+      pickupChangeCurrent: 'Current pickup',
+      pickupChangeSelect: 'Choose a new pickup location',
+      pickupChangeConfirm: 'Confirm change',
+      pickupChangeUsed: 'This order has already used its pickup-location change.',
+      pickupChangeFailed: 'Could not change the pickup location. Please try again later.',
       ordersLoading: 'Loading orders...',
       ordersFailed: 'Failed to load orders. Please try again later.',
       editNickname: 'Edit Nickname',
@@ -430,6 +460,9 @@
     profileView: 'main',
     cancelPromptId: null,
     cancelBusyId: null,
+    pickupChangeOrderId: null,
+    pickupChangeIndex: 0,
+    pickupChangeBusy: false,
     myOrders: null,
     myOrdersLoading: false,
     myOrdersError: '',
@@ -572,12 +605,18 @@
   }
 
   // 支付宝卡片：有实时汇率就显示折算人民币金额；否则显示加载中 / 人工询问。
+  function paymentLogoHtml(type) {
+    const labels = { zelle: 'Zelle', venmo: 'Venmo', alipay: '支付宝 / Alipay', wechat: '微信支付 / WeChat Pay' };
+    return `<div class="confirm-pay-logo confirm-pay-logo--${type}"><img src="assets/images/payment/${type}.svg" alt="${escapeHtml(labels[type] || type)}" loading="lazy"></div>`;
+  }
+
   function renderAlipayCard(totalUsd) {
     const c = copy();
     const rate = state.exchangeRate;
     if (rate) {
       return `
         <div class="confirm-pay-card confirm-pay-card--alipay">
+          ${paymentLogoHtml('alipay')}
           <div class="confirm-pay-info">
             <div class="confirm-pay-name">${escapeHtml(c.alipayRealtime)}</div>
             <div class="confirm-pay-rate">
@@ -590,6 +629,7 @@
     }
     return `
       <div class="confirm-pay-card confirm-pay-card--alipay">
+        ${paymentLogoHtml('alipay')}
         <div class="confirm-pay-info">
           <div class="confirm-pay-name">${escapeHtml(c.alipay)}</div>
           <div class="confirm-pay-value">${escapeHtml(state.exchangeRateLoading ? c.rateLoading : c.alipayLine)}</div>
@@ -603,6 +643,7 @@
     return `
       <div class="confirm-currency-warning">${escapeHtml(c.currencyWarning)}</div>
       <div class="confirm-pay-card">
+        ${paymentLogoHtml('zelle')}
         <div class="confirm-pay-info">
           <div class="confirm-pay-name">${escapeHtml(c.zelle)}</div>
           <div class="confirm-pay-value">${escapeHtml(c.zelleValue)}</div>
@@ -610,6 +651,7 @@
         <button class="confirm-pay-copy" type="button" data-confirm-copy="${escapeHtml(c.zelleValue)}">${escapeHtml(c.copy)}</button>
       </div>
       <div class="confirm-pay-card">
+        ${paymentLogoHtml('venmo')}
         <div class="confirm-pay-info">
           <div class="confirm-pay-name">${escapeHtml(c.venmo)}</div>
           <div class="confirm-pay-value">${escapeHtml(c.venmoValue)}</div>
@@ -617,6 +659,10 @@
         <button class="confirm-pay-copy" type="button" data-confirm-copy="${escapeHtml(c.venmoValue)}">${escapeHtml(c.copy)}</button>
       </div>
       <div data-fx-slot data-fx-total="${escapeHtml(String(totalUsd))}">${renderAlipayCard(totalUsd)}</div>
+      <div class="confirm-pay-card confirm-pay-card--unavailable">
+        ${paymentLogoHtml('wechat')}
+        <div class="confirm-pay-info"><div class="confirm-pay-value">${escapeHtml(getLang() === 'zh' ? '暂不支持微信支付' : 'WeChat Pay is currently unavailable')}</div></div>
+      </div>
     `;
   }
 
@@ -1284,6 +1330,9 @@
       </div>`).join('');
 
     const pickupMapLinks = getOrderPickupMapLinks(pickup);
+    const pickupChangeHtml = allowCancel && order.customer_can_change_pickup === true
+      ? `<button class="my-order-pickup-change" type="button" data-order-pickup-change="${escapeHtml(order.id)}">${escapeHtml(c.pickupChangeTitle)}</button>`
+      : '';
     const pickupHtml = (pickup.name || pickup.time || pickup.address) ? `
       <div class="my-order-pickup">
         <div class="my-order-pickup-title">${escapeHtml(c.pickupAddressTime)}</div>
@@ -1295,6 +1344,7 @@
           <a class="my-order-map-link" href="${escapeHtml(pickupMapLinks.apple)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.appleMap)}</a>
           <a class="my-order-map-link" href="${escapeHtml(pickupMapLinks.google)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.googleMap)}</a>
         </div>` : ''}
+        ${pickupChangeHtml}
       </div>` : '';
 
     const depositHtml = depositApplied > 0 ? `
@@ -1517,6 +1567,81 @@
     openOverlay(pickupOverlay);
   }
 
+  function getPickupChangeOptions(order) {
+    const currentId = Number(order && (order.pickup_location_id || (order.pickup && order.pickup.id)));
+    return state.pickups
+      .map((option, index) => ({ option, index }))
+      .filter(({ option }) => isPickupAvailable(option) && Number(option.id) !== currentId);
+  }
+
+  function renderPickupChangeOverlay(order) {
+    const c = copy();
+    if (!order || order.customer_can_change_pickup !== true) {
+      alert(c.pickupChangeUsed);
+      return;
+    }
+    const currentId = Number(order.pickup_location_id || (order.pickup && order.pickup.id));
+    const options = getPickupChangeOptions(order);
+    if (!options.length) {
+      alert(c.pickupChangeUsed);
+      return;
+    }
+    const selected = options.some(({ index }) => index === state.pickupChangeIndex)
+      ? state.pickupChangeIndex
+      : options[0].index;
+    state.pickupChangeIndex = selected;
+    const current = state.pickups.find((option) => Number(option.id) === currentId) || order.pickup || {};
+    pickupChangeOverlayBody.innerHTML = `
+      <div class="portal-title">${escapeHtml(c.pickupChangeTitle)}</div>
+      <div class="portal-sub pickup-change-hint">${escapeHtml(c.pickupChangeHint)}</div>
+      <div class="pickup-change-current">
+        <div class="pickup-change-label">${escapeHtml(c.pickupChangeCurrent)}</div>
+        <strong>${escapeHtml(getPickupLabel(current))}</strong>
+        <span>${escapeHtml([getPickupTimeText(current), getPickupAddress(current)].filter(Boolean).join(' · '))}</span>
+      </div>
+      <div class="pickup-change-label pickup-change-options-label">${escapeHtml(c.pickupChangeSelect)}</div>
+      <div class="portal-pickups pickup-change-options">
+        ${options.map(({ option, index }) => `
+          <button class="portal-pickup ${index === selected ? 'is-active' : ''}" type="button" data-pickup-change-action="select" data-index="${index}">
+            <div class="portal-pickup-title">${escapeHtml(getPickupLabel(option))}</div>
+            <div class="portal-pickup-meta">${escapeHtml([getPickupTimeText(option), getPickupAddress(option)].filter(Boolean).join(' · '))}</div>
+          </button>`).join('')}
+      </div>
+      <div class="portal-actions pickup-change-actions">
+        <button class="shop-secondary-button" type="button" data-pickup-change-close>${escapeHtml(c.backToEdit)}</button>
+        <button class="shop-submit-button" type="button" data-pickup-change-action="confirm" ${state.pickupChangeBusy ? 'disabled' : ''}>${escapeHtml(state.pickupChangeBusy ? c.ordersLoading : c.pickupChangeConfirm)}</button>
+      </div>
+    `;
+    openOverlay(pickupChangeOverlay);
+  }
+
+  async function changeMyOrderPickup(orderId) {
+    const c = copy();
+    const order = (state.myOrders || []).find((item) => Number(item.id) === Number(orderId));
+    const target = state.pickups[state.pickupChangeIndex];
+    if (!order || !target || !isPickupAvailable(target)) return;
+    state.pickupChangeBusy = true;
+    renderPickupChangeOverlay(order);
+    try {
+      const data = await siteApiRequest(`/api/orders/${orderId}/pickup-location`, {
+        method: 'PATCH',
+        body: { pickup_location_id: target.id }
+      });
+      const updated = data && data.order;
+      if (updated) {
+        state.myOrders = (state.myOrders || []).map((item) => Number(item.id) === Number(orderId) ? updated : item);
+      }
+      state.pickupChangeBusy = false;
+      state.pickupChangeOrderId = null;
+      closeOverlay(pickupChangeOverlay, pickupChangeOverlayBody);
+      refreshMyOrdersSection();
+    } catch (error) {
+      state.pickupChangeBusy = false;
+      renderPickupChangeOverlay(order);
+      alert(error.message || c.pickupChangeFailed);
+    }
+  }
+
   async function saveProfileFromOverlay() {
     const c = copy();
     const input = document.getElementById('profileNicknameInput');
@@ -1585,6 +1710,7 @@
         ${getDepositBalance() > 0 ? `<div class="confirm-section">${renderCheckoutBalance(total)}</div>` : ''}
         <div class="confirm-section">
           <div class="confirm-heading">${escapeHtml(c.payment)}</div>
+          <div class="confirm-stock-warning" role="note"><strong>${escapeHtml(c.payAfterOrderTitle)}</strong><span>${escapeHtml(c.payAfterOrder)}</span></div>
           ${amountDue > 0
             ? `${renderPaymentMethods(amountDue)}<div class="confirm-pay-instruction">${escapeHtml(c.confirmLine1)}</div>`
             : `<div class="confirm-pay-instruction">✓ ${escapeHtml(c.balanceCovered)}</div>`}
@@ -1741,6 +1867,25 @@
     // 重新拉取产品，让库存立即反映刚下的这单（否则显示的是下单前的旧库存）。
     await loadShopData();
     renderOrderSuccessOverlay();
+  }
+
+  function isStockError(error) {
+    return /库存|售罄|stock|sold.?out|out.?of.?stock/i.test(String(error?.message || ''));
+  }
+
+  function renderOrderSubmitError(error) {
+    const c = copy();
+    const stock = isStockError(error);
+    const detail = String(error?.message || '').trim();
+    orderConfirmBody.innerHTML = `
+      <div class="shop-order-error" role="alert">
+        <div class="shop-order-error-icon" aria-hidden="true">${stock ? '!' : '·'}</div>
+        <div class="portal-title">${escapeHtml(stock ? c.stockUnavailableTitle : c.submitFailedTitle)}</div>
+        <p>${escapeHtml(stock ? c.stockUnavailableMessage : c.submitFailedMessage)}</p>
+        ${detail && !stock ? `<small>${escapeHtml(detail)}</small>` : ''}
+        <button class="shop-submit-button" type="button" data-order-submit-error-close>${escapeHtml(stock ? c.stockUnavailableBack : c.close)}</button>
+      </div>`;
+    openOverlay(orderConfirmOverlay);
   }
 
   function copyToClipboard(text, button) {
@@ -1940,12 +2085,17 @@
     const pickupLauncher = event.target.closest('[data-shop-action="pickup-overlay"]');
     const profileAction = event.target.closest('[data-profile-action]');
     const pickupAction = event.target.closest('[data-pickup-action]');
+    const pickupChangeAction = event.target.closest('[data-pickup-change-action]');
+    const pickupChangeLauncher = event.target.closest('[data-order-pickup-change]');
+    const pickupChangeClose = event.target.closest('[data-pickup-change-close]');
     const confirmAction = event.target.closest('[data-confirm-action]');
     const confirmCopy = event.target.closest('[data-confirm-copy]');
     const adminAction = event.target.closest('[data-admin-action]');
     const profileClose = event.target.closest('[data-profile-close]');
     const pickupClose = event.target.closest('[data-pickup-close]');
+    const pickupChangeOverlayClose = event.target.closest('[data-pickup-change-close-overlay]');
     const confirmClose = event.target.closest('[data-order-confirm-close]');
+    const submitErrorClose = event.target.closest('[data-order-submit-error-close]');
     const successClose = event.target.closest('[data-order-success-close]');
     const successOrders = event.target.closest('[data-order-success-orders]');
     const adminClose = event.target.closest('[data-admin-close]');
@@ -1975,9 +2125,18 @@
       closeOverlay(profileOverlay, profileOverlayBody);
     }
     if (pickupClose) closeOverlay(pickupOverlay, pickupOverlayBody);
+    if (pickupChangeClose || pickupChangeOverlayClose) {
+      state.pickupChangeBusy = false;
+      closeOverlay(pickupChangeOverlay, pickupChangeOverlayBody);
+    }
     if (paymentInfoClose) closeOverlay(paymentInfoOverlay, paymentInfoBody);
     if (orderPayment) renderPaymentInfoOverlay(orderPayment.dataset.orderPayment);
     if (confirmClose) closeOverlay(orderConfirmOverlay, orderConfirmBody);
+    if (submitErrorClose) {
+      closeOverlay(orderConfirmOverlay, orderConfirmBody);
+      await loadShopData();
+      renderShop();
+    }
     if (successClose) closeOverlay(orderSuccessOverlay, orderSuccessBody);
     if (adminClose) closeOverlay(adminOverlay, adminOverlayBody);
 
@@ -2022,6 +2181,23 @@
     if (orderCancelConfirm) {
       await cancelMyOrder(Number(orderCancelConfirm.dataset.orderCancelConfirm));
     }
+    if (pickupChangeLauncher) {
+      const orderId = Number(pickupChangeLauncher.dataset.orderPickupChange);
+      const order = (state.myOrders || []).find((item) => Number(item.id) === orderId);
+      state.pickupChangeOrderId = orderId;
+      state.pickupChangeIndex = 0;
+      renderPickupChangeOverlay(order);
+    }
+    if (pickupChangeAction) {
+      if (pickupChangeAction.dataset.pickupChangeAction === 'select') {
+        state.pickupChangeIndex = Number(pickupChangeAction.dataset.index) || 0;
+        const order = (state.myOrders || []).find((item) => Number(item.id) === Number(state.pickupChangeOrderId));
+        renderPickupChangeOverlay(order);
+      }
+      if (pickupChangeAction.dataset.pickupChangeAction === 'confirm') {
+        await changeMyOrderPickup(Number(state.pickupChangeOrderId));
+      }
+    }
     if (pickupAction) {
       if (pickupAction.dataset.pickupAction === 'select') {
         const nextIndex = Number(pickupAction.dataset.index) || 0;
@@ -2045,7 +2221,7 @@
         renderOrderConfirmOverlay();
       }
       if (confirmAction.dataset.confirmAction === 'submit') {
-        await submitWebOrder().catch((error) => alert(error.message));
+        await submitWebOrder().catch((error) => renderOrderSubmitError(error));
       }
     }
     if (adminAction) {
@@ -2075,6 +2251,7 @@
       closeOverlay(orderSuccessOverlay, orderSuccessBody);
       closeOverlay(profileOverlay, profileOverlayBody);
       closeOverlay(pickupOverlay, pickupOverlayBody);
+      closeOverlay(pickupChangeOverlay, pickupChangeOverlayBody);
       closeOverlay(paymentInfoOverlay, paymentInfoBody);
       closeOverlay(adminOverlay, adminOverlayBody);
     }
