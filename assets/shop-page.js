@@ -1100,7 +1100,7 @@
           <strong>${escapeHtml(c.selected)} ${totalQuantity} ${escapeHtml(c.pieces)}</strong>
           <span>${escapeHtml(c.totalLabel)} ${escapeHtml(formatMoney(totalPrice))}</span>
         </div>
-        <button class="shop-submit-button" type="button" data-shop-action="review">${escapeHtml(c.reviewOrder)}</button>
+        <button class="shop-submit-button" type="button" data-shop-action="review" ${totalQuantity > 0 ? '' : 'disabled aria-disabled="true"'}>${escapeHtml(c.reviewOrder)}</button>
       </div>
     `;
   }
@@ -1149,8 +1149,13 @@
       }
     });
     const summary = shopRoot.querySelector('.shop-submit-summary');
+    const reviewButton = shopRoot.querySelector('[data-shop-action="review"]');
+    const totalQuantity = getCartTotalQuantity();
+    if (reviewButton) {
+      reviewButton.disabled = totalQuantity <= 0;
+      reviewButton.setAttribute('aria-disabled', totalQuantity <= 0 ? 'true' : 'false');
+    }
     if (summary) {
-      const totalQuantity = getCartTotalQuantity();
       const totalPrice = getSelectedItems().reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
       summary.innerHTML = `<strong>${escapeHtml(c.selected)} ${totalQuantity} ${escapeHtml(c.pieces)}</strong><span>${escapeHtml(c.totalLabel)} ${escapeHtml(formatMoney(totalPrice))}</span>`;
     }
@@ -2071,6 +2076,7 @@
       return;
     }
     if (shopAction === 'review') {
+      if (getCartTotalQuantity() <= 0) return;
       // 已经默认选好自提点、确认弹窗里也能“更改”，这里不再强制弹出选地址弹窗
       // （之前 pickupConfirmed 为 false 时会“有几率”重新弹出，属于误触发）。
       if (!getPickup()) {

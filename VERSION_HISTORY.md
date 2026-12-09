@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-09 前端空购物车确认按钮修复：分支 `fix/empty-cart-confirm-button` 基于最新 `origin/main` `77b9f4d`，提交 `c9279bb` 已推送；[PR #83](https://github.com/rick5790/MM-Hosting/pull/83) 已创建，目标为 `main`，当前 open、未合并、未发布。没有选择商品时确认按钮原生禁用，选中商品后恢复；事件层保留空购物车防护，并加入样式、缓存标记和 invariants 检查。`sh scripts/check-invariants.sh` 与 `git diff --check` 通过；本机无 Node.js，未运行 `node --check`。Safari/WebKit/iOS、Duo、微信内置浏览器及真实设备视觉仍待核验。本次不涉及后端、数据库或部署。
+
 2026-12-08 前端 `7.8` 基于刚刷新后的 `origin/main` `a8d5325`，提交 `1d2a66a` 已推送到 `origin/7.8`，PR [#82](https://github.com/rick5790/MM-Hosting/pull/82) 已创建，目标为 `main`，尚未合并。PR 首次 Site CI 失败的根因是 `collection.html` 仍引用旧的 `collection-redesign` 缓存标记，与 `index.html` 的合并说明标记不一致；修复提交 `e138791` 已推送，push 与 pull request 两条 Site CI 均成功。后台顾客可见说明合并已通过 SSH 独立部署，备份与契约结果见本次发布记录。
 
 2026-12-07 图鉴首页保留原尺寸的系列列表，点击直接到对应系列。详情页各系列横排逐行展示，按屏幕宽度调整尺寸，卡片说明区使用直边。触屏保留进度条和数字，鼠标设备隐藏。分支 `fix/catalog-series-rows` 基于 `dc31635`，已推送并创建 [PR #81](https://github.com/rick5790/MM-Hosting/pull/81)，沿用 7.7。320、390、768、1440、1920px Chrome 行为和本地 CI 已通过，真实 Safari、Duo 和微信待核验。未合并、未发布。

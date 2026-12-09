@@ -45,6 +45,17 @@ want index.html 'refreshCakeLanguage();' \
 want scripts/ci/run-checks.sh 'node scripts/ci/check-cake-i18n.mjs' \
   '蛋糕双语与原口味提交值的回归必须进入 CI，不能只检查中文首页'
 
+want assets/shop-page.js 'data-shop-action="review"' \
+  '购物车为空时确认订单必须原生禁用，不能只依赖点击后的提示'
+want assets/shop-page.js 'disabled aria-disabled="true"' \
+  '确认订单按钮必须带原生 disabled 和无障碍禁用状态'
+want assets/shop-page.js "if (getCartTotalQuantity() <= 0) return;" \
+  '确认订单事件仍需保留空购物车防护，避免通过脚本或事件绕过 disabled 状态'
+want assets/subpages.css '.shop-submit-button:disabled{background:#b8afa9;' \
+  '空购物车的确认按钮需要有明确的禁用视觉和不可点击光标'
+want shop.html 'assets/shop-page.js?v=20261209-empty-cart-submit' \
+  '空购物车确认按钮变更必须刷新 shop-page.js 缓存'
+
 # ---------- 下单卡片的丝绸背景 ----------
 shop_media_rule=$(sed -n '/^\.shop-card-media{/,/^}/p' assets/subpages.css)
 shop_image_rule=$(sed -n '/^\.shop-card-image{/,/^}/p' assets/subpages.css)

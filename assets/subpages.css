@@ -1524,6 +1524,7 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
 }
 .shop-submit-button,.shop-secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.72rem 1.2rem;border-radius:999px;border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.04em;}
 .shop-submit-button{background:#4f4339;color:#fffaf6;min-width:138px;}
+.shop-submit-button:disabled{background:#b8afa9;color:#fffaf6;cursor:not-allowed;opacity:.62;box-shadow:none;}
 .shop-secondary-button{background:rgba(255,255,255,.88);color:#5f4c3d;border:1px solid rgba(124,101,97,.16);}
 .shop-secondary-button--compact{min-height:44px;padding:.62rem 1rem;}
 
