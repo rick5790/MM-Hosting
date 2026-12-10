@@ -16,7 +16,7 @@
 
 | 编号 | 日期 | 故障 | 根因 | 修复状态 |
 | --- | --- | --- | --- | --- |
-| [FIX-20261210-01](#fix-20261210-01故事页-css-多余闭合大括号导致-site-ci-失败) | 2026-12-10 | 故事页 PR 的 push 与 pull request Site CI 均失败 | 故事页语言样式后多了一个无法匹配的 CSS 闭合大括号 | 已修复并推送，等待 Site CI 复跑 |
+| [FIX-20261210-01](#fix-20261210-01故事页-css-多余闭合大括号导致-site-ci-失败) | 2026-12-10 | 故事页 PR 的 push 与 pull request Site CI 均失败 | 故事页语言样式后多了一个无法匹配的 CSS 闭合大括号 | 已修复并推送；Site CI push/PR 均通过 |
 | [FIX-20261209-02](#fix-20261209-02故事页导航与戚风文案错误) | 2026-12-09 | 顶部导航没有“关于我们”，故事页起源文案过长且把戚风写成咸风 | 共享导航入口未包含 intro，故事页沿用旧版平铺结构，文案中存在误写 | PR #84 已创建，待合并、前端发布与设备验收 |
 | [FIX-20261209-01](#fix-20261209-01空购物车仍可点击确认订单) | 2026-12-09 | 没有选择商品时“确认订单”仍可点击并弹出提示 | 结算按钮始终渲染为普通按钮，空购物车只在点击事件后才由函数提示 | PR #83 已创建，待合并、前端发布与设备验收 |
 | [FIX-20261208-02](#fix-20261208-02前端-site-ci-缓存版本不一致) | 2026-12-08 | 7.8 PR 的 Site CI 在发布/PR 两条检查均失败 | `collection.html` 与 `index.html` 为同一组 collection 资源使用了不同缓存版本标记 | 修复提交 `e138791` 已推送；GitHub push/PR Site CI 均通过 |
@@ -61,7 +61,7 @@ PR #84 的故事页样式在 `body[data-lang="en"] .story-body::before` 规则�
 
 ### 验证、发布边界与回滚
 
-本地 `sh scripts/check-invariants.sh` 与 `git diff --check` 通过；本机没有 Node.js，未运行完整 `scripts/ci/run-checks.sh`，由 GitHub Actions 复核。未合并、未发布；回滚恢复 `assets/subpages.css` 中该闭合大括号即可。
+本地 `sh scripts/check-invariants.sh` 与 `git diff --check` 通过；本机没有 Node.js，未运行完整 `scripts/ci/run-checks.sh`。GitHub Actions push 运行 115 与 pull request 运行 116 均通过。未合并、未发布；回滚恢复 `assets/subpages.css` 中该闭合大括号即可。
 
 ## FIX-20261209-02：故事页导航与戚风文案错误
 
