@@ -202,9 +202,9 @@ want index.html "const mobileTabsQuery = window.matchMedia('(max-width: 820px), 
   '展开折叠屏和 iPhone 横屏又会误用桌面导航，容易挤出视口'
 
 for html in collection.html contact.html instagram.html intro.html layers.html privacy.html shop.html terms.html; do
-  want "$html" 'assets/subpages.css?v=20261206-drawer-current' \
+  want "$html" 'assets/subpages.css?v=20261209-story-redesign' \
     '子页面仍可能从浏览器缓存拿到 6.7 样式，看不到折叠屏修复'
-  want "$html" 'assets/subpages.js?v=20261206-hide-layers' \
+  want "$html" 'assets/subpages.js?v=20261209-story-nav' \
     '子页面需要加载新版共享语言与图鉴逻辑'
 done
 
@@ -313,7 +313,7 @@ want index.html 'MakkieAnalytics.cakeInquiry' \
 # ---------- 吉祥物彩蛋 ----------
 want intro.html 'makkieMascotZone' '关于我们的浮动彩蛋没了'
 want contact.html 'makkieMascotZone' '联系我们的浮动彩蛋没了'
-want assets/subpages.css '.story-page{padding:0 1.5rem 5.4rem;background:var(--bg);position:relative;}' \
+want assets/subpages.css '.story-page{padding:2.2rem 1.5rem 6.2rem;background:var(--bg);position:relative;}' \
   '关于我们少了 position:relative，彩蛋会飞到整页右下角'
 want assets/subpages.css '.contact-page{padding:1.5rem 1.5rem 5rem;background:var(--bg);position:relative;}' \
   '联系我们少了 position:relative，彩蛋会飞到整页右下角'
