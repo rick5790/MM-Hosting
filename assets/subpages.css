@@ -1005,9 +1005,9 @@ body[data-page="intro"] .page-hero{
 .story-visual{position:relative;margin:0;min-height:clamp(320px,38vw,500px);overflow:hidden;border-radius:30px 30px 110px 30px;background:#bada19;box-shadow:0 18px 38px rgba(66,42,18,.13);transform:rotate(2deg);}
 .story-visual img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;}
 .story-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,rgba(27,15,5,.38));pointer-events:none;}
-.story-visual figcaption{position:absolute;left:1.3rem;right:1.3rem;bottom:1.2rem;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;color:#fffaf3;text-shadow:0 2px 12px rgba(0,0,0,.22);}
-.story-visual figcaption span:first-child{font-family:'Cormorant Garamond','Noto Serif SC',serif;font-size:3.5rem;line-height:.8;}
-.story-visual figcaption span:last-child{max-width:9rem;font-size:.75rem;letter-spacing:.08em;text-align:right;line-height:1.45;}
+.story-visual figcaption{position:absolute;top:1.2rem;right:1.2rem;z-index:1;display:flex;flex-direction:column;align-items:flex-end;gap:.18rem;padding:.7rem .82rem;border:1px solid rgba(45,31,15,.14);border-radius:16px;background:rgba(251,245,235,.9);color:var(--text);box-shadow:0 10px 22px rgba(45,31,15,.12);}
+.story-visual figcaption span:first-child{font-family:'Noto Serif SC',serif;font-size:1.85rem;font-weight:500;line-height:.95;letter-spacing:-.04em;}
+.story-visual figcaption span:last-child{max-width:9rem;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-align:right;line-height:1.45;}
 .story-origin{max-width:30rem;margin:0;color:#6f5746;font-size:clamp(1rem,1.6vw,1.22rem);line-height:1.8;}
 .story-body{max-width:980px;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 3.5rem;margin-top:clamp(3rem,7vw,6.4rem);}
 .story-body::before{content:'Makkie 的味道，从记忆出发';grid-column:1/-1;padding-bottom:.7rem;border-bottom:1px solid rgba(196,153,106,.34);font-size:.75rem;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;}
@@ -1026,7 +1026,7 @@ body[data-lang="en"] .story-body::before{content:'Makkie begins with memory';}
 }
 .story-title{
   margin:.65rem 0 .95rem;
-  font-family:'Cormorant Garamond','Noto Serif SC',serif;
+  font-family:'Noto Serif SC',serif;
   font-size:clamp(2.2rem,5.2vw,4.2rem);
   font-weight:500;
   line-height:1;
