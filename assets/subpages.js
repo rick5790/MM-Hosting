@@ -31,6 +31,7 @@
     { key: 'home', url: 'index.html', zh: '主页', en: 'Home' },
     { key: 'collection', url: 'collection.html', zh: 'Makkie 图鉴', en: 'Collection' },
     { key: 'instagram', url: 'instagram.html', zh: '甜品动态', en: 'Recent Post' },
+    { key: 'intro', url: 'intro.html', zh: '关于我们', en: 'Our Story' },
     { key: 'contact', url: 'contact.html', zh: '联系我们', en: 'Contact' }
   ];
 
@@ -556,17 +557,17 @@
     kicker: { zh: 'Butter off with Makkie', en: 'Butter off with Makkie' },
     title: { zh: '你好, 这里是 Makkie', en: 'Hello, this is Makkie.' },
     lead: {
-      zh: 'Makkie Mua 于 2024 年在美国旧金山创立，是一个全新的甜点品牌。',
-      en: 'Founded in San Francisco in 2024, Makkie Mua is a new dessert brand built around handmade care and imaginative flavor.'
+      zh: '2024 · 创立于旧金山',
+      en: 'Founded in San Francisco · 2024'
     },
     paragraphs: {
       zh: [
         '我们不仅致力于制作出美味的甜点，也希望把记忆里的香气、手作的温度，以及天马行空的创意，轻轻融入每一层口感之中。',
-        '从 Makkie 胖曲奇、咸风三明治，到更具中式灵感的融合甜点，我们不断尝试，让熟悉的味道变得更加柔软、细腻，成为一份值得铭记的心意。'
+        '从 Makkie 胖曲奇、戚风三明治，到更具中式灵感的融合甜点，我们不断尝试，让熟悉的味道变得更加柔软、细腻，成为一份值得铭记的心意。'
       ],
       en: [
         'We care deeply about making desserts that taste beautiful, but also about carrying the scent of memory, the warmth of handmade work, and a sense of playful creativity into every layer.',
-        'From Makkie stuffed cookies and savory chiffon sandwiches to fusion desserts inspired by Chinese flavors, we keep experimenting so familiar tastes can feel softer, finer, and more worth remembering.'
+        'From Makkie stuffed cookies and chiffon sandwiches to fusion desserts inspired by Chinese flavors, we keep experimenting so familiar tastes can feel softer, finer, and more worth remembering.'
       ]
     },
     signature: {
@@ -1026,11 +1027,19 @@
     const kicker = document.getElementById('introKicker');
     const title = document.getElementById('introStoryTitle');
     const lead = document.getElementById('introLead');
+    const origin = document.getElementById('introOrigin');
+    const originYear = document.getElementById('introOriginYear');
+    const originPlace = document.getElementById('introOriginPlace');
     const bodyEl = document.getElementById('introBody');
 
     if (kicker) kicker.textContent = t(introContent.kicker);
     if (title) title.textContent = t(introContent.title);
     if (lead) lead.textContent = t(introContent.lead);
+    if (origin) origin.textContent = currentLang === 'en'
+      ? 'Starting in San Francisco, we make familiar flavors feel softer and more personal.'
+      : '从旧金山开始，把熟悉的味道做得更柔软、更有自己的温度。';
+    if (originYear) originYear.textContent = '2024';
+    if (originPlace) originPlace.textContent = currentLang === 'en' ? 'Founded in San Francisco' : '旧金山创立';
     if (bodyEl) {
       bodyEl.innerHTML = `
         ${introContent.paragraphs[currentLang].map((paragraph) => `

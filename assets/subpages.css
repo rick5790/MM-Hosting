@@ -986,19 +986,37 @@ body[data-page="contact"] .page-actions{
   border-radius:20px;
   background:#fff;
 }
-.story-page{padding:0 1.5rem 5.4rem;background:var(--bg);position:relative;}
+.story-page{padding:2.2rem 1.5rem 6.2rem;background:var(--bg);position:relative;}
 .page-main:has(.story-page) .page-hero,
 body[data-page="intro"] .page-hero{
   display:none;
 }
 .story-shell{
-  max-width:1120px;
+  max-width:1180px;
   margin:0 auto;
-  padding:4.8rem clamp(2rem,5vw,4.6rem) 3.2rem;
-  border-radius:0;
-  background:transparent;
-  border:none;
-  box-shadow:none;
+  padding:clamp(2rem,5vw,4.8rem);
+  border-radius:36px;
+  background:#fbf5eb;
+  border:1px solid rgba(196,153,106,.2);
+  box-shadow:0 24px 70px rgba(75,49,27,.08);
+}
+.story-hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.78fr);gap:clamp(2.5rem,7vw,7rem);align-items:center;}
+.story-copy{min-width:0;}
+.story-visual{position:relative;margin:0;min-height:clamp(320px,38vw,500px);overflow:hidden;border-radius:30px 30px 110px 30px;background:#bada19;box-shadow:0 18px 38px rgba(66,42,18,.13);transform:rotate(2deg);}
+.story-visual img{display:block;width:100%;height:100%;min-height:inherit;object-fit:cover;}
+.story-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,rgba(27,15,5,.38));pointer-events:none;}
+.story-visual figcaption{position:absolute;left:1.3rem;right:1.3rem;bottom:1.2rem;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;color:#fffaf3;text-shadow:0 2px 12px rgba(0,0,0,.22);}
+.story-visual figcaption span:first-child{font-family:'Cormorant Garamond','Noto Serif SC',serif;font-size:3.5rem;line-height:.8;}
+.story-visual figcaption span:last-child{max-width:9rem;font-size:.75rem;letter-spacing:.08em;text-align:right;line-height:1.45;}
+.story-origin{max-width:30rem;margin:0;color:#6f5746;font-size:clamp(1rem,1.6vw,1.22rem);line-height:1.8;}
+.story-body{max-width:980px;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem 3.5rem;margin-top:clamp(3rem,7vw,6.4rem);}
+.story-body::before{content:'Makkie 的味道，从记忆出发';grid-column:1/-1;padding-bottom:.7rem;border-bottom:1px solid rgba(196,153,106,.34);font-size:.75rem;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;}
+.story-body p{margin:0;font-size:clamp(.98rem,1.25vw,1.08rem);line-height:1.95;color:#4e3b2e;}
+.story-body p:first-child{grid-column:1/-1;max-width:52rem;font-size:clamp(1.08rem,1.8vw,1.35rem);line-height:1.8;color:#39281c;}
+.story-body p:nth-of-type(2){padding-right:1.3rem;}
+.story-body p:nth-of-type(3){padding-left:1.3rem;border-left:1px solid rgba(196,153,106,.28);}
+.story-body .story-signature{grid-column:1/-1;margin-top:.4rem;font-size:clamp(.96rem,1.2vw,1.02rem);color:#7b6556;}
+body[data-lang="en"] .story-body::before{content:'Makkie begins with memory';}
 }
 .story-kicker{
   font-size:11px;
@@ -1026,22 +1044,6 @@ body[data-page="intro"] .page-hero{
   height:1px;
   margin:2.6rem 0 2.8rem;
   background:rgba(196,153,106,.5);
-}
-.story-body{
-  max-width:900px;
-  display:grid;
-  gap:1.8rem;
-}
-.story-body p{
-  margin:0;
-  font-size:clamp(.98rem,1.35vw,1.08rem);
-  line-height:1.95;
-  color:#4e3b2e;
-}
-.story-body .story-signature{
-  margin-top:.4rem;
-  font-size:clamp(.96rem,1.2vw,1.02rem);
-  color:#7b6556;
 }
 
 /* =========================================================================
@@ -2235,7 +2237,12 @@ body[data-lang="en"] .ft-social-link[href="https://xhslink.com/m/2ohrymfwufZ"]::
   .contact-qr-card.is-detail-card .contact-qr-handle{font-size:1.28rem;}
   .contact-qr-note{max-width:24rem;margin-left:auto;margin-right:auto;}
   .story-page{padding-left:1.2rem;padding-right:1.2rem;}
-  .story-shell{padding:2.4rem 1.25rem 2.5rem;border-radius:0;}
+  .story-shell{padding:2.4rem 1.25rem 2.5rem;border-radius:28px;}
+  .story-hero-grid{grid-template-columns:1fr;gap:2.5rem;}
+  .story-visual{min-height:360px;max-width:520px;width:100%;margin:0 auto;transform:rotate(1deg);}
+  .story-body{grid-template-columns:1fr;gap:1.35rem;margin-top:3.5rem;}
+  .story-body p:first-child,.story-body .story-signature{grid-column:auto;}
+  .story-body p:nth-of-type(2),.story-body p:nth-of-type(3){padding-left:0;padding-right:0;border-left:0;}
   .story-title{font-size:2.45rem;line-height:1.04;}
   .story-lead{font-size:1rem;line-height:1.78;}
   .story-body p{font-size:.98rem;line-height:1.9;}
