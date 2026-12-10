@@ -4,7 +4,7 @@
 
 ## 当前核验状态
 
-2026-12-09 前端故事页重设计：分支 `feat/about-story-redesign` 基于 fetch 后的 `origin/main` `19c0720`，提交 `ce1c267` 已推送；[PR #84](https://github.com/rick5790/MM-Hosting/pull/84) 已创建，目标为 `main`，当前 open、未合并、未发布。顶部导航新增“关于我们”，`intro.html` 改为响应式品牌故事布局，起源文案改为“2024 · 创立于旧金山”，并修正戚风文案。invariants、diff 检查及本地桌面/390px 移动端视觉检查通过；本机无 Node.js，未运行 `node --check`。Safari/WebKit/iOS、Duo、微信内置浏览器及真实设备视觉仍待核验。本次不涉及后端、数据库或部署。
+2026-12-09 前端故事页重设计：分支 `feat/about-story-redesign` 基于 fetch 后的 `origin/main` `19c0720`，提交 `5d7a0c8` 与 follow-up `82f0a35` 已推送；[PR #84](https://github.com/rick5790/MM-Hosting/pull/84) 已创建，目标为 `main`，当前 open、未合并、未发布。顶部导航新增“关于我们”，`intro.html` 改为响应式品牌故事布局，起源文案改为“2024 · 创立于旧金山”，并修正戚风文案；后续让图片上的创立标牌始终完整可见，并统一故事标题与年份字体到网站 VI。invariants、diff 检查及本地桌面/390px 移动端视觉检查通过；本机无 Node.js，未运行 `node --check`。Safari/WebKit/iOS、Duo、微信内置浏览器及真实设备视觉仍待核验。本次不涉及后端、数据库或部署。
 
 2026-12-09 前端空购物车确认按钮修复：分支 `fix/empty-cart-confirm-button` 基于最新 `origin/main` `77b9f4d`，提交 `c9279bb` 已推送；[PR #83](https://github.com/rick5790/MM-Hosting/pull/83) 已创建，目标为 `main`，当前 open、未合并、未发布。没有选择商品时确认按钮原生禁用，选中商品后恢复；事件层保留空购物车防护，并加入样式、缓存标记和 invariants 检查。`sh scripts/check-invariants.sh` 与 `git diff --check` 通过；本机无 Node.js，未运行 `node --check`。Safari/WebKit/iOS、Duo、微信内置浏览器及真实设备视觉仍待核验。本次不涉及后端、数据库或部署。
 
