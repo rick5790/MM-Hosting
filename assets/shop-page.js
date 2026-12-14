@@ -482,8 +482,17 @@
       : (document.body.dataset.lang === 'en' ? 'en' : 'zh');
   }
 
+  const holidayEntry = new URLSearchParams(location.search).get('window') === 'holiday-2026';
   function copy() {
-    return orderCopy[getLang()];
+    const lang = getLang();
+    const standard = orderCopy[lang];
+    if (!holidayEntry) return standard;
+    return { ...standard,
+      weeklyMenu: lang === 'en' ? 'Holiday desserts' : '节日甜品',
+      orderClosedCopy: lang === 'en' ? 'Holiday preorders are currently closed.' : '节日甜品预定暂未开放。',
+      open: lang === 'en' ? 'Holiday preorders are open' : '节日预定开放中',
+      closed: lang === 'en' ? 'Holiday preorders are closed' : '节日预定未开放'
+    };
   }
 
   function escapeHtml(value) {
@@ -925,6 +934,7 @@
 
   function isWeeklyOpen() {
     const weekly = state.weeklyOrder;
+    if (holidayEntry && weekly?.special_window !== 'holiday-2026') return false;
     if (!weekly || !state.products.length) return false;
     const nowMs = Date.now();
     const extraMs = parseUtcTimestamp(weekly.extra_order_until || '');
@@ -985,6 +995,11 @@
 
   function renderShop() {
     const c = copy();
+    if (holidayEntry) {
+      const title = getLang() === 'en' ? '2026 Holiday Dessert Preorder' : '2026节日甜品预定';
+      document.getElementById('pageTitle').textContent = title;
+      document.title = title + ' | Makkie Mua';
+    }
     updateEntryStatus();
 
     if (state.loading) {
@@ -1849,6 +1864,7 @@
         pickup_time: pickup ? getPickupTimeText(pickup) : "",
         customer_name: nickname,
         notes: state.note,
+        ...(holidayEntry ? { special_window: 'holiday-2026' } : {}),
         use_deposit: state.useDeposit === true,
         cart_items: items.map((item) => ({
           product_id: item.productId || item.id,
@@ -2297,6 +2313,7 @@
     renderProfileOverlay();
   });
 
+  if (holidayEntry) renderShop();
   checkLocalAuth().finally(() => {
     loadShopData();
     refreshNavUnread();
