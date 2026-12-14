@@ -2,36 +2,10 @@
   grid-template-columns: minmax(0, 26rem);
   justify-content: center;
 }
-.shop-grid--catalog[data-count="2"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@media (max-width: 640px) {
+/* Only replace the desktop three-column grid. Keep the regular phone layout. */
+@media (min-width: 981px) {
   .shop-grid--catalog[data-count="2"] {
-    gap: .65rem;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-card-body {
-    padding: .8rem .45rem;
-    overflow-wrap: anywhere;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-card-title {
-    font-size: 1rem;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-card-bottom {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: .65rem;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-stepper {
-    gap: 0;
-    padding: 2px;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-qty {
-    min-width: 1.4rem;
-  }
-  .shop-grid--catalog[data-count="2"] .shop-card-stock {
-    top: .5rem;
-    right: .5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
