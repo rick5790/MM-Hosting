@@ -1,0 +1,240 @@
+.shop-grid--catalog[data-count="1"] {
+  grid-template-columns: minmax(0, 26rem);
+  justify-content: center;
+}
+/* Only replace the desktop three-column grid. Keep the regular phone layout. */
+@media (min-width: 981px) {
+  .shop-grid--catalog[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 981px) {
+  .shop-details-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shop-details-row .shop-comment-card {
+    max-width: 620px;
+    justify-self: center;
+  }
+  .shop-comment-label {
+    text-align: center;
+  }
+}
+
+body.holiday-shop {
+  --holiday-cocoa: radial-gradient(ellipse at 88% 5%, #57401c, transparent 58%),
+    linear-gradient(150deg, #301b10, #271907 72%, #402912);
+  --holiday-gold: linear-gradient(120deg, #eac987, #fff3ce, #edce91);
+  --holiday-line: 1px solid #cba567;
+}
+.holiday-shop .page-main,
+.holiday-shop :is(#pickupOverlay, #orderConfirmOverlay) .portal-panel {
+  background: var(--holiday-cocoa);
+  border: 2px solid #cba567;
+  border-radius: 30px;
+  color: #fff2d6;
+  box-shadow: inset 0 0 0 4px #ffffff0a, 0 8px 24px #52350e17;
+}
+.holiday-shop .page-main {
+  width: min(1180px, 100% - 2rem);
+  margin: 1.25rem auto 5rem;
+  padding: 0;
+}
+body.holiday-shop[data-page="shop"] .page-hero {
+  padding: clamp(4rem, 7vw, 5rem) 1rem 1.4rem;
+  background: transparent;
+}
+.holiday-shop .page-hero-shell {
+  position: relative;
+}
+.holiday-shop .shop {
+  padding: 0 clamp(.75rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+  background: transparent;
+}
+.holiday-shop .shop-panel {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+body.holiday-shop[data-page="shop"] .page-hero .sec-title {
+  position: relative;
+  margin: 0;
+  color: #ffdd9d;
+  font-size: clamp(1.36rem, 7vw, 3.25rem);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.holiday-shop #pageTitle::before {
+  content: "";
+  position: absolute;
+  width: clamp(96px, 13vw, 140px);
+  aspect-ratio: 480 / 239;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, 4%);
+  transform-origin: 35% 72%;
+  background: center / contain no-repeat url(images/holidays/nap-2026.webp);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-shop #pageTitle::before {
+    animation: shop-cat-nap 4s ease-in-out infinite;
+  }
+}
+@keyframes shop-cat-nap {
+  45% { transform: translate(-50%, 2%) scaleY(1.05) rotate(-1deg); }
+}
+.holiday-shop .shop-card-title,
+.holiday-shop .shop-card-desc {
+  text-align: center;
+}
+.holiday-shop .shop-card-meta {
+  justify-content: center;
+}
+.holiday-shop .page-hero-shell::before,
+.holiday-shop .page-hero-shell::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  aspect-ratio: 1;
+  top: -1.4rem;
+  left: 11%;
+  background: #ffdc94;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  pointer-events: none;
+}
+.holiday-shop .page-hero-shell::after {
+  left: auto;
+  right: 12%;
+  top: 73%;
+  width: 10px;
+}
+.shop-flurry {
+  display: none;
+  position: absolute;
+  inset: -3rem 0 0;
+  pointer-events: none;
+  color: #ffebc1;
+}
+.holiday-shop .shop-flurry {
+  display: block;
+}
+.shop-flurry svg {
+  position: absolute;
+  width: clamp(11px, 1.4vw, 17px);
+  top: 10%;
+  left: 20%;
+  opacity: .72;
+}
+.shop-flurry svg:nth-child(2) { left: 80%; top: 5%; }
+.shop-flurry svg:nth-child(3) { left: 18%; top: 70%; width: 10px; }
+.shop-flurry svg:nth-child(4) { left: 90%; top: 14%; width: 9px; }
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-shop .shop-flurry svg {
+    animation: shop-snow 5s linear infinite;
+  }
+  .holiday-shop .shop-flurry svg:nth-child(2) { animation-delay: -2s; }
+  .holiday-shop .shop-flurry svg:nth-child(3) { animation-delay: -3.5s; }
+  .holiday-shop .shop-flurry svg:nth-child(4) { animation-delay: -1s; }
+  .holiday-shop .page-hero-shell::before,
+  .holiday-shop .page-hero-shell::after {
+    animation: shop-twinkle 4s ease-in-out infinite;
+  }
+  .holiday-shop .page-hero-shell::after { animation-delay: -2s; }
+}
+@keyframes shop-snow {
+  from { transform: translate(-4px, -12px); opacity: 0; }
+  25%, 65% { opacity: .85; }
+  to { transform: translate(6px, 22px) rotate(55deg); opacity: 0; }
+}
+@keyframes shop-twinkle {
+  50% { transform: scale(.65) rotate(25deg); opacity: .4; }
+}
+body.holiday-shop[data-page="shop"] .shop-pill {
+  background: #fff3d9;
+  color: #5e3924;
+  border-color: #c9a265;
+}
+body.holiday-shop[data-page="shop"] .shop-pill.is-open {
+  background: var(--holiday-gold);
+  color: #41260e;
+}
+.holiday-shop .page-actions:empty {
+  display: none;
+}
+.holiday-shop :is(.shop-card, .shop-comment-textarea, .shop-submit-bar, .portal-pickup) {
+  border: 1px solid #dbb57180;
+  background: #ffdf9f0c;
+  color: #fff2d6;
+}
+.holiday-shop .shop-card-media {
+  background: #20120955;
+  border-color: #dbb57155;
+}
+.holiday-shop :is(.shop-card-title, .pickup-current-value, .shop-submit-summary strong, .portal-title,
+  .confirm-total, .confirm-pickup-line, .shop-menu-title, .shop-step, .shop-qty) {
+  color: #fff4dc;
+}
+.holiday-shop :is(.shop-card-desc, .shop-card-price, .shop-card-price-label, .shop-card-meta span,
+  .shop-card-placeholder, .shop-card-placeholder-title, .shop-card-placeholder-icon,
+  .pickup-current-label, .pickup-current-address, .pickup-current-time, .pickup-current-meta,
+  .shop-comment-label, .shop-submit-summary span, .portal-pickup-meta, .shop-empty,
+  .shop-loading, .shop-state-sub, .shop-state-badge, .shop-error) {
+  color: #f0d3a2;
+}
+.shop-comment-textarea::placeholder {
+  text-align: center;
+}
+.holiday-shop .shop-comment-textarea::placeholder {
+  color: #dfc7a5;
+}
+.holiday-shop .shop-menu-divider {
+  background: linear-gradient(90deg, transparent, #ceaa6eaa, transparent);
+}
+.holiday-shop .shop-submit-bar {
+  background: #321f10;
+  border: var(--holiday-line);
+}
+.holiday-shop :is(.shop-stepper, .shop-step, .shop-secondary-button,
+  .shop-card-stock:not(.shop-card-stock--soldout, .shop-card-stock--empty)),
+.holiday-shop :is(#pickupOverlay, #orderConfirmOverlay) :is(.portal-close, .confirm-pickup-change) {
+  background: #372111;
+  border: var(--holiday-line);
+  color: #ffe3ad;
+}
+.holiday-shop :is(.page-main, #pickupOverlay, #orderConfirmOverlay) .shop-submit-button,
+.holiday-shop .shop-step:last-child,
+.holiday-shop #pickupOverlay .portal-pickup.is-active {
+  background: var(--holiday-gold);
+  color: #392512;
+  border: 1px solid #f4d38a;
+  box-shadow: 0 0 16px #ffcc5826, inset 0 0 0 2px #fff3;
+}
+.holiday-shop #pickupOverlay .portal-pickup.is-active .portal-pickup-meta {
+  color: #644727;
+}
+.holiday-shop .shop-card--soldout .shop-card-body {
+  opacity: .72;
+}
+.holiday-shop #orderConfirmOverlay :is(.confirm-heading, .confirm-total-cur, .confirm-currency-warning,
+  .confirm-pickup-meta, .confirm-note-line, .confirm-note-label, .confirm-back-btn, .confirm-pay-instruction,
+  .portal-summary-row, .shop-order-error p, .shop-order-error small) {
+  color: #f5ddb5;
+}
+.holiday-shop #orderConfirmOverlay .confirm-pay-card {
+  background: #fff7e8;
+  color: #392512;
+}
+.holiday-shop #orderConfirmOverlay .confirm-actionbar {
+  background: #301e0f;
+  border-color: #dbb57166;
+}
+@media (max-width: 440px) {
+  .holiday-shop #orderConfirmOverlay .confirm-pay-card:not(.confirm-pay-card--unavailable) {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    padding-inline: .65rem;
+    gap: .45rem;
+  }
+}

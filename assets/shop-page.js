@@ -482,8 +482,19 @@
       : (document.body.dataset.lang === 'en' ? 'en' : 'zh');
   }
 
+  const holidayEntry = new URLSearchParams(location.search).get('window') === 'holiday-2026';
+  document.body.classList.toggle("holiday-shop", holidayEntry);
   function copy() {
-    return orderCopy[getLang()];
+    const lang = getLang();
+    const standard = orderCopy[lang];
+    if (!holidayEntry) return standard;
+    return { ...standard,
+      weeklyMenu: lang === 'en' ? 'Holiday desserts' : '节日甜品',
+      pickupIntroTitle: lang === "en" ? "Choose your holiday pickup location" : "请选择节日自提地点",
+      orderClosedCopy: lang === 'en' ? 'Holiday preorders are currently closed.' : '节日甜品预定暂未开放。',
+      open: lang === 'en' ? 'Holiday preorders are open' : '节日预定开放中',
+      closed: lang === 'en' ? 'Holiday preorders are closed' : '节日预定未开放'
+    };
   }
 
   function escapeHtml(value) {
@@ -925,6 +936,7 @@
 
   function isWeeklyOpen() {
     const weekly = state.weeklyOrder;
+    if (holidayEntry && weekly?.special_window !== 'holiday-2026') return false;
     if (!weekly || !state.products.length) return false;
     const nowMs = Date.now();
     const extraMs = parseUtcTimestamp(weekly.extra_order_until || '');
@@ -985,6 +997,11 @@
 
   function renderShop() {
     const c = copy();
+    if (holidayEntry) {
+      const title = getLang() === 'en' ? '2026 Holiday Dessert Preorder' : '2026节日甜品预定';
+      document.getElementById('pageTitle').textContent = title;
+      document.title = title + ' | Makkie Mua';
+    }
     updateEntryStatus();
 
     if (state.loading) {
@@ -1030,7 +1047,7 @@
     shopRoot.className = '';
     shopRoot.innerHTML = `
       <div class="shop-menu-shell">
-        <div class="shop-grid shop-grid--catalog">
+        <div class="shop-grid shop-grid--catalog" data-count="${state.products.length}">
         ${state.products.map((product) => {
           const quantity = state.cartQuantities[product.id] || 0;
           const stockCap = product.stock == null ? Infinity : product.stock;
@@ -1849,6 +1866,7 @@
         pickup_time: pickup ? getPickupTimeText(pickup) : "",
         customer_name: nickname,
         notes: state.note,
+        ...(holidayEntry ? { special_window: 'holiday-2026' } : {}),
         use_deposit: state.useDeposit === true,
         cart_items: items.map((item) => ({
           product_id: item.productId || item.id,
@@ -1973,17 +1991,18 @@
     try {
       const [weeklyPayload, productsPayload, pickupPayload] = await Promise.all([
         siteApiRequest('/api/weekly-order'),
-        siteApiRequest('/api/products'),
-        pickupApiRequest('/api/pickup-locations?include_inactive=1')
+        holidayEntry ? null : siteApiRequest('/api/products'),
+        holidayEntry ? null : pickupApiRequest('/api/pickup-locations?include_inactive=1')
       ]);
       const weeklyOrder = weeklyPayload && weeklyPayload.weekly_order ? weeklyPayload.weekly_order : weeklyPayload;
       const products = productsPayload && Array.isArray(productsPayload.products) ? productsPayload.products : [];
       const pickups = pickupPayload && Array.isArray(pickupPayload.pickup_locations)
         ? pickupPayload.pickup_locations
         : (pickupPayload && Array.isArray(pickupPayload.locations) ? pickupPayload.locations : []);
-      state.weeklyOrder = weeklyOrder || null;
-      state.products = products.map(normalizeProduct);
-      state.pickups = pickups.map(normalizePickupLocation);
+      state.weeklyOrder = holidayEntry ? (weeklyPayload?.holiday_order || null) : (weeklyOrder || null);
+      state.products = (holidayEntry ? (state.weeklyOrder?.products || []) : products).map(normalizeProduct);
+      const windowPickups = holidayEntry ? (state.weeklyOrder?.pickups || []) : pickups;
+      state.pickups = windowPickups.map(normalizePickupLocation);
       const currentPickup = state.pickups[state.pickupIndex];
       if (!isPickupAvailable(currentPickup)) {
         state.pickupIndex = state.pickups.findIndex(isPickupAvailable);
@@ -2297,6 +2316,7 @@
     renderProfileOverlay();
   });
 
+  if (holidayEntry) renderShop();
   checkLocalAuth().finally(() => {
     loadShopData();
     refreshNavUnread();
