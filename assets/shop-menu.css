@@ -1,0 +1,124 @@
+.shop-grid--catalog[data-count="1"] {
+  grid-template-columns: minmax(0, 26rem);
+  justify-content: center;
+}
+.shop-grid--catalog[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .shop-grid--catalog[data-count="2"] {
+    gap: .65rem;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-card-body {
+    padding: .8rem .45rem;
+    overflow-wrap: anywhere;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-card-title {
+    font-size: 1rem;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-card-bottom {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: .65rem;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-stepper {
+    gap: 0;
+    padding: 2px;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-qty {
+    min-width: 1.4rem;
+  }
+  .shop-grid--catalog[data-count="2"] .shop-card-stock {
+    top: .5rem;
+    right: .5rem;
+  }
+}
+
+body.holiday-shop[data-page="shop"] .page-hero {
+  padding: 1.25rem 1.2rem 0;
+  background: var(--bg);
+}
+body.holiday-shop[data-page="shop"] .page-hero-shell {
+  position: relative;
+  max-width: 1180px;
+  border: 1px solid #c69c58;
+  border-radius: 30px;
+  padding: clamp(4rem, 7vw, 5rem) 1rem 1.4rem;
+  background:
+    radial-gradient(ellipse at 85% 0%, #76532085, transparent 55%),
+    radial-gradient(ellipse at 12% 100%, #885e283b, transparent 50%),
+    linear-gradient(135deg, #301b10, #251506);
+  box-shadow: inset 0 0 0 4px #ffffff09;
+}
+body.holiday-shop[data-page="shop"] .page-hero .sec-title {
+  position: relative;
+  margin: 0;
+  color: #ffdd9d;
+  font-size: clamp(1.36rem, 7vw, 3.25rem);
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.holiday-shop #pageTitle::before {
+  content: "";
+  position: absolute;
+  width: clamp(96px, 13vw, 140px);
+  aspect-ratio: 480 / 239;
+  bottom: 100%;
+  left: 50%;
+  transform: translate(-50%, 4%);
+  background: center / contain no-repeat url(images/holidays/nap-2026.webp);
+  pointer-events: none;
+}
+.holiday-shop .page-hero-shell::before,
+.holiday-shop .page-hero-shell::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  aspect-ratio: 1;
+  top: 18%;
+  left: 11%;
+  background: #ffdc94;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+  pointer-events: none;
+}
+.holiday-shop .page-hero-shell::after {
+  left: auto;
+  right: 12%;
+  top: 73%;
+  width: 10px;
+}
+body.holiday-shop[data-page="shop"] .shop-pill {
+  background: #fff3d9;
+  color: #5e3924;
+  border-color: #c9a265;
+}
+body.holiday-shop[data-page="shop"] .shop-pill.is-open {
+  background: linear-gradient(115deg, #efcc88, #fff3ce, #edce91);
+  color: #41260e;
+}
+.holiday-shop .shop-panel,
+.holiday-shop .shop-card {
+  border-color: #ceaa6e80;
+}
+.holiday-shop .shop-card-stock:not(.shop-card-stock--soldout, .shop-card-stock--empty),
+.holiday-shop .shop-step:last-child {
+  background: #3b2313;
+  color: #ffe4aa;
+  border: 1px solid #c69c58;
+}
+.holiday-shop .page-actions:empty {
+  display: none;
+}
+.holiday-shop #pickupOverlay .portal-panel {
+  border: 1px solid #c69c58;
+  background: linear-gradient(#fff3d9, #fffcf7 65%);
+}
+.holiday-shop #pickupOverlay .portal-pickup.is-active {
+  background: #fff1cd;
+  border-color: #c69c58;
+}
+.holiday-shop #pickupOverlay .shop-submit-button {
+  background: #36200f;
+  color: #ffdf9f;
+}

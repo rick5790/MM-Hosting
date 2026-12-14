@@ -483,12 +483,14 @@
   }
 
   const holidayEntry = new URLSearchParams(location.search).get('window') === 'holiday-2026';
+  document.body.classList.toggle("holiday-shop", holidayEntry);
   function copy() {
     const lang = getLang();
     const standard = orderCopy[lang];
     if (!holidayEntry) return standard;
     return { ...standard,
       weeklyMenu: lang === 'en' ? 'Holiday desserts' : '节日甜品',
+      pickupIntroTitle: lang === "en" ? "Choose your holiday pickup location" : "请选择节日自提地点",
       orderClosedCopy: lang === 'en' ? 'Holiday preorders are currently closed.' : '节日甜品预定暂未开放。',
       open: lang === 'en' ? 'Holiday preorders are open' : '节日预定开放中',
       closed: lang === 'en' ? 'Holiday preorders are closed' : '节日预定未开放'
@@ -1045,7 +1047,7 @@
     shopRoot.className = '';
     shopRoot.innerHTML = `
       <div class="shop-menu-shell">
-        <div class="shop-grid shop-grid--catalog">
+        <div class="shop-grid shop-grid--catalog" data-count="${state.products.length}">
         ${state.products.map((product) => {
           const quantity = state.cartQuantities[product.id] || 0;
           const stockCap = product.stock == null ? Infinity : product.stock;

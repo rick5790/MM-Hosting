@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-14 前端 `codex/holiday-preorder-2026` 提交 `89ce4a8` 已推送，[草稿 PR #85](https://github.com/rick5790/MM-Hosting/pull/85) 未合并、未发布，origin/main 为 `ef76b74`。两项 GitHub Site CI、本地 CI 和 Chrome 模拟通过。关闭、未配置、空菜单、截单恢复两栏，开放显示三栏。后台独立节日设置已通过 SSH 部署，备份 `/home/ubuntu/makkie-holiday-backup.zVgtcX`，未包含本地其他自提变更。368 项契约、五种宽度 DOM、临时 SQLite（Node SQLite 适配）订单隔离测试通过。线上管理页与脚本字节一致，服务健康，公开 holiday_order 为空。未开团或下真实订单，Safari、微信及真机待验。
+
 2026-12-14 圣诞预定入口在本地分支 `codex/holiday-preorder-2026` 开发，基于已合入 PR #84 的 `origin/main`（`ef76b74`）。桌面三个入口等宽，手机纵排，节日入口沿用现有下单页。后台 main 镜像记录档期及订单来源。本地测试使用模拟档期，真实开单时间由店主设置。未推送、合并或部署。
 
 2026-12-10 前端故事页 PR #84 的 push 与 pull request Site CI 曾因 `assets/subpages.css` 多余闭合大括号失败；提交 `77ff149` 已修复并推送，GitHub Actions push 运行 115 与 pull request 运行 116 均通过。当前仍未合并、未发布；本机 Node.js 不可用，未运行本地完整 CI。
