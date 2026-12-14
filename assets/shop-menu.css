@@ -87,8 +87,24 @@ body.holiday-shop[data-page="shop"] .page-hero .sec-title {
   bottom: 100%;
   left: 50%;
   transform: translate(-50%, 4%);
+  transform-origin: 35% 72%;
   background: center / contain no-repeat url(images/holidays/nap-2026.webp);
   pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .holiday-shop #pageTitle::before {
+    animation: shop-cat-nap 4s ease-in-out infinite;
+  }
+}
+@keyframes shop-cat-nap {
+  45% { transform: translate(-50%, 2%) scaleY(1.05) rotate(-1deg); }
+}
+.holiday-shop .shop-card-title,
+.holiday-shop .shop-card-desc {
+  text-align: center;
+}
+.holiday-shop .shop-card-meta {
+  justify-content: center;
 }
 .holiday-shop .page-hero-shell::before,
 .holiday-shop .page-hero-shell::after {
