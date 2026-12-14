@@ -5168,10 +5168,11 @@ function updateHolidayEntry() {
   const en = getUiLang() === 'en';
   const holiday = siteState.holidayOrder;
   const now = Date.now();
-  const deadline = parseLaWallClock(holiday?.order_deadline_at);
-  const open = holiday?.special_window === 'holiday-2026' && holiday.is_open === true &&
-    !holiday.concluded && holiday.products?.length > 0 &&
-    parseLaWallClock(holiday.start_at) <= now && now < deadline;
+  const extra = parseUtcTimestamp(holiday?.extra_order_until || '');
+  const deadline = extra > now ? extra : parseLaWallClock(holiday?.order_deadline_at);
+  const open = holiday?.special_window === 'holiday-2026' && !holiday.concluded &&
+    holiday.products?.length > 0 && now < deadline &&
+    (extra > now || (holiday.is_open === true && parseLaWallClock(holiday.start_at) <= now));
   card.hidden = !open;
   card.parentElement.classList.toggle('has-holiday', open);
   if (!open) return;

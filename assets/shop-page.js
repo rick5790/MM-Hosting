@@ -1992,7 +1992,7 @@
       const [weeklyPayload, productsPayload, pickupPayload] = await Promise.all([
         siteApiRequest('/api/weekly-order'),
         holidayEntry ? null : siteApiRequest('/api/products'),
-        pickupApiRequest('/api/pickup-locations?include_inactive=1')
+        holidayEntry ? null : pickupApiRequest('/api/pickup-locations?include_inactive=1')
       ]);
       const weeklyOrder = weeklyPayload && weeklyPayload.weekly_order ? weeklyPayload.weekly_order : weeklyPayload;
       const products = productsPayload && Array.isArray(productsPayload.products) ? productsPayload.products : [];
@@ -2001,7 +2001,8 @@
         : (pickupPayload && Array.isArray(pickupPayload.locations) ? pickupPayload.locations : []);
       state.weeklyOrder = holidayEntry ? (weeklyPayload?.holiday_order || null) : (weeklyOrder || null);
       state.products = (holidayEntry ? (state.weeklyOrder?.products || []) : products).map(normalizeProduct);
-      state.pickups = pickups.map(normalizePickupLocation);
+      const windowPickups = holidayEntry ? (state.weeklyOrder?.pickups || []) : pickups;
+      state.pickups = windowPickups.map(normalizePickupLocation);
       const currentPickup = state.pickups[state.pickupIndex];
       if (!isPickupAvailable(currentPickup)) {
         state.pickupIndex = state.pickups.findIndex(isPickupAvailable);
