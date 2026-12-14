@@ -1899,57 +1899,163 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   50%{filter:brightness(1.08) saturate(1.08);}
 }
 
+.holiday-entry[hidden]{display:none}
 @media (min-width:821px){
-  .shop-entry .shop-entry-duo{width:100%;max-width:1440px;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .shop-entry .shop-shell{padding-inline:clamp(.8rem,1.6vw,2rem)}
-  .shop-entry .shop-entry-countdown-row{gap:clamp(.1rem,.3vw,.5rem)}
-  .shop-entry .shop-entry-cd-card{min-width:0;padding-inline:.3rem}
-  .shop-entry .shop-entry-cd-value{font-size:clamp(1.35rem,2.4vw,2.25rem)}
+  .shop-entry .shop-entry-duo.has-holiday{width:100%;max-width:1440px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shop-entry .shop-entry-duo.has-holiday .shop-shell{padding-inline:clamp(.8rem,1.6vw,2rem)}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-countdown-row{gap:clamp(.1rem,.3vw,.5rem)}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cd-card{min-width:0;padding-inline:.3rem}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cd-value{font-size:clamp(1.35rem,2.4vw,2.25rem)}
 }
 .holiday-entry{position:relative;isolation:isolate;overflow:hidden;display:grid;justify-items:center;align-content:center;gap:.75rem;padding:1.6rem 1rem;min-width:0;border:2px solid #cba567;border-radius:30px;text-align:center;color:#ffe5ae;background:radial-gradient(ellipse at 88% 5%,#57401c,transparent 58%),linear-gradient(150deg,#301b10,#271907 72%,#402912);box-shadow:inset 0 0 0 4px #ffffff0a,0 8px 24px #52350e17}
 .holiday-kicker{font:600 .7rem/1.4 Inter,sans-serif;letter-spacing:.11em;text-transform:uppercase;border:1px solid #a8834d;border-radius:2rem;padding:.3rem .9rem;color:#f1d095}
 .holiday-entry::before,.holiday-entry::after{content:'';position:absolute;z-index:-1;width:92px;height:66px;pointer-events:none;background:url('assets/images/holidays/holiday-card-2026.webp') -280px -39px / 369.6px 423.2px no-repeat;mask-image:linear-gradient(35deg,transparent 28%,black 79%);opacity:.8}
 .holiday-entry::before{top:0;right:0}.holiday-entry::after{bottom:0;left:0;transform:rotate(180deg)}
-.holiday-entry::before,.holiday-entry::after{background-position:-255px -42px}
-.holiday-arm{position:absolute;top:37px;left:calc(50% - 18px);width:18px;height:17px;background:url('assets/images/holidays/holiday-card-2026.webp') -185px -215px / 396px 453px no-repeat;clip-path:polygon(0 86%,34% 44%,44% 12%,53% 9%,47% 47%,89% 9%,100% 10%,91% 27%,61% 56%,91% 49%,91% 57%,55% 70%,17% 100%);transform-origin:5% 92%;animation:holiday-hand 3s ease-in-out infinite}
-@keyframes holiday-hand{0%,60%,100%{transform:rotate(0)}15%,45%{transform:rotate(-22deg)}30%{transform:rotate(8deg)}}
-.holiday-entry h2{font:700 clamp(1.45rem,2.35vw,2.4rem)/1.18 Georgia,serif;color:#f8d590;text-wrap:balance}
-.holiday-scene{position:relative;width:min(100%,235px);height:88px;display:flex;justify-content:center;align-items:end}
-.holiday-snowman,.holiday-cookie{display:block;background-image:url('assets/images/holidays/holiday-card-2026.webp');background-repeat:no-repeat;transform-origin:50% 95%;animation:holiday-wave 3s ease-in-out infinite}
-.holiday-snowman{width:63px;height:84px;background-size:396px 453px;background-position:-139px -179px;clip-path:polygon(24% 0,52% 1%,76% 16%,76% 35%,70% 42%,79% 51%,98% 40%,100% 48%,86% 61%,89% 74%,84% 89%,66% 99%,37% 100%,20% 93%,12% 80%,15% 64%,0 52%,0 45%,19% 53%,28% 46%,17% 35%,15% 21%)}
-.holiday-cookie{width:64px;height:75px;background-size:449px 514px;background-position:-233px -222px;animation-delay:-1s;clip-path:polygon(12% 18%,28% 4%,53% 0,78% 8%,94% 23%,100% 34%,88% 41%,81% 47%,83% 67%,77% 85%,72% 98%,58% 98%,52% 89%,36% 89%,27% 99%,18% 99%,21% 85%,5% 80%,1% 59%,8% 36%)}
-.holiday-scene i{position:absolute;top:0;left:8%;font-style:normal;color:#f7d999;animation:holiday-snow 4s linear infinite}
-.holiday-scene i:nth-of-type(2){left:27%;animation-delay:-2s}.holiday-scene i:nth-of-type(3){left:83%;animation-delay:-1s}.holiday-scene i:nth-of-type(4){left:93%;animation-delay:-3s}
-.holiday-clock{display:flex;gap:.65rem;align-items:center}.holiday-clock[hidden]{display:none}
-.holiday-clock::before{content:attr(data-caption);font-size:.75rem;color:#f1d095}
-.holiday-clock span{display:grid;gap:.25rem;font-size:.72rem}.holiday-clock b{position:relative;overflow:hidden;border:1px solid #e8c980;border-radius:.6rem;padding:.2rem .6rem;background:linear-gradient(145deg,#b38b48,#785625);color:#fff2cf;font:700 1.55rem/1.25 Inter,sans-serif;font-variant-numeric:tabular-nums}
-.holiday-clock b::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 24%,#fff9 48%,transparent 72%);animation:holiday-shine 5s infinite}
-.holiday-link{padding:.7rem 1.8rem;border:1px solid #f4d38a;border-radius:2rem;color:#392512;background:linear-gradient(120deg,#eac987,#fff3ce,#edce91);text-decoration:none;font-weight:700}
+.holiday-entry::before,.holiday-entry::after {
+  background-position:-255px -42px;
+  mask-image:radial-gradient(ellipse 70% 95% at 100% 0%,black 55%,transparent);
+}
+.holiday-kicker {
+  font-size:clamp(9px,4cqi,12px);
+  padding-inline:.8em;
+}
+.holiday-arm {
+  position:absolute;
+  left:82%;
+  top:61%;
+  width:37%;
+  height:3.5%;
+  border-radius:3px;
+  background:linear-gradient(#a77548,#60351e);
+  transform-origin:1px center;
+  animation:holiday-hand 3s ease-in-out infinite;
+}
+.holiday-arm::before,.holiday-arm::after {
+  content:"";
+  position:absolute;
+  left:44%;
+  width:48%;
+  height:100%;
+  background:inherit;
+  border-radius:inherit;
+  transform-origin:left center;
+  transform:rotate(42deg);
+}
+.holiday-arm::after {transform:rotate(-42deg)}
+@keyframes holiday-hand {
+  0%,60%,100% {transform:rotate(-35deg)}
+  15%,45% {transform:rotate(-68deg)}
+  30% {transform:rotate(-26deg)}
+}
+
+.holiday-entry {
+  scroll-margin-top:120px;
+  grid-template-columns:minmax(0,1fr);
+  container-type:inline-size;
+}
+.holiday-entry h2 {
+  margin:.5em 0 .16em;
+  color:#f8d590;
+  font:700 clamp(19px,9cqi,40px)/1.18 Georgia,"PingFang SC",sans-serif;
+  text-wrap:balance;
+}
+.holiday-flake {
+  position:absolute;
+  top:17%;
+  left:6%;
+  width:12px;
+  height:12px;
+  pointer-events:none;
+  animation:holiday-snow 5s linear infinite;
+}
+.holiday-flake:nth-of-type(2) {left:91%;top:12%;width:17px;height:17px;color:#d7ebe6;animation-delay:-2s}
+.holiday-flake:nth-of-type(3) {left:13%;top:34%;width:9px;height:9px;animation-delay:-3s}
+.holiday-scene {
+  position:relative;
+  width:min(100%,440px);
+  padding-inline:min(15%,66px);
+  box-sizing:border-box;
+  min-height:54px;
+}
+.holiday-snowman,.holiday-cookie {
+  position:absolute;
+  bottom:-5%;
+  width:13%;
+  aspect-ratio:62/88;
+  background:center bottom / contain no-repeat;
+  transform-origin:50% 95%;
+  animation:holiday-wave 3s ease-in-out infinite;
+}
+.holiday-snowman {left:0;background-image:url('assets/images/holidays/snowman-2026.webp')}
+.holiday-cookie {right:-1%;width:15%;aspect-ratio:79/88;background-image:url('assets/images/holidays/biscuit-2026.webp');animation-delay:-1s}
+.holiday-clock {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px 6%;
+  color:#ecc998;
+}
+.holiday-clock[hidden] {display:none}
+.holiday-clock::before {
+  content:attr(data-caption);
+  grid-column:1/-1;
+  font-size:clamp(12px,4cqi,17px);
+  color:#ffebca;
+}
+.holiday-clock span {position:relative;display:grid;gap:.4em;font-size:clamp(12px,3.5cqi,16px)}
+.holiday-clock b {
+  position:relative;
+  overflow:hidden;
+  border:1px solid #dab37575;
+  border-radius:.5em;
+  padding:.32em 0;
+  background:linear-gradient(#ffffff0a 49%,#ffe4ad36 50%,transparent 52%),linear-gradient(145deg,#93662b66,#69441833);
+  color:#fff2cf;
+  font:700 clamp(16px,6cqi,28px)/1.25 Inter,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.holiday-clock span+span::before {
+  content:":";
+  position:absolute;
+  right:100%;
+  width:29.27%;
+  color:#af8759;
+  font:600 clamp(16px,6cqi,28px)/1.89 Inter,sans-serif;
+}
+.holiday-clock b::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 24%,#fff5 48%,transparent 72%);animation:holiday-shine 5s infinite}
+.holiday-link {
+  position:relative;
+  width:min(70%,308px);
+  box-sizing:border-box;
+  margin-top:min(11cqi,49px);
+  padding:.95em .4em .78em;
+  border:1px solid #f4d38a;
+  border-radius:3rem;
+  color:#392512;
+  background:linear-gradient(120deg,#eac987,#fff3ce,#edce91);
+  box-shadow:0 0 16px #ffcc5833,inset 0 0 0 2px #fff3;
+  font-size:clamp(14px,4.6cqi,19px);
+  text-decoration:none;
+  font-weight:700;
+}
+.holiday-link::before {
+  content:"";
+  position:absolute;
+  left:24%;
+  bottom:100%;
+  width:52%;
+  aspect-ratio:480/239;
+  background:center / contain no-repeat url('assets/images/holidays/nap-2026.webp');
+  pointer-events:none;
+  transform-origin:50% 70%;
+  transform:translateY(33%);
+  animation:holiday-nap 4s ease-in-out infinite;
+}
 .holiday-link:focus-visible{outline:3px solid white;outline-offset:3px}
-.holiday-entry h2,.holiday-clock,.holiday-link{position:relative}
-.holiday-entry h2{max-width:calc(100% - 48px)}
-.holiday-entry h2::before,.holiday-clock::after,.holiday-link::after{
-  content:"";position:absolute;pointer-events:none;background-image:url('assets/images/holidays/holiday-card-2026.webp');background-repeat:no-repeat;
-}
-.holiday-entry h2::before{
-  width:40px;height:36px;right:calc(100% - 4px);top:-9px;
-  background-size:333px 381px;background-position:-32px -78px;
-  clip-path:polygon(3% 50%,10% 43%,14% 60%,23% 65%,24% 49%,40% 34%,37% 10%,54% 19%,65% 13%,76% 1%,84% 29%,88% 38%,85% 45%,98% 44%,100% 54%,87% 62%,76% 57%,66% 69%,42% 78%,34% 94%,19% 92%,16% 79%,6% 72%);
-}
-.holiday-clock::after{
-  width:29px;height:28px;right:-16px;top:-17px;
-  background-size:333px 381px;background-position:-264px -227px;
-  clip-path:polygon(2% 61%,15% 52%,28% 51%,32% 30%,40% 1%,54% 22%,72% 9%,90% 18%,83% 39%,94% 50%,91% 70%,79% 80%,71% 77%,67% 97%,51% 85%,48% 70%,27% 70%,17% 76%,3% 74%);
-}
-.holiday-link::after{
-  width:42px;height:48px;left:calc(100% - 7px);top:-18px;
-  background-size:351px 402px;background-position:-274px -312px;
-  clip-path:polygon(1% 42%,8% 34%,15% 34%,19% 23%,30% 3%,46% 18%,63% 12%,78% 17%,72% 35%,81% 45%,70% 61%,72% 73%,82% 83%,86% 62%,95% 57%,99% 61%,96% 74%,88% 94%,74% 100%,62% 85%,59% 63%,46% 58%,35% 50%,22% 48%,12% 49%,1% 47%);
-}
+@keyframes holiday-nap {50% {transform:translateY(33%) scaleY(1.04)}}
 @keyframes holiday-wave{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
 @keyframes holiday-snow{from{transform:translateY(-10px);opacity:0}20%,75%{opacity:.9}to{transform:translate(8px,75px) rotate(40deg);opacity:0}}
 @keyframes holiday-shine{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
-@media(prefers-reduced-motion:reduce){.holiday-entry *,.holiday-entry *::after{animation:none}.holiday-clock b::after{content:none}}
+@media(prefers-reduced-motion:reduce){.holiday-entry *,.holiday-entry *::before,.holiday-entry *::after{animation:none}.holiday-clock b::after{content:none}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -2452,17 +2558,26 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 
 <section class="shop-entry">
   <div class="shop-entry-duo">
-  <article class="holiday-entry" id="holidayEntry">
+  <article class="holiday-entry" id="holidayEntry" hidden>
     <p class="holiday-kicker">✦ 2026 Holiday Limited ✦</p>
     <h2>2026节日甜品预定</h2>
-    <div class="holiday-scene" aria-hidden="true">
-      <span class="holiday-snowman"></span><span class="holiday-arm"></span><span class="holiday-cookie"></span>
-      <i>❄</i><i>✧</i><i>❄</i><i>✦</i>
+    <svg class="holiday-flake" aria-hidden="true" viewBox="-12 -12 24 24">
+      <g id="holidayCrystal" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path id="holidayAxis" d="M0 -11V11 M-3 -8L0 -5L3 -8 M-3 8L0 5L3 8"/>
+        <use href="#holidayAxis" transform="rotate(60)"/><use href="#holidayAxis" transform="rotate(120)"/>
+      </g>
+    </svg>
+    <svg class="holiday-flake" aria-hidden="true" viewBox="-12 -12 24 24"><use href="#holidayCrystal"/></svg>
+    <svg class="holiday-flake" aria-hidden="true" viewBox="-12 -12 24 24"><use href="#holidayCrystal"/></svg>
+    <div class="holiday-scene">
+      <span aria-hidden="true" class="holiday-snowman"><span class="holiday-arm"></span></span>
+      <div class="holiday-clock" role="timer" hidden>
+        <span><b>00</b><small>天</small></span><span><b>00</b><small>时</small></span>
+        <span><b>00</b><small>分</small></span><span><b>00</b><small>秒</small></span>
+      </div>
+      <span aria-hidden="true" class="holiday-cookie"></span>
     </div>
-    <div class="holiday-clock" role="timer" hidden>
-      <span><b>00</b><small>天</small></span><span><b>00</b><small>时</small></span><span><b>00</b><small>分</small></span>
-    </div>
-    <a class="holiday-link" href="shop.html?window=holiday-2026">进入预定 →</a>
+    <a class="holiday-link" href="shop.html?window=holiday-2026">进入预定</a>
   </article>
   <div class="shop-shell">
     <canvas class="shop-silk-canvas" id="shopSilkCanvas" aria-hidden="true"></canvas>
@@ -4904,6 +5019,7 @@ async function toggleWeeklyOrderState() {
 
 async function loadShopData() {
   const copy = getOrderCopy();
+  siteState.holidayOrder = null;
   siteState.loading = true;
   siteState.error = '';
   renderShop();
@@ -4918,6 +5034,7 @@ async function loadShopData() {
     const pickups = pickupPayload && Array.isArray(pickupPayload.pickup_locations)
       ? pickupPayload.pickup_locations
       : (pickupPayload && Array.isArray(pickupPayload.locations) ? pickupPayload.locations : []);
+    siteState.holidayOrder = weeklyPayload?.holiday_order || null;
     siteState.weeklyOrder = weeklyOrder || null;
     siteState.products = products.map(normalizeProduct);
     siteState.pickups = pickups.map(normalizePickupLocation);
@@ -5049,22 +5166,25 @@ const shopEntryCdLabels = {
 function updateHolidayEntry() {
   const card = document.getElementById('holidayEntry');
   const en = getUiLang() === 'en';
-  const weekly = siteState.weeklyOrder;
-  const special = weekly?.special_window === 'holiday-2026' && !weekly.concluded;
-  const open = special && isGroupBuyActive();
-  const start = special && parseLaWallClock(weekly.start_at);
-  const target = open ? getWeeklyDeadlineMs() : start;
+  const holiday = siteState.holidayOrder;
+  const now = Date.now();
+  const deadline = parseLaWallClock(holiday?.order_deadline_at);
+  const open = holiday?.special_window === 'holiday-2026' && holiday.is_open === true &&
+    !holiday.concluded && holiday.products?.length > 0 &&
+    parseLaWallClock(holiday.start_at) <= now && now < deadline;
+  card.hidden = !open;
+  card.parentElement.classList.toggle('has-holiday', open);
+  if (!open) return;
   const clock = card.querySelector('.holiday-clock');
-  const remaining = Math.ceil((target - Date.now()) / 60000);
-  clock.hidden = !(remaining > 0);
+  const remaining = Math.ceil((deadline - now) / 1000);
+  clock.hidden = false;
   card.querySelector('h2').textContent = en ? '2026 Holiday Dessert Preorder' : '2026节日甜品预定';
-  card.querySelector('a').textContent = open ? (en ? 'Preorder →' : '进入预定 →') : (en ? 'View availability →' : '查看预定档期 →');
-  if (clock.hidden) return;
-  const caption = open ? (en ? 'Closes in' : '距截单') : (en ? 'Opens in' : '距开放');
+  card.querySelector('a').textContent = en ? 'Preorder' : '进入预定';
+  const caption = en ? 'Closes in' : '距离节日截单还有';
   clock.setAttribute('aria-label', caption);
   clock.dataset.caption = caption;
-  const values = [Math.floor(remaining / 1440), Math.floor(remaining / 60) % 24, remaining % 60];
-  const labels = en ? ['Days','Hours','Mins'] : ['天','时','分'];
+  const values = [Math.floor(remaining / 86400), Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
+  const labels = en ? ['Days','Hours','Mins','Secs'] : ['天','时','分','秒'];
   clock.querySelectorAll('span').forEach((unit, index) => {
     unit.querySelector('b').textContent = String(values[index]).padStart(2, '0');
     unit.querySelector('small').textContent = labels[index];
