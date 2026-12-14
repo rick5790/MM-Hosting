@@ -184,6 +184,9 @@ body.holiday-shop[data-page="shop"] .shop-pill.is-open {
   .shop-loading, .shop-state-sub, .shop-state-badge, .shop-error) {
   color: #f0d3a2;
 }
+.shop-comment-textarea::placeholder {
+  text-align: center;
+}
 .holiday-shop .shop-comment-textarea::placeholder {
   color: #dfc7a5;
 }
