@@ -53,7 +53,7 @@ want assets/shop-page.js "if (getCartTotalQuantity() <= 0) return;" \
   '确认订单事件仍需保留空购物车防护，避免通过脚本或事件绕过 disabled 状态'
 want assets/subpages.css '.shop-submit-button:disabled{background:#b8afa9;' \
   '空购物车的确认按钮需要有明确的禁用视觉和不可点击光标'
-want shop.html 'assets/shop-page.js?v=20261214-holiday-frame' \
+want shop.html 'assets/shop-page.js?v=20261216-ga4-funnel' \
   '空购物车确认按钮变更必须刷新 shop-page.js 缓存'
 
 # ---------- 下单卡片的丝绸背景 ----------
@@ -204,7 +204,7 @@ want index.html "const mobileTabsQuery = window.matchMedia('(max-width: 820px), 
 for html in collection.html contact.html instagram.html intro.html layers.html privacy.html shop.html terms.html; do
   want "$html" 'assets/subpages.css?v=20261209-story-redesign' \
     '子页面仍可能从浏览器缓存拿到 6.7 样式，看不到折叠屏修复'
-  want "$html" 'assets/subpages.js?v=20261209-story-nav' \
+  want "$html" 'assets/subpages.js?v=20261216-instagram-december' \
     '子页面需要加载新版共享语言与图鉴逻辑'
 done
 
@@ -295,7 +295,7 @@ want 'assets/images/dessert-layers/illustrations/1-斑斓芭乐巴斯克-展开-
 
 # ---------- Google Analytics 电商漏报 ----------
 for html in ./*.html; do
-  want "$html" 'assets/analytics.js?v=20260903-ga4-ecommerce-67' \
+  want "$html" 'assets/analytics.js?v=20261216-ga4-funnel' \
     '该页面未加载统一 GA4 标签，访问与转化会从报表中消失'
 done
 

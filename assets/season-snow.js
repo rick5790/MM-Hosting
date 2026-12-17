@@ -1,0 +1,226 @@
+// 圣诞档期全站飘雪：日期与圣诞版小人共用 MakkieMascotSchedule（12/15–12/25，洛杉矶时间），
+// ?mascot=christmas 可强制预览。画在一张固定全屏、不挡点击的画布上：
+// 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘。
+(function () {
+  'use strict';
+
+  var schedule = window.MakkieMascotSchedule;
+  if (!schedule || schedule.requestedEdition(location.search) !== 'christmas') return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var start = function () {
+    if (document.querySelector('.season-snow')) return;
+    var canvas = document.createElement('canvas');
+    canvas.className = 'season-snow';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;';
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    document.body.appendChild(canvas);
+
+    var ratio = 1, width = 0, height = 0;
+    var flakes = [];
+
+    // 柔边雪粒：白芯向外渐隐，下方一点很淡的冷灰阴影，米色底上也看得见。
+    var softSprite = function (blur) {
+      var size = 64, half = size / 2;
+      var sprite = document.createElement('canvas');
+      sprite.width = sprite.height = size;
+      var s = sprite.getContext('2d');
+      // 阴影偏在下方，像被上方的光照着；不做成一圈，免得浅色底上看成空心圆。
+      var shade = s.createRadialGradient(half, half + 7, 0, half, half + 7, half * .72);
+      shade.addColorStop(0, 'rgba(104,118,140,.5)');
+      shade.addColorStop(.6, 'rgba(104,118,140,.22)');
+      shade.addColorStop(1, 'rgba(104,118,140,0)');
+      s.fillStyle = shade;
+      s.fillRect(0, 0, size, size);
+      var core = s.createRadialGradient(half, half - 3, 0, half, half - 3, half * (.56 + blur * .3));
+      core.addColorStop(0, 'rgba(255,255,255,1)');
+      core.addColorStop(.45 - blur * .2, 'rgba(255,255,255,.96)');
+      core.addColorStop(1, 'rgba(255,255,255,0)');
+      s.fillStyle = core;
+      s.fillRect(0, 0, size, size);
+      return sprite;
+    };
+
+    // 六角冰晶：只给最近的几片大雪用。
+    var crystalSprite = function () {
+      var size = 96, half = size / 2;
+      var sprite = document.createElement('canvas');
+      sprite.width = sprite.height = size;
+      var s = sprite.getContext('2d');
+      s.translate(half, half);
+      s.lineCap = 'round';
+      var stroke = function (color, lineWidth) {
+        s.strokeStyle = color;
+        s.lineWidth = lineWidth;
+        for (var arm = 0; arm < 6; arm += 1) {
+          s.save();
+          s.rotate(arm * Math.PI / 3);
+          s.beginPath();
+          s.moveTo(0, 0);
+          s.lineTo(0, -38);
+          s.moveTo(0, -16); s.lineTo(-8, -24);
+          s.moveTo(0, -16); s.lineTo(8, -24);
+          s.moveTo(0, -27); s.lineTo(-6, -33);
+          s.moveTo(0, -27); s.lineTo(6, -33);
+          s.stroke();
+          s.restore();
+        }
+      };
+      stroke('rgba(104,118,140,.42)', 7);
+      stroke('rgba(255,255,255,.96)', 3.4);
+      return sprite;
+    };
+
+    var sprites = [softSprite(0), softSprite(.5), softSprite(1)];
+    var crystal = crystalSprite();
+
+    var makeFlake = function (anywhere) {
+      var depth = Math.pow(Math.random(), 1.8);      // 0 = 远，1 = 近；远处的多
+      var isCrystal = depth > .86 && Math.random() < .55;
+      return {
+        x: Math.random() * width,
+        y: anywhere ? Math.random() * height : -20 - Math.random() * 60,
+        depth: depth,
+        size: isCrystal ? 14 + depth * 10 : 3 + depth * 11,
+        fall: 22 + depth * 62 + Math.random() * 14,   // px/s
+        phase: Math.random() * Math.PI * 2,
+        swing: .5 + Math.random() * 1.1,
+        sway: 8 + depth * 26,
+        alpha: isCrystal ? .85 : .5 + depth * .48,
+        spin: isCrystal ? (Math.random() - .5) * .9 : 0,
+        angle: Math.random() * Math.PI,
+        sprite: isCrystal ? crystal : sprites[depth > .7 ? 2 : (depth > .35 ? 0 : 1)]
+      };
+    };
+
+    var resize = function () {
+      ratio = Math.min(2, window.devicePixelRatio || 1);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      var target = Math.round(Math.max(34, Math.min(120, width * height / 11000)));
+      while (flakes.length < target) flakes.push(makeFlake(true));
+      flakes.length = target;
+    };
+
+    var last = 0, running = false, frame = 0;
+    var draw = function (now) {
+      if (!running) return;
+      var dt = Math.min(.05, (now - last) / 1000 || 0);
+      last = now;
+      var t = now / 1000;
+      // 风：缓慢来回的基础风向，加上偶尔的一阵。
+      var wind = Math.sin(t * .13) * 14 + Math.sin(t * .41 + 1.7) * 9;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      for (var i = 0; i < flakes.length; i += 1) {
+        var f = flakes[i];
+        f.y += f.fall * dt;
+        f.x += (wind * (.35 + f.depth) + Math.cos(t * f.swing + f.phase) * f.sway) * dt;
+        f.angle += f.spin * dt;
+        if (f.y > height + 24) { flakes[i] = f = makeFlake(false); }
+        if (f.x < -30) f.x += width + 60;
+        else if (f.x > width + 30) f.x -= width + 60;
+        ctx.globalAlpha = f.alpha;
+        if (f.spin) {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.angle);
+          ctx.drawImage(f.sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+          ctx.restore();
+        } else {
+          ctx.drawImage(f.sprite, f.x - f.size / 2, f.y - f.size / 2, f.size, f.size);
+        }
+      }
+      frame = window.requestAnimationFrame(draw);
+    };
+    var setRunning = function (next) {
+      if (next === running) return;
+      running = next;
+      window.cancelAnimationFrame(frame);
+      if (running) {
+        last = performance.now();
+        frame = window.requestAnimationFrame(draw);
+      }
+    };
+
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', function () {
+      setRunning(document.visibilityState === 'visible');
+    });
+    setRunning(document.visibilityState === 'visible');
+  };
+
+  // 页面最底下的积雪：一层厚雪堆在页脚底部，顶到版权那行字的下面；
+  // 左边插一块滑雪板，右边一棵小圣诞树。页脚下留白按雪堆高度加高，不挡文字和点击。
+  var drift = function (attempt) {
+    var footer = document.querySelector('footer');
+    if (!footer) {
+      if ((attempt || 0) < 20) window.setTimeout(function () { drift((attempt || 0) + 1); }, 250);
+      return;
+    }
+    if (footer.querySelector('.season-snowdrift')) return;
+    if (getComputedStyle(footer).position === 'static') footer.style.position = 'relative';
+    var basePadding = parseFloat(getComputedStyle(footer).paddingBottom) || 0;
+
+    var bank = document.createElement('div');
+    bank.className = 'season-snowdrift';
+    bank.setAttribute('aria-hidden', 'true');
+    bank.style.cssText = 'position:absolute;left:0;right:0;bottom:0;pointer-events:none;';
+
+    var wave = function (fill, d, extra) {
+      return '<svg viewBox="0 0 1440 100" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;'
+        + 'width:100%;height:100%;display:block;' + (extra || '') + '"><path fill="' + fill + '" d="' + d + '"/></svg>';
+    };
+    var board = '<svg viewBox="0 0 60 150" style="position:absolute;left:clamp(14px,6vw,96px);bottom:22%;'
+      + 'height:150%;transform:rotate(-13deg);transform-origin:50% 100%;overflow:visible">'
+      + '<rect x="14" y="4" width="32" height="150" rx="16" fill="#c9342f" stroke="#4a2614" stroke-width="2.5"/>'
+      + '<path d="M16 48h28M16 62h28" stroke="#fff3d6" stroke-width="5"/>'
+      + '<path d="M30 20l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="#ffd66b"/>'
+      + '<rect x="11" y="78" width="38" height="11" rx="4" fill="#2d1f0f"/>'
+      + '<rect x="11" y="108" width="38" height="11" rx="4" fill="#2d1f0f"/>'
+      + '<path d="M15 9c5-7 25-7 30 0-4 6-26 6-30 0z" fill="#ffffff" opacity=".95"/>'
+      + '</svg>';
+    var tree = '<svg viewBox="0 0 120 150" style="position:absolute;right:clamp(14px,6vw,96px);bottom:26%;'
+      + 'height:165%;overflow:visible">'
+      + '<rect x="52" y="118" width="16" height="30" rx="2" fill="#6b4226" stroke="#4a2614" stroke-width="2"/>'
+      + '<path d="M60 14L88 56H74L98 90H82L108 126H12L38 90H22L46 56H32Z" fill="#2f7d4c" stroke="#1f4f31" '
+      + 'stroke-width="2.5" stroke-linejoin="round"/>'
+      + '<path d="M46 56q14 9 28 0M38 90q22 11 44 0M24 122q36 10 72 0" fill="none" stroke="#ffffff" '
+      + 'stroke-width="6" stroke-linecap="round" opacity=".95"/>'
+      + '<path d="M60 2l3.6 7.6 8.3 1.1-6 5.8 1.5 8.3L60 20.900l-7.400 3.900 1.500-8.300-6-5.800 8.300-1.100z" fill="#ffd66b" '
+      + 'stroke="#b98a2c" stroke-width="1.2"/>'
+      + '<circle cx="52" cy="46" r="4" fill="#d6282e"/><circle cx="70" cy="72" r="4" fill="#ffd66b"/>'
+      + '<circle cx="44" cy="80" r="4" fill="#d6282e"/><circle cx="78" cy="106" r="4" fill="#d6282e"/>'
+      + '<circle cx="56" cy="104" r="4" fill="#ffd66b"/><circle cx="34" cy="110" r="4" fill="#7fc4e8"/>'
+      + '</svg>';
+
+    bank.innerHTML =
+      wave('#c9d3df', 'M0 100V46C110 20 200 40 300 30S470 4 590 24s190 26 300 12 200-30 310-10 150 22 240 6V100Z',
+        'opacity:.6')
+      + board + tree
+      + '<svg viewBox="0 0 1440 100" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;'
+      + 'width:100%;height:100%;display:block"><defs><linearGradient id="seasonDriftFill" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde5ee"/></linearGradient></defs>'
+      + '<path fill="url(#seasonDriftFill)" d="M0 100V62C80 40 170 56 270 50S440 24 550 42s180 28 280 16 '
+      + '190-28 300-10 190 26 310 8V100Z"/></svg>';
+    footer.appendChild(bank);
+
+    var layout = function () {
+      var height = Math.round(Math.max(54, Math.min(96, window.innerWidth * .07)));
+      bank.style.height = height + 'px';
+      // 雪堆最高处离版权那行字留一点空。
+      footer.style.paddingBottom = (basePadding + height * .76 + 8) + 'px';
+    };
+    layout();
+    window.addEventListener('resize', layout);
+  };
+
+  var boot = function () { start(); drift(0); };
+  if (document.body) boot();
+  else document.addEventListener('DOMContentLoaded', boot);
+}(typeof window !== 'undefined' ? window : this));

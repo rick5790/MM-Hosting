@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-16 前端分支 `fix/holiday-home-polish-ga` 基于 fetch 后的 `origin/main` `032ca6e`，提交 `c488a5f` 已推送，沿用 7.8。内容：首页三张入口卡对齐、英文菜单补 Our Story、圣诞版 Makkie 重做、全站飘雪与页脚积雪、甜品动态换成 12 月的帖子、GA4 埋点补全、页脚 821–1023px 横向滚动（见 FIX-20261216-01、-02）。本地完整 CI（`sh scripts/ci/run-checks.sh`）通过，Chrome 1440 / 860 / 390px 模拟通过。[PR #86](https://github.com/rick5790/MM-Hosting/pull/86) 已创建，目标为 `main`，open、未合并、未发布。Safari / iOS、微信、真机 GPU 和真实 GA 后台待验。
+
 2026-12-14 [草稿 PR #85](https://github.com/rick5790/MM-Hosting/pull/85) 追加推送 `320f25d`，未合并、未发布。节日下单页采用棕金和睡猫，普通与节日同用单款居中和双款等宽规则。两项 GitHub CI、本地 CI 和 Chrome 五种尺寸模拟通过，真机 Safari、微信和真实 GPU 待验。
 
 2026-12-14 前端 `codex/holiday-preorder-2026` 提交 `89ce4a8` 已推送，[草稿 PR #85](https://github.com/rick5790/MM-Hosting/pull/85) 未合并、未发布，origin/main 为 `ef76b74`。两项 GitHub Site CI、本地 CI 和 Chrome 模拟通过。关闭、未配置、空菜单、截单恢复两栏，开放显示三栏。后台独立节日设置已通过 SSH 部署，备份 `/home/ubuntu/makkie-holiday-backup.zVgtcX`，未包含本地其他自提变更。368 项契约、五种宽度 DOM、临时 SQLite（Node SQLite 适配）订单隔离测试通过。线上管理页与脚本字节一致，服务健康，公开 holiday_order 为空。未开团或下真实订单，Safari、微信及真机待验。

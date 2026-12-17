@@ -484,6 +484,7 @@
 
   const holidayEntry = new URLSearchParams(location.search).get('window') === 'holiday-2026';
   document.body.classList.toggle("holiday-shop", holidayEntry);
+  if (window.MakkieAnalytics) window.MakkieAnalytics.setContext({ order_window: holidayEntry ? 'holiday-2026' : 'weekly' });
   function copy() {
     const lang = getLang();
     const standard = orderCopy[lang];
@@ -517,6 +518,7 @@
 
   function saveSiteAuth(auth) {
     state.auth = auth;
+    if (window.MakkieAnalytics && auth && auth.user) window.MakkieAnalytics.setUser(auth.user.id);
     localStorage.setItem(siteStorageKeys.auth, JSON.stringify(auth));
   }
 
@@ -724,6 +726,7 @@
       id: String(product.id || product.product_id || product.slug || product.name),
       productId: product.id || product.product_id,
       category: product.category || product.category_name || c.category,
+      analyticsCategory: product.category || product.category_name || '',
       title: product.name || product.title,
       price: product.price_text || `${formatMoney(product.price)} / item`,
       unitPrice: Number(product.price) || parseMoney(product.price_text),
@@ -1456,7 +1459,9 @@
     state.cancelBusyId = Number(orderId);
     refreshMyOrdersSection();
     try {
+      const cancelled = (Array.isArray(state.myOrders) ? state.myOrders : []).find((order) => Number(order.id) === Number(orderId));
       await siteApiRequest(`/api/orders/${orderId}/cancel`, { method: 'PATCH' });
+      if (window.MakkieAnalytics) window.MakkieAnalytics.refund(cancelled || { id: orderId });
       state.cancelPromptId = null;
       state.cancelBusyId = null;
       await loadMyOrders();
@@ -1551,6 +1556,7 @@
         body: { credential: response.credential }
       });
       saveSiteAuth(auth);
+      if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
       renderShop();
       if (state.pendingSubmit) {
         state.pendingSubmit = false;
@@ -1677,6 +1683,7 @@
       body: { client_id: getSiteClientId(), profile: { nickname } }
     });
     saveSiteAuth(auth);
+    if (window.MakkieAnalytics) window.MakkieAnalytics.login('nickname', auth);
     renderShop();
     if (state.pendingSubmit) {
       state.pendingSubmit = false;
