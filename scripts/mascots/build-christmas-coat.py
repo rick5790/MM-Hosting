@@ -1,8 +1,8 @@
-"""给圣诞版小人逐帧穿上毛衣：身体下半截换成绿底、白领口和下摆、白色折线加红点的针织花纹。
+"""给圣诞版小人逐帧穿上风衣：脸以下换成卡其色风衣，V 字翻领、门襟、双排扣、腰带和带扣。
 描边、手套、手臂、表情都不动。输入是已经换好圣诞帽的帧（build-christmas.py 的输出）。
 
 用法（需要 numpy、pillow、scipy，以及带 libvpx 的 ffmpeg）：
-  python scripts/mascots/build-christmas-sweater.py in out
+  python scripts/mascots/build-christmas-coat.py in out
   ffmpeg -framerate 24 -i out/%04d.png -c:v libvpx-vp9 -pix_fmt yuva420p -b:v 0 -crf 20 \
     -auto-alt-ref 0 -an assets/videos/mascots/seasonal/makkie-christmas.webm
 """
@@ -13,10 +13,11 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-GREEN = np.array([52.0, 142.0, 94.0])
-CREAM = np.array([255.0, 250.0, 240.0])
-RED = np.array([206.0, 38.0, 44.0])
-TOP = .64        # 毛衣从身体高度的这个比例开始（脸颊下面）
+COAT = np.array([232.0, 214.0, 180.0])    # 卡其色风衣
+GOLD = np.array([96.0, 60.0, 36.0])       # 扣子和带扣：深棕
+INK = np.array([74.0, 38.0, 20.0])        # 和小人描边同色
+BELT = .845                                # 腰带在身体高度上的位置
+TOP = .60        # 毛衣从身体高度的这个比例开始（脸颊下面）
 
 
 def body_mask(rgb, alpha):
@@ -58,27 +59,42 @@ def convert(frame):
     # 只换饼干色：深色描边和手臂（暗）、蓝手套（偏蓝）保持原样。
     keep = np.clip((lum - 70) / 40, 0, 1) * np.clip((r - b + 6) / 16, 0, 1)
     soft = ndimage.gaussian_filter(region.astype(np.float64), 1.0)
-    top = TOP - .022 * (1 - (2 * u - 1) ** 2)                # 领口中间略高一点
-    edge = np.clip((v - top) / .012, 0, 1)
+    edge = np.clip((v - TOP) / .012, 0, 1)
     t = (keep * soft * edge)[..., None]
 
-    shade = np.clip(lum / 215.0, .78, 1.06)[..., None]      # 留一点饼干原有的明暗，像针织的起伏
-    rib = (.95 + .05 * np.cos(u * np.pi * 2 * 22))[..., None]  # 竖向罗纹
+    shade = np.clip(lum / 215.0, .95, 1.02)[..., None]       # 留一点饼干原有的明暗，像布料的起伏
+    px, py = (u - .5) * wid, v * hgt                         # 以身体中线为零点的像素坐标
+    lw = max(1.2, hgt * .009)                                # 手绘描边的粗细
+
     col = np.empty_like(rgb)
-    col[...] = GREEN
-    # 白色折线
-    zig = np.abs(((u * 9) % 1.0) - .5) * 2                   # 0..1 三角波
-    line = np.abs(v - (.775 + (zig - .5) * .05)) < .011
-    col[line] = CREAM
-    # 一排红点
-    du = ((u * 9 + .5) % 1.0) - .5
-    dot = (du / 9 * wid) ** 2 + ((v - .865) * hgt) ** 2 < (hgt * .017) ** 2
-    col[dot] = RED
-    col = col * rib
-    # 领口和下摆：白色罗纹
-    band = (v < top + .05) | (v > .935)
-    trim = CREAM * (.92 + .08 * np.cos(u * np.pi * 2 * 28))[..., None]
-    col = np.where(band[..., None], trim, col)
+    col[...] = COAT
+    # 翻领：V 字领口两侧各一片浅一点的布。
+    tip = TOP + .15
+    half = np.clip((tip - v) / (tip - TOP), 0, 1) * .12      # 领口在这一行的半宽（按身体宽度）
+    opening = (v < tip) & (np.abs(u - .5) < half)
+    lapel = (v < tip + .03) & (np.abs(u - .5) < half + .1) & ~opening
+    col[lapel] = COAT * 1.06
+    # 腰带和带扣
+    belt = np.abs(v - BELT) < .032
+    col[belt] = COAT * .84
+    # 双排扣
+    for bu in (-.085, .085):
+        for bv in (BELT - .085, BELT + .085):
+            col[(px - bu * wid) ** 2 + (py - bv * hgt) ** 2 < (hgt * .026) ** 2] = GOLD
+    buckle = (np.abs(px) < hgt * .05) & (np.abs(v - BELT) < .046)
+    col[buckle] = GOLD
+    col[(np.abs(px) < hgt * .026) & (np.abs(v - BELT) < .022)] = COAT * .84
+    col = col * shade
+
+    # 描边：领口、翻领外沿、门襟、腰带上下沿、带扣。
+    def rim(mask):
+        return ndimage.binary_dilation(mask, iterations=max(1, int(round(lw)))) & ~mask
+    ink = rim(opening) | (rim(lapel | opening) & (v > TOP + .01)) | rim(buckle)
+    ink |= (np.abs(px) < lw * .6) & (v > tip) & ~buckle
+    ink |= (np.abs(np.abs(v - BELT) - .032) * hgt < lw * .6)
+    ink |= (np.abs(v - TOP) * hgt < lw * .8) & ~opening
+    col[ink] = INK
+    t = t * (~opening)[..., None]                            # 领口里露出饼干
 
     out = rgb * (1 - t) + col * shade * t
     return Image.fromarray(np.dstack([out, alpha]).clip(0, 255).astype(np.uint8), 'RGBA')
