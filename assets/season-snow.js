@@ -299,7 +299,7 @@
     el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(58px,7vw,88px);z-index:41;pointer-events:none;'
       + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
     el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
-      + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217" alt="" decoding="async" '
+      + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217-sweater" alt="" decoding="async" '
       + 'style="display:block;width:100%;height:auto;position:relative;z-index:1">'
       + '<svg viewBox="0 0 150 34" style="display:block;width:150%;margin:-13% 0 0 -25%;overflow:visible">'
       + '<g class="season-rider-spray" fill="#fff" opacity="0"><circle cx="6" cy="20" r="6"/><circle cx="-8" cy="12" r="4.5"/>'
@@ -370,11 +370,18 @@
     window.addEventListener('scroll', onScroll, { passive: true });
   };
 
+  // 首页 Makkie Mua 字样换成笔画顶上积了雪的那张（scripts/mascots/build-wordmark-snow.py 生成）。
+  var wordmark = function () {
+    var art = document.querySelector('img.hero-wordmark-art');
+    if (art) art.src = 'assets/images/brand/Makkie_Mua_Text_Christmas.png?v=20261217';
+  };
+
   var boot = function () {
     start(); drift(0); caps(0);
     // 脚本在首屏之前加载，等文档解析完再判断是不是首页。
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rider);
-    else rider();
+    var home = function () { rider(); wordmark(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', home);
+    else home();
   };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
