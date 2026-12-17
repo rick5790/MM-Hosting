@@ -252,37 +252,56 @@
     window.addEventListener('resize', layout);
   };
 
-  // 首页三张入口卡顶上薄薄一层积雪：贴着卡片上沿，下缘起伏，边上垂一两处小雪檐。
-  // 画在卡片里面（卡片本身裁圆角），不挡文字和点击；每张卡的起伏不一样。
-  var caps = function (attempt) {
-    var shapes = [
-      'M0 0H480V13C462 21 444 9 420 13S380 25 352 14 300 6 268 13 214 23 182 13 128 5 96 12 40 22 0 12Z',
-      'M0 0H480V11C452 6 430 20 398 15S346 5 312 12 262 24 226 14 170 6 138 13 82 22 50 14 18 8 0 13Z',
-      'M0 0H480V14C458 9 436 22 404 13S352 6 322 14 276 21 244 12 196 5 160 14 104 24 70 13 26 7 0 12Z'
-    ];
-    var cards = document.querySelectorAll('.shop-entry-duo > .holiday-entry, .shop-entry-duo > .shop-shell');
-    // 脚本在卡片之前加载：还没解析到就稍后再试（只有首页有这几张卡）。
-    if (!cards.length) {
-      if ((attempt || 0) < 12 && document.querySelector('.hero, .shop-entry-duo') || document.readyState === 'loading') {
-        window.setTimeout(function () { caps((attempt || 0) + 1); }, 250);
-      }
-      return;
-    }
-    for (var i = 0; i < cards.length; i += 1) {
-      var card = cards[i];
-      if (card.querySelector(':scope > .season-snowcap')) continue;
-      if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
-      var cap = document.createElement('div');
+  // 带横边的组件顶上都积一层薄雪：首页入口卡、图鉴外框和每一行、动态卡片、弹窗和弹窗里的卡片等。
+  // 雪画在组件里面，跟着组件的圆角裁切，不挡文字和点击；越矮的组件雪越薄，每个的起伏不一样。
+  // 弹窗和列表是后渲染的，所以盯着页面变化，新出现的组件补上。
+  var CAP_TARGETS = [
+    '.shop-entry-duo > .holiday-entry', '.shop-entry-duo > .shop-shell',
+    '.menu-shell', '.menu-card', '.social-shell', '.ig-card', '.contact-code-box',
+    '.menu-overlay-panel', '.menu-dessert-card', '.cake-pick-card',
+    '.qr-overlay-panel', '.qr-pop-panel', '.portal-panel'
+  ].join(',');
+  var CAP_SHAPES = [
+    'M0 0H480V13C462 21 444 9 420 13S380 25 352 14 300 6 268 13 214 23 182 13 128 5 96 12 40 22 0 12Z',
+    'M0 0H480V11C452 6 430 20 398 15S346 5 312 12 262 24 226 14 170 6 138 13 82 22 50 14 18 8 0 13Z',
+    'M0 0H480V14C458 9 436 22 404 13S352 6 322 14 276 21 244 12 196 5 160 14 104 24 70 13 26 7 0 12Z',
+    'M0 0H480V10C450 18 424 7 392 12S340 22 306 15 258 5 222 11 168 21 132 14 86 6 54 12 20 19 0 10Z'
+  ];
+  var capCount = 0;
+  var caps = function () {
+    var targets = document.querySelectorAll(CAP_TARGETS);
+    for (var i = 0; i < targets.length; i += 1) {
+      var box = targets[i];
+      if (box.getAttribute('data-season-cap')) continue;
+      var rect = box.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) continue;                // 还没显示出来的下次再补
+      box.setAttribute('data-season-cap', '1');
+      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      var n = capCount; capCount += 1;
+      var thick = Math.round(Math.max(8, Math.min(20, rect.height * .075)));
+      var cap = document.createElement('span');
       cap.className = 'season-snowcap';
       cap.setAttribute('aria-hidden', 'true');
-      cap.style.cssText = 'position:absolute;left:0;right:0;top:0;height:clamp(15px,1.7vw,22px);z-index:3;'
-        + 'pointer-events:none;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));';
-      cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;width:100%;height:100%">'
-        + '<defs><linearGradient id="seasonCapFill' + i + '" x1="0" y1="0" x2="0" y2="1">'
+      // 外层铺满组件、继承圆角来裁切；雪只画在最上面一条。
+      cap.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:block;border-radius:inherit;'
+        + 'overflow:hidden;z-index:3;pointer-events:none;';
+      cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;position:absolute;'
+        + 'left:0;top:0;width:100%;height:' + thick + 'px;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));'
+        + (n % 2 ? 'transform:scaleX(-1);' : '') + '">'
+        + '<defs><linearGradient id="seasonCapFill' + n + '" x1="0" y1="0" x2="0" y2="1">'
         + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf5"/></linearGradient></defs>'
-        + '<path fill="url(#seasonCapFill' + i + ')" d="' + shapes[i % shapes.length] + '"/></svg>';
-      card.appendChild(cap);
+        + '<path fill="url(#seasonCapFill' + n + ')" d="' + CAP_SHAPES[n % CAP_SHAPES.length] + '"/></svg>';
+      box.appendChild(cap);
     }
+  };
+  var watchCaps = function () {
+    caps();
+    if (!window.MutationObserver) return;
+    var timer = 0;
+    new MutationObserver(function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(caps, 180);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
   };
 
   // 首页彩蛋：往下滑页面时，踩单板的 Makkie 从屏幕上方一路拐着弯滑到下方，位置跟着滚动进度走。
@@ -431,11 +450,11 @@
   };
 
   var boot = function () {
-    start(); drift(0); caps(0);
+    start(); drift(0);
     // 脚本在首屏之前加载，等文档解析完再判断是不是首页。
-    var home = function () { rider(); wordmark(); };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', home);
-    else home();
+    var ready = function () { watchCaps(); rider(); wordmark(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+    else ready();
   };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
