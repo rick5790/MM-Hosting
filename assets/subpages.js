@@ -330,7 +330,7 @@
   const instagramPosts = [
     {
       href: 'https://www.instagram.com/reel/Dg62mvoRCMT/',
-      image: 'assets/images/social/instagram-latest-20261213-holiday.jpg',
+      image: 'assets/images/social/instagram-latest-20261213-holiday-hd.jpg',
       date: '2026.12.13',
       title: { zh: '节日快乐', en: 'Happy Holiday Season' }
     },
