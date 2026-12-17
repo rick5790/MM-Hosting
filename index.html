@@ -25,7 +25,7 @@
 <meta name="twitter:title" content="Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品">
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
-<script src="assets/analytics.js?v=20260903-ga4-ecommerce-67"></script>
+<script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -1664,6 +1664,10 @@ body[data-lang='en'] .qr-overlay-title{font-family:'Inter',sans-serif;}
   .hero,.products,.order{padding-left:1.2rem;padding-right:1.2rem;}
   .ft{grid-template-columns:1fr;gap:2rem;}
 }
+/* 821–1023px（含 iPad 竖屏 834px）：三栏最小宽度加间距超过屏宽会撑出横向滚动，改成可收缩的列。 */
+@media (min-width:821px) and (max-width:1023px){
+  .ft{grid-template-columns:minmax(0,1.5fr) minmax(0,.72fr) minmax(0,.72fr);gap:2rem;}
+}
 
 /* 超宽电视与展示屏：限制内容画布和卡片高度，避免旧 WebKit 把 UI 横向拉扯。 */
 @media (min-width:1600px){
@@ -2040,21 +2044,209 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 .holiday-link::before {
   content:"";
   position:absolute;
-  left:24%;
+  left:50%;
   bottom:100%;
-  width:52%;
+  width:min(52%,150px);
   aspect-ratio:480/239;
   background:center / contain no-repeat url('assets/images/holidays/nap-2026.webp');
   pointer-events:none;
   transform-origin:50% 70%;
-  transform:translateY(33%);
+  transform:translate(-50%,33%);
   animation:holiday-nap 4s ease-in-out infinite;
 }
 .holiday-link:focus-visible{outline:3px solid white;outline-offset:3px}
-@keyframes holiday-nap {50% {transform:translateY(33%) scaleY(1.04)}}
+@keyframes holiday-nap {50% {transform:translate(-50%,33%) scaleY(1.04)}}
 @keyframes holiday-wave{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
 @keyframes holiday-snow{from{transform:translateY(-10px);opacity:0}20%,75%{opacity:.9}to{transform:translate(8px,75px) rotate(40deg);opacity:0}}
 @keyframes holiday-shine{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+/* 节日入口开着时，三张卡片的标题、倒计时格子和按钮用同一套尺寸；
+   桌面三栏时按钮贴在同一条底线上。结构不同（节日卡多一行小标题和角色），尺寸一致。 */
+.shop-entry-duo.has-holiday{
+  --entry-title:clamp(1.7rem,7vw,2.25rem);
+  --entry-cd-w:56px;
+  --entry-cd-h:56px;
+  --entry-cd-fs:1.45rem;
+  --entry-cd-gap:14px;
+  --entry-cta-h:62px;
+  --entry-cta-fs:15px;
+  --entry-cta-gap:56px;
+}
+.shop-entry-duo.has-holiday .shop-entry-open,
+.shop-entry-duo.has-holiday .shop-entry-closed{width:100%;}
+.shop-entry-duo.has-holiday .holiday-link{margin-top:calc(var(--entry-cta-gap) - .75rem);}
+.shop-entry-cta{font-family:inherit;}
+.shop-entry-duo.has-holiday .holiday-entry h2,
+.shop-entry-duo.has-holiday .shop-entry-copy .sec-title,
+.shop-entry-duo.has-holiday .shop-closed-title{font-size:var(--entry-title);line-height:1.18;}
+.shop-entry-duo.has-holiday .shop-entry-countdown-title,
+.shop-entry-duo.has-holiday .holiday-clock::before{font-size:14px;font-weight:700;letter-spacing:.14em;line-height:1.4;}
+.shop-entry-duo.has-holiday .shop-entry-countdown-row{gap:0;}
+.shop-entry-duo.has-holiday .shop-entry-cd-card,
+.shop-entry-duo.has-holiday .holiday-clock b{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:var(--entry-cd-w);
+  min-width:0;
+  max-width:100%;
+  height:var(--entry-cd-h);
+  padding:0;
+  border-radius:14px;
+}
+.shop-entry-duo.has-holiday .shop-entry-cd-value,
+.shop-entry-duo.has-holiday .holiday-clock b{font-size:var(--entry-cd-fs);font-weight:800;line-height:1;letter-spacing:.04em;}
+.shop-entry-duo.has-holiday .shop-entry-cd-sep,
+.shop-entry-duo.has-holiday .holiday-clock span+span::before{
+  width:var(--entry-cd-gap);
+  padding:0;
+  text-align:center;
+  font-size:calc(var(--entry-cd-fs) * .8);
+  font-weight:800;
+  line-height:var(--entry-cd-h);
+}
+.shop-entry-duo.has-holiday .shop-entry-cd-unit,
+.shop-entry-duo.has-holiday .holiday-clock span{gap:.5rem;}
+.shop-entry-duo.has-holiday .shop-entry-cd-label,
+.shop-entry-duo.has-holiday .holiday-clock small{font-size:11px;font-weight:600;letter-spacing:.16em;line-height:1.3;text-transform:uppercase;}
+.shop-entry-duo.has-holiday .holiday-clock{
+  grid-template-columns:repeat(4,minmax(0,var(--entry-cd-w)));
+  justify-content:center;
+  gap:.75rem var(--entry-cd-gap);
+}
+.shop-entry-duo.has-holiday .holiday-clock span{justify-items:center;}
+.shop-entry-duo.has-holiday .shop-entry-cta,
+.shop-entry-duo.has-holiday .holiday-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:min(100%,640px);
+  min-height:var(--entry-cta-h);
+  padding:.6rem 1.2rem;
+  font-size:var(--entry-cta-fs);
+  font-weight:700;
+  letter-spacing:.04em;
+  line-height:1.2;
+}
+@media(max-width:560px){
+  .shop-entry-duo.has-holiday{--entry-cta-h:50px;--entry-cta-fs:14px;--entry-cd-w:52px;--entry-cd-h:52px;--entry-cd-gap:12px;}
+}
+@media (min-width:821px){
+  .shop-entry .shop-entry-duo.has-holiday{
+    --entry-title:clamp(1.45rem,2.75vw,2.5rem);
+    --entry-cd-w:clamp(32px,4.3vw,62px);
+    --entry-cd-h:clamp(40px,4.3vw,62px);
+    --entry-cd-fs:clamp(1.1rem,2.3vw,2.1rem);
+    --entry-cd-gap:clamp(8px,1.1vw,16px);
+    --entry-pad-x:clamp(.8rem,1.6vw,2rem);
+    --entry-pad-y:1.7rem;
+    --entry-title-top:48px;
+  }
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cd-card,
+  .shop-entry .shop-entry-duo.has-holiday .holiday-clock b{padding:0;border-radius:clamp(10px,1.2vw,18px);}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cd-value,
+  .shop-entry .shop-entry-duo.has-holiday .holiday-clock b{font-size:var(--entry-cd-fs);}
+  /* 三张卡同高，内容区撑满，按钮用 margin-top:auto 压到同一条底线。 */
+  .shop-entry .shop-entry-duo.has-holiday .shop-shell{
+    place-items:stretch;
+    grid-template-rows:minmax(0,1fr);
+    padding:var(--entry-pad-y) var(--entry-pad-x);
+  }
+  .shop-entry .shop-entry-duo.has-holiday .holiday-entry{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:calc(var(--entry-pad-y) - 1px) calc(var(--entry-pad-x) - 1px);
+  }
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-status{display:none;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-head{margin:0;gap:0;align-items:stretch;justify-content:flex-start;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-copy,
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-open:not([hidden]),
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-closed:not([hidden]){
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+  }
+  /* 标题顶端对齐（另两张卡让出节日卡小标题的高度），倒计时贴着按钮上方同一高度。 */
+  .shop-entry .shop-entry-duo.has-holiday .holiday-entry h2{margin:.5rem 0 0;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-copy .sec-title,
+  .shop-entry .shop-entry-duo.has-holiday .shop-closed-title{margin:var(--entry-title-top) 0 0;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-countdown,
+  .shop-entry .shop-entry-duo.has-holiday .holiday-scene{margin-top:auto;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cta{margin-top:auto;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-countdown:not([hidden]) + .shop-entry-cta{margin-top:var(--entry-cta-gap);}
+  .shop-entry .shop-entry-duo.has-holiday .shop-entry-cd-label,
+  .shop-entry .shop-entry-duo.has-holiday .holiday-clock small{font-size:clamp(9px,1.05vw,11px);letter-spacing:.08em;}
+}
+
+/* 节日入口没开、只有两张卡时：标题、说明、按钮同字号同尺寸，
+   桌面两栏时标题顶端对齐、说明居中、按钮贴同一条底线并且一样长。 */
+.shop-entry-duo:not(.has-holiday) .shop-entry-open,
+.shop-entry-duo:not(.has-holiday) .shop-entry-closed{width:100%;}
+.shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-title,
+.shop-entry-duo:not(.has-holiday) .shop-closed-title{
+  margin:.5rem 0 0;
+  font-size:clamp(1.7rem,7vw,2.25rem);
+  line-height:1.1;
+  font-weight:800;
+  letter-spacing:-.02em;
+  color:#2d1f0f;
+}
+.shop-entry-duo:not(.has-holiday) .shop-closed-sub,
+.shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-sub{
+  margin:1.2rem auto 0;
+  max-width:560px;
+  color:var(--muted);
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.5;
+}
+.shop-entry-duo:not(.has-holiday) .shop-entry-cta{width:min(100%,640px);margin-top:1.2rem;font-size:15px;}
+.shop-entry-duo:not(.has-holiday) .shop-entry-head{margin-bottom:0;}
+@media (min-width:821px){
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-title,
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-closed-title{font-size:clamp(1.9rem,3.5vw,3rem);}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-shell{place-items:stretch;grid-template-rows:minmax(0,1fr);}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-head{gap:0;align-items:stretch;justify-content:flex-start;}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-copy,
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-open:not([hidden]),
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-closed:not([hidden]){
+    display:flex;
+    flex:1 1 auto;
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+  }
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-closed-sub,
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-sub:not([hidden]),
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-countdown:not([hidden]){margin-top:auto;padding-top:1.2rem;margin-bottom:0;}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-cta{margin-top:auto;}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-closed-sub,
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-sub:not([hidden]){padding-bottom:1.2rem;}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-copy .sec-sub:not([hidden]) + .shop-entry-countdown:not([hidden]){margin-top:1.2rem;padding-top:0;}
+  .shop-entry .shop-entry-duo:not(.has-holiday) .shop-entry-countdown:not([hidden]) + .shop-entry-cta{margin-top:1.5rem;}
+}
+
+/* 蛋糕询单的说明和本周预定的倒计时标题用同一种字；这张卡没有倒计时，说明放在标题和按钮正中间。 */
+.shop-entry-duo .shop-shell--cake .sec-sub{
+  margin:1.2rem 0 0;
+  color:var(--muted);
+  font-size:14px;
+  font-weight:700;
+  letter-spacing:0;
+  line-height:1.4;
+}
+.shop-entry-duo .shop-shell--cake .shop-entry-cta{margin-top:1.2rem;}
+.shop-entry-duo .shop-shell--cake .shop-entry-head{margin-bottom:0;}
+@media (min-width:821px){
+  .shop-entry .shop-entry-duo.has-holiday .shop-shell--cake .sec-sub{margin:auto 0 0;}
+  .shop-entry .shop-entry-duo.has-holiday .shop-shell--cake .shop-entry-cta{margin-top:auto;}
+}
+
 @media(prefers-reduced-motion:reduce){.holiday-entry *,.holiday-entry *::before,.holiday-entry *::after{animation:none}.holiday-clock b::after{content:none}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -2162,7 +2354,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   </div>
 </div>
 
-<script src="assets/mascot-schedule.js?v=20260922-organized-holiday-assets-72"></script>
+<script src="assets/mascot-schedule.js?v=20261216-christmas-mascot-redraw"></script>
+<script src="assets/season-snow.js?v=20261216-christmas-mascot-redraw"></script>
 <div class="hero">
   <video class="hero-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
     <source src="assets/videos/backgrounds/bakery-hero-vertical.mp4" type="video/mp4" media="(orientation:portrait)">
@@ -2630,7 +2823,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
       <div class="shop-entry-copy">
         <h2 class="sec-title" id="cakeEntryTitle">蛋糕询单</h2>
         <p class="sec-sub" id="cakeEntrySub">整糕至少提前14天预定</p>
-        <button class="shop-entry-cta" type="button" data-cake-entry><span id="cakeEntryCta">查看款式和口味</span> <span class="shop-cta-arrow" aria-hidden="true">&#8594;</span></button>
+        <button class="shop-entry-cta" type="button" data-cake-entry><span id="cakeEntryCta">询单</span></button>
       </div>
     </div>
   </div>
@@ -2983,35 +3176,35 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
       <a href="https://www.instagram.com/makkiemua/" class="btn-dark" target="_blank" rel="noreferrer">查看主页</a>
     </div>
     <div class="social-grid">
-      <a class="ig-card" href="https://www.instagram.com/p/DbeAayYvuBC/" target="_blank" rel="noreferrer">
-        <img src="assets/images/social/instagram-latest-20260731-rose.jpg" alt="Instagram dessert post from July 31, 2026 featuring 玫瑰奶冻清酒草莓米布丁" loading="lazy">
+      <a class="ig-card" href="https://www.instagram.com/reel/Dg62mvoRCMT/" target="_blank" rel="noreferrer">
+        <img src="assets/images/social/instagram-latest-20261213-holiday.jpg" alt="Instagram dessert post from December 13, 2026 featuring 节日快乐" loading="lazy">
         <div class="ig-card-body">
-          <div class="ig-card-date">2026.07.31</div>
-          <div class="ig-card-title">玫瑰奶冻清酒草莓米布丁</div>
+          <div class="ig-card-date">2026.12.13</div>
+          <div class="ig-card-title">节日快乐</div>
           <div class="ig-card-link">点开看完整帖子</div>
         </div>
       </a>
-      <a class="ig-card" href="https://www.instagram.com/p/DbeAYVlPAa-/" target="_blank" rel="noreferrer">
-        <img src="assets/images/social/instagram-latest-20260731-matcha.jpg" alt="Instagram dessert post from July 31, 2026 featuring 双重浓抹 Duo 麻薯" loading="lazy">
+      <a class="ig-card" href="https://www.instagram.com/p/Dg3U7VdmLlY/" target="_blank" rel="noreferrer">
+        <img src="assets/images/social/instagram-latest-20261212.jpg" alt="Instagram dessert post from December 12, 2026 featuring 柚子酸奶布丁蛋糕" loading="lazy">
         <div class="ig-card-body">
-          <div class="ig-card-date">2026.07.31</div>
-          <div class="ig-card-title">双重浓抹 Duo 麻薯</div>
+          <div class="ig-card-date">2026.12.12</div>
+          <div class="ig-card-title">柚子酸奶布丁蛋糕</div>
           <div class="ig-card-link">点开看完整帖子</div>
         </div>
       </a>
-      <a class="ig-card" href="https://www.instagram.com/p/DalwPhMj4os/" target="_blank" rel="noreferrer">
-        <img src="assets/images/social/instagram-latest-20260709.jpg" alt="Instagram dessert post from July 9, 2026 featuring 抹茶双重麻薯" loading="lazy">
+      <a class="ig-card" href="https://www.instagram.com/p/DglWo8dkpOa/" target="_blank" rel="noreferrer">
+        <img src="assets/images/social/instagram-latest-20261205.jpg" alt="Instagram dessert post from December 5, 2026 featuring 柿子麻薯巴斯克" loading="lazy">
         <div class="ig-card-body">
-          <div class="ig-card-date">2026.07.09</div>
-          <div class="ig-card-title">抹茶双重麻薯</div>
+          <div class="ig-card-date">2026.12.05</div>
+          <div class="ig-card-title">柿子麻薯巴斯克</div>
           <div class="ig-card-link">点开看完整帖子</div>
         </div>
       </a>
-      <a class="ig-card" href="https://www.instagram.com/p/DZGBNk7D6LV/" target="_blank" rel="noreferrer">
-        <img src="assets/images/social/instagram-latest-20260602.jpg" alt="Instagram latest dessert post from June 2, 2026 featuring 杀糕局 cake" loading="lazy">
+      <a class="ig-card" href="https://www.instagram.com/p/Df8p_mHBPLS/" target="_blank" rel="noreferrer">
+        <img src="assets/images/social/instagram-latest-20261119.jpg" alt="Instagram dessert post from November 19, 2026 featuring 茉莉司康绿豆麻薯" loading="lazy">
         <div class="ig-card-body">
-          <div class="ig-card-date">2026.06.02</div>
-          <div class="ig-card-title">杀糕局</div>
+          <div class="ig-card-date">2026.11.19</div>
+          <div class="ig-card-title">茉莉司康绿豆麻薯</div>
           <div class="ig-card-link">点开看完整帖子</div>
         </div>
       </a>
@@ -3564,7 +3757,7 @@ const orderPortalCopy = {
     weeklyMenu: '本周菜单',
     orderClosedCopy: '当前网页端预定未开启。等你们后台打开后，这里会和小程序同步显示。',
     closedTitle: '甜品预定',
-    closedMessage: '本次的甜品都已收单，敬请期待下次开售',
+    closedMessage: '敬请期待下次开售',
     closedBtn: '预定还未开始',
     selectPickup: '选择自提',
     category: '本期甜品',
@@ -3682,7 +3875,7 @@ const orderPortalCopy = {
     weeklyMenu: 'Weekly Menu',
     orderClosedCopy: 'Web ordering is currently closed. Once the admin opens it, this page will sync with the miniapp.',
     closedTitle: 'Dessert Preorder',
-    closedMessage: 'This round is fully booked and we are busy baking - stay tuned for the next opening',
+    closedMessage: 'Stay tuned for the next opening',
     closedBtn: 'Preorder not open yet',
     selectPickup: 'Choose Pickup',
     category: 'Weekly Desserts',
@@ -3981,6 +4174,7 @@ function loadSiteAuth() {
 
 function saveSiteAuth(auth) {
   siteState.auth = auth;
+  if (window.MakkieAnalytics && auth && auth.user) window.MakkieAnalytics.setUser(auth.user.id);
   localStorage.setItem(siteStorageKeys.auth, JSON.stringify(auth));
   return auth;
 }
@@ -4070,6 +4264,7 @@ function normalizeProduct(product) {
     id: String(product.id || product.product_id || product.slug || product.name),
     productId: product.id || product.product_id,
     category: product.category || product.category_name || getOrderCopy().category,
+    analyticsCategory: product.category || product.category_name || '',
     title: product.name || product.title,
     price: product.price_text || `${formatMoney(product.price)} / item`,
     unitPrice: Number(product.price) || parseMoney(product.price_text),
@@ -4749,7 +4944,9 @@ async function cancelMyOrder(orderId) {
   siteState.cancelBusyId = Number(orderId);
   refreshMyOrdersSection();
   try {
+    const cancelled = (Array.isArray(siteState.myOrders) ? siteState.myOrders : []).find((order) => Number(order.id) === Number(orderId));
     await siteApiRequest(`/api/orders/${orderId}/cancel`, { method: 'PATCH' });
+    if (window.MakkieAnalytics) window.MakkieAnalytics.refund(cancelled || { id: orderId });
     siteState.cancelPromptId = null;
     siteState.cancelBusyId = null;
     await loadMyOrders();
@@ -4784,6 +4981,7 @@ async function handleGoogleCredential(response) {
       body: { credential: response.credential }
     });
     saveSiteAuth(auth);
+    if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
     renderShop();
     renderProfileOverlay();
   } catch (error) {
@@ -4803,6 +5001,7 @@ async function saveProfileFromOverlay() {
     }
   });
   saveSiteAuth(auth);
+  if (window.MakkieAnalytics) window.MakkieAnalytics.login('nickname', auth);
   siteState.profileEditMode = false;
   siteState.profileView = 'main';
   closeOverlay(profileOverlay, profileOverlayBody);
@@ -5185,7 +5384,7 @@ function updateHolidayEntry() {
   clock.setAttribute('aria-label', caption);
   clock.dataset.caption = caption;
   const values = [Math.floor(remaining / 86400), Math.floor(remaining / 3600) % 24, Math.floor(remaining / 60) % 60, remaining % 60];
-  const labels = en ? ['Days','Hours','Mins','Secs'] : ['天','时','分','秒'];
+  const labels = en ? ['Days','Hrs','Mins','Secs'] : ['天','时','分','秒'];
   clock.querySelectorAll('span').forEach((unit, index) => {
     unit.querySelector('b').textContent = String(values[index]).padStart(2, '0');
     unit.querySelector('small').textContent = labels[index];
@@ -5526,32 +5725,32 @@ checkLocalAuth().finally(async () => {
 
 const latestInstagramPosts = [
   {
-    href: 'https://www.instagram.com/p/DbeAayYvuBC/',
-    image: 'assets/images/social/instagram-latest-20260731-rose.jpg',
-    alt: 'Instagram dessert post from July 31, 2026 featuring 玫瑰奶冻清酒草莓米布丁',
-    date: '2026.07.31',
-    title: '玫瑰奶冻清酒草莓米布丁'
+    href: 'https://www.instagram.com/reel/Dg62mvoRCMT/',
+    image: 'assets/images/social/instagram-latest-20261213-holiday.jpg',
+    alt: 'Instagram dessert post from December 13, 2026 featuring 节日快乐',
+    date: '2026.12.13',
+    title: '节日快乐'
   },
   {
-    href: 'https://www.instagram.com/p/DbeAYVlPAa-/',
-    image: 'assets/images/social/instagram-latest-20260731-matcha.jpg',
-    alt: 'Instagram dessert post from July 31, 2026 featuring 双重浓抹 Duo 麻薯',
-    date: '2026.07.31',
-    title: '双重浓抹 Duo 麻薯'
+    href: 'https://www.instagram.com/p/Dg3U7VdmLlY/',
+    image: 'assets/images/social/instagram-latest-20261212.jpg',
+    alt: 'Instagram dessert post from December 12, 2026 featuring 柚子酸奶布丁蛋糕',
+    date: '2026.12.12',
+    title: '柚子酸奶布丁蛋糕'
   },
   {
-    href: 'https://www.instagram.com/p/DalwPhMj4os/',
-    image: 'assets/images/social/instagram-latest-20260709.jpg',
-    alt: 'Instagram dessert post from July 9, 2026 featuring 抹茶双重麻薯',
-    date: '2026.07.09',
-    title: '抹茶双重麻薯'
+    href: 'https://www.instagram.com/p/DglWo8dkpOa/',
+    image: 'assets/images/social/instagram-latest-20261205.jpg',
+    alt: 'Instagram dessert post from December 5, 2026 featuring 柿子麻薯巴斯克',
+    date: '2026.12.05',
+    title: '柿子麻薯巴斯克'
   },
   {
-    href: 'https://www.instagram.com/p/DZGBNk7D6LV/',
-    image: 'assets/images/social/instagram-latest-20260602.jpg',
-    alt: 'Instagram latest dessert post from June 2, 2026 featuring 杀糕局 cake',
-    date: '2026.06.02',
-    title: '\u6740\u7cd5\u5c40'
+    href: 'https://www.instagram.com/p/Df8p_mHBPLS/',
+    image: 'assets/images/social/instagram-latest-20261119.jpg',
+    alt: 'Instagram dessert post from November 19, 2026 featuring 茉莉司康绿豆麻薯',
+    date: '2026.11.19',
+    title: '茉莉司康绿豆麻薯'
   }
 ];
 
@@ -6854,7 +7053,7 @@ const bilingualCopy = {
     cakeEntry: {
       title: '蛋糕询单',
       sub: '整糕至少提前14天预定',
-      cta: '查看款式和口味'
+      cta: '询单'
     },
     seo: {
       title: 'Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品',
@@ -6999,7 +7198,7 @@ const bilingualCopy = {
     cakeEntry: {
       title: 'Whole Cake Inquiry',
       sub: 'Whole cakes need at least 14 days’ notice',
-      cta: 'View styles & flavors'
+      cta: 'View'
     },
     seo: {
       title: 'Makkie Mua (MakkieMua) | Handmade Desserts in Los Angeles',
@@ -7010,10 +7209,10 @@ const bilingualCopy = {
       videoAria: 'Makkie Mua waving logo',
       eyebrow: 'Signature Creative Desserts',
       sub: 'Handmade warmth in every layer<br>Los Angeles &amp; Orange County',
-      links: ['Home', 'Collection', 'Recent Post', 'Contact']
+      links: ['Home', 'Collection', 'Recent Post', 'Our Story', 'Contact']
     },
     mobileDrawer: {
-      links: ['Home', 'Collection', 'Recent Post', 'Contact'],
+      links: ['Home', 'Collection', 'Recent Post', 'Our Story', 'Contact'],
       cakeInquiry: 'Cake Inquiry'
     },
     menu: {
@@ -7134,32 +7333,32 @@ const bilingualCopy = {
 
 const bilingualInstagramPosts = [
   {
-    href: 'https://www.instagram.com/p/DbeAayYvuBC/',
-    image: 'assets/images/social/instagram-latest-20260731-rose.jpg',
-    date: '2026.07.31',
-    title: { zh: '玫瑰奶冻清酒草莓米布丁', en: 'Rose Panna Cotta Sake Strawberry Rice Pudding' },
-    alt: { zh: 'Instagram 2026 年 7 月 31 日甜品帖子：玫瑰奶冻清酒草莓米布丁', en: 'Instagram dessert post from July 31, 2026 featuring Rose Panna Cotta Sake Strawberry Rice Pudding' }
+    href: 'https://www.instagram.com/reel/Dg62mvoRCMT/',
+    image: 'assets/images/social/instagram-latest-20261213-holiday.jpg',
+    date: '2026.12.13',
+    title: { zh: '节日快乐', en: 'Happy Holiday Season' },
+    alt: { zh: 'Instagram 2026 年 12 月 13 日甜品帖子：节日快乐', en: 'Instagram dessert post from December 13, 2026 featuring Happy Holiday Season' }
   },
   {
-    href: 'https://www.instagram.com/p/DbeAYVlPAa-/',
-    image: 'assets/images/social/instagram-latest-20260731-matcha.jpg',
-    date: '2026.07.31',
-    title: { zh: '双重浓抹 Duo 麻薯', en: 'Double Matcha Duo Mochi' },
-    alt: { zh: 'Instagram 2026 年 7 月 31 日甜品帖子：双重浓抹 Duo 麻薯', en: 'Instagram dessert post from July 31, 2026 featuring Double Matcha Duo Mochi' }
+    href: 'https://www.instagram.com/p/Dg3U7VdmLlY/',
+    image: 'assets/images/social/instagram-latest-20261212.jpg',
+    date: '2026.12.12',
+    title: { zh: '柚子酸奶布丁蛋糕', en: 'Yuzu Yogurt Pudding Cake' },
+    alt: { zh: 'Instagram 2026 年 12 月 12 日甜品帖子：柚子酸奶布丁蛋糕', en: 'Instagram dessert post from December 12, 2026 featuring Yuzu Yogurt Pudding Cake' }
   },
   {
-    href: 'https://www.instagram.com/p/DalwPhMj4os/',
-    image: 'assets/images/social/instagram-latest-20260709.jpg',
-    date: '2026.07.09',
-    title: { zh: '抹茶双重麻薯', en: 'Duo Mochi Matcha' },
-    alt: { zh: 'Instagram 2026 年 7 月 9 日甜品帖子：抹茶双重麻薯', en: 'Instagram dessert post from July 9, 2026 featuring Duo Mochi Matcha' }
+    href: 'https://www.instagram.com/p/DglWo8dkpOa/',
+    image: 'assets/images/social/instagram-latest-20261205.jpg',
+    date: '2026.12.05',
+    title: { zh: '柿子麻薯巴斯克', en: 'Persimmon Mochi Basque' },
+    alt: { zh: 'Instagram 2026 年 12 月 5 日甜品帖子：柿子麻薯巴斯克', en: 'Instagram dessert post from December 5, 2026 featuring Persimmon Mochi Basque' }
   },
   {
-    href: 'https://www.instagram.com/p/DZGBNk7D6LV/',
-    image: 'assets/images/social/instagram-latest-20260602.jpg',
-    date: '2026.06.02',
-    title: { zh: '杀糕局', en: 'LA Cake-Off' },
-    alt: { zh: 'Instagram 2026 年 6 月 2 日甜品帖子：杀糕局', en: 'Instagram dessert post from June 2, 2026 featuring LA Cake-Off' }
+    href: 'https://www.instagram.com/p/Df8p_mHBPLS/',
+    image: 'assets/images/social/instagram-latest-20261119.jpg',
+    date: '2026.11.19',
+    title: { zh: '茉莉司康绿豆麻薯', en: 'Jasmine Scone Mung Bean Cream Mochi' },
+    alt: { zh: 'Instagram 2026 年 11 月 19 日甜品帖子：茉莉司康绿豆麻薯', en: 'Instagram dessert post from November 19, 2026 featuring Jasmine Scone Mung Bean Cream Mochi' }
   }
 ];
 

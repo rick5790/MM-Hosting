@@ -329,28 +329,28 @@
 
   const instagramPosts = [
     {
-      href: 'https://www.instagram.com/p/DbeAayYvuBC/',
-      image: 'assets/images/social/instagram-latest-20260731-rose.jpg',
-      date: '2026.07.31',
-      title: { zh: '玫瑰奶冻清酒草莓米布丁', en: 'Rose Panna Cotta Sake Strawberry Rice Pudding' }
+      href: 'https://www.instagram.com/reel/Dg62mvoRCMT/',
+      image: 'assets/images/social/instagram-latest-20261213-holiday.jpg',
+      date: '2026.12.13',
+      title: { zh: '节日快乐', en: 'Happy Holiday Season' }
     },
     {
-      href: 'https://www.instagram.com/p/DbeAYVlPAa-/',
-      image: 'assets/images/social/instagram-latest-20260731-matcha.jpg',
-      date: '2026.07.31',
-      title: { zh: '双重浓抹 Duo 麻薯', en: 'Double Matcha Duo Mochi' }
+      href: 'https://www.instagram.com/p/Dg3U7VdmLlY/',
+      image: 'assets/images/social/instagram-latest-20261212.jpg',
+      date: '2026.12.12',
+      title: { zh: '柚子酸奶布丁蛋糕', en: 'Yuzu Yogurt Pudding Cake' }
     },
     {
-      href: 'https://www.instagram.com/p/DalwPhMj4os/',
-      image: 'assets/images/social/instagram-latest-20260709.jpg',
-      date: '2026.07.09',
-      title: { zh: '抹茶双重麻薯', en: 'Duo Mochi Matcha' }
+      href: 'https://www.instagram.com/p/DglWo8dkpOa/',
+      image: 'assets/images/social/instagram-latest-20261205.jpg',
+      date: '2026.12.05',
+      title: { zh: '柿子麻薯巴斯克', en: 'Persimmon Mochi Basque' }
     },
     {
-      href: 'https://www.instagram.com/p/DZGBNk7D6LV/',
-      image: 'assets/images/social/instagram-latest-20260602.jpg',
-      date: '2026.06.02',
-      title: { zh: '杀糕局', en: 'LA Cake-Off' }
+      href: 'https://www.instagram.com/p/Df8p_mHBPLS/',
+      image: 'assets/images/social/instagram-latest-20261119.jpg',
+      date: '2026.11.19',
+      title: { zh: '茉莉司康绿豆麻薯', en: 'Jasmine Scone Mung Bean Cream Mochi' }
     }
   ];
 
