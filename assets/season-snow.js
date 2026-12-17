@@ -285,7 +285,97 @@
     }
   };
 
-  var boot = function () { start(); drift(0); caps(0); };
+  // 首页彩蛋：往下滑页面时，踩单板的 Makkie 从屏幕上方一路拐着弯滑到下方，位置跟着滚动进度走。
+  // 只在滚动时出现，停下就淡出；只演一次：滑到底就收场，中途往回拉也直接收场，之后不再出现。
+  var rider = function () {
+    if (!document.querySelector('.hero')) return;                     // 只有首页
+    var KEY = 'makkieSnowboardDone';
+    var preview = /[?&]mascot=/.test(location.search);                 // 预览链接每次都演
+    try { if (!preview && sessionStorage.getItem(KEY)) return; } catch (e) {}
+
+    var el = document.createElement('div');
+    el.className = 'season-rider';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(58px,7vw,88px);z-index:41;pointer-events:none;'
+      + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
+    el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
+      + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217" alt="" decoding="async" '
+      + 'style="display:block;width:100%;height:auto;position:relative;z-index:1">'
+      + '<svg viewBox="0 0 150 34" style="display:block;width:150%;margin:-13% 0 0 -25%;overflow:visible">'
+      + '<g class="season-rider-spray" fill="#fff" opacity="0"><circle cx="6" cy="20" r="6"/><circle cx="-8" cy="12" r="4.5"/>'
+      + '<circle cx="-4" cy="26" r="3.5"/><circle cx="-20" cy="20" r="3"/></g>'
+      + '<rect x="6" y="9" width="138" height="17" rx="8.5" fill="#c9342f" stroke="#4a2614" stroke-width="2.5"/>'
+      + '<path d="M44 10v15M56 10v15" stroke="#fff3d6" stroke-width="4"/>'
+      + '<rect x="66" y="6" width="9" height="23" rx="3" fill="#2d1f0f"/><rect x="92" y="6" width="9" height="23" rx="3" fill="#2d1f0f"/>'
+      + '</svg></div>';
+    var tilt = el.firstChild;
+    var spray = el.querySelector('.season-rider-spray');
+
+    var furthest = window.pageYOffset || 0;   // 滑到过的最远处
+    var x = 0, y = 0, placed = false, done = false, hideTimer = 0, raf = 0, lastX = 0;
+
+    var finish = function () {
+      if (done) return;
+      done = true;
+      el.style.opacity = '0';
+      window.removeEventListener('scroll', onScroll);
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      window.setTimeout(function () {
+        window.cancelAnimationFrame(raf);
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 600);
+    };
+
+    var target = function () {
+      var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var p = Math.max(0, Math.min(1, furthest / max));
+      var w = window.innerWidth, h = window.innerHeight, size = el.offsetWidth || 70;
+      var swing = Math.min(w * .34, 360);
+      var phase = p * Math.PI * 5;                                     // 一路拐两个半来回
+      return {
+        p: p,
+        x: w * .5 - size / 2 + Math.sin(phase) * swing,
+        y: 84 + p * Math.max(0, h - 84 - size * 1.75),
+        lean: Math.cos(phase)
+      };
+    };
+
+    var step = function () {
+      if (done) return;
+      var to = target();
+      if (!placed) { x = to.x; y = to.y - 40; lastX = x; placed = true; }
+      x += (to.x - x) * .12;
+      y += (to.y - y) * .12;
+      var speed = Math.abs(to.x - x) + Math.abs(to.y - y);
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      tilt.style.transform = 'rotate(' + (to.lean * 16).toFixed(1) + 'deg) scaleX(' + (to.lean < 0 ? -1 : 1) + ')';
+      spray.setAttribute('opacity', Math.min(.9, speed / 26).toFixed(2));
+      raf = window.requestAnimationFrame(step);
+    };
+
+    function onScroll() {
+      var now = window.pageYOffset || 0;
+      if (now < furthest - 70) { finish(); return; }                  // 往回拉：收场，不再出现
+      if (now <= furthest) return;
+      furthest = now;
+      if (furthest < 40) return;
+      if (!el.parentNode) { document.body.appendChild(el); raf = window.requestAnimationFrame(step); }
+      el.style.opacity = '1';
+      window.clearTimeout(hideTimer);
+      var atEnd = target().p > .985;
+      hideTimer = window.setTimeout(function () {
+        if (atEnd) finish(); else el.style.opacity = '0';
+      }, atEnd ? 1400 : 900);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+  };
+
+  var boot = function () {
+    start(); drift(0); caps(0);
+    // 脚本在首屏之前加载，等文档解析完再判断是不是首页。
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rider);
+    else rider();
+  };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
 }(typeof window !== 'undefined' ? window : this));

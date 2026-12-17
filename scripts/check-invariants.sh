@@ -202,7 +202,7 @@ want index.html "const mobileTabsQuery = window.matchMedia('(max-width: 820px), 
   '展开折叠屏和 iPhone 横屏又会误用桌面导航，容易挤出视口'
 
 for html in collection.html contact.html instagram.html intro.html layers.html privacy.html shop.html terms.html; do
-  want "$html" 'assets/subpages.css?v=20261209-story-redesign' \
+  want "$html" 'assets/subpages.css?v=20261217-drawer-pill' \
     '子页面仍可能从浏览器缓存拿到 6.7 样式，看不到折叠屏修复'
   want "$html" 'assets/subpages.js?v=20261217-story-copy-zh' \
     '子页面需要加载新版共享语言与图鉴逻辑'

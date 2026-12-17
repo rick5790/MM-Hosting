@@ -160,9 +160,8 @@ nav.is-engaged{background-color:var(--dark);border-bottom-color:rgba(255,255,255
 .mobile-drawer-links{display:flex;flex-direction:column;margin-top:.6rem;}
 .mobile-drawer-link{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.95rem .15rem;border-bottom:1px solid rgba(71,51,33,.12);color:inherit;text-decoration:none;font-size:.98rem;letter-spacing:.02em;text-transform:none;position:relative;overflow:visible;isolation:isolate;outline:none;}
 .mobile-drawer-link--button{width:100%;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;}
-.mobile-drawer-link::after{content:'\203A';font-size:1.2rem;color:var(--accent);}
-.mobile-drawer-link[aria-current="page"]{background:#f1e4d7;color:#4a2e1e;font-weight:700;}
-.mobile-drawer-link[aria-current="page"]::after{color:currentColor;}
+.mobile-drawer-links .mobile-drawer-link,.mobile-drawer-panel .mobile-drawer-lang{padding-left:.9rem;padding-right:.9rem;}
+.mobile-drawer-link[aria-current="page"]{background:#f1e4d7;color:#4a2e1e;font-weight:700;border-radius:14px;border-bottom-color:transparent;}
 .mobile-drawer-switch-row{
   display:flex;
   align-items:center;
@@ -2355,7 +2354,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <script src="assets/mascot-schedule.js?v=20261216-christmas-mascot-redraw"></script>
-<script src="assets/season-snow.js?v=20261217-snow-caps"></script>
+<script src="assets/season-snow.js?v=20261217-snowboard"></script>
 <div class="hero">
   <video class="hero-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
     <source src="assets/videos/backgrounds/bakery-hero-vertical.mp4" type="video/mp4" media="(orientation:portrait)">
