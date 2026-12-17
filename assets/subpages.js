@@ -555,14 +555,14 @@
   };
   const introContent = {
     kicker: { zh: 'Butter off with Makkie', en: 'Butter off with Makkie' },
-    title: { zh: '你好, 这里是 Makkie', en: 'Hi, we’re Makkie.' },
+    title: { zh: '你好，这里是 Makkie', en: 'Hi, we’re Makkie.' },
     lead: {
       zh: '2024 · 创立于旧金山',
       en: 'Founded in San Francisco · 2024'
     },
     paragraphs: {
       zh: [
-        '我们不仅致力于制作出美味的甜点，也希望把记忆里的香气、手作的温度，以及天马行空的创意，轻轻融入每一层口感之中。',
+        '好吃是当然的。我们还想把记忆里的香气、手作的温度和一点天马行空的想象，轻轻放进每一层口感里。',
         '从 Makkie 胖曲奇、戚风三明治，到更具中式灵感的融合甜点，我们不断尝试，让熟悉的味道变得更加柔软、细腻，成为一份值得铭记的心意。'
       ],
       en: [

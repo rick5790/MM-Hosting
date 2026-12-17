@@ -252,7 +252,40 @@
     window.addEventListener('resize', layout);
   };
 
-  var boot = function () { start(); drift(0); };
+  // 首页三张入口卡顶上薄薄一层积雪：贴着卡片上沿，下缘起伏，边上垂一两处小雪檐。
+  // 画在卡片里面（卡片本身裁圆角），不挡文字和点击；每张卡的起伏不一样。
+  var caps = function (attempt) {
+    var shapes = [
+      'M0 0H480V13C462 21 444 9 420 13S380 25 352 14 300 6 268 13 214 23 182 13 128 5 96 12 40 22 0 12Z',
+      'M0 0H480V11C452 6 430 20 398 15S346 5 312 12 262 24 226 14 170 6 138 13 82 22 50 14 18 8 0 13Z',
+      'M0 0H480V14C458 9 436 22 404 13S352 6 322 14 276 21 244 12 196 5 160 14 104 24 70 13 26 7 0 12Z'
+    ];
+    var cards = document.querySelectorAll('.shop-entry-duo > .holiday-entry, .shop-entry-duo > .shop-shell');
+    // 脚本在卡片之前加载：还没解析到就稍后再试（只有首页有这几张卡）。
+    if (!cards.length) {
+      if ((attempt || 0) < 12 && document.querySelector('.hero, .shop-entry-duo') || document.readyState === 'loading') {
+        window.setTimeout(function () { caps((attempt || 0) + 1); }, 250);
+      }
+      return;
+    }
+    for (var i = 0; i < cards.length; i += 1) {
+      var card = cards[i];
+      if (card.querySelector(':scope > .season-snowcap')) continue;
+      if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+      var cap = document.createElement('div');
+      cap.className = 'season-snowcap';
+      cap.setAttribute('aria-hidden', 'true');
+      cap.style.cssText = 'position:absolute;left:0;right:0;top:0;height:clamp(15px,1.7vw,22px);z-index:3;'
+        + 'pointer-events:none;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));';
+      cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;width:100%;height:100%">'
+        + '<defs><linearGradient id="seasonCapFill' + i + '" x1="0" y1="0" x2="0" y2="1">'
+        + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf5"/></linearGradient></defs>'
+        + '<path fill="url(#seasonCapFill' + i + ')" d="' + shapes[i % shapes.length] + '"/></svg>';
+      card.appendChild(cap);
+    }
+  };
+
+  var boot = function () { start(); drift(0); caps(0); };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
 }(typeof window !== 'undefined' ? window : this));

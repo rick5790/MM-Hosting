@@ -103,7 +103,7 @@ PR #84 的故事页样式在 `body[data-lang="en"] .story-body::before` 规则�
 
 这是推断出的原因：本地 Chrome 在 1440 和 375px 滑到底，页脚高度、积雪位置、页面总高都没有变化，唯一在动的就是这行字。没在 Safari / iOS 上看过；如果手机上仍然弹，下一个要查的是首屏 `min-height:100dvh` 随地址栏收放改变页面总高。
 
-同一次改动：`assets/season-snow.js` 滚动页面时雪花被搅乱（滚得越快越乱，并被页面带着逆向甩），停下后两三秒恢复；`assets/subpages.js` 关于我们页英文文案重写。回滚恢复 `index.html` 的 `revealTargets`、`assets/season-snow.js`、`assets/subpages.js` 及各页缓存版本号。
+同一次改动：`assets/season-snow.js` 滚动页面时雪花被搅乱（滚得越快越乱，并被页面带着逆向甩），停下后两三秒恢复；`assets/subpages.js` 关于我们页英文文案重写，中文标题逗号改全角、第一段改口语一点；首页三张入口卡顶上加一层薄积雪（`.season-snowcap`，只在圣诞档期）。回滚恢复 `index.html` 的 `revealTargets`、`assets/season-snow.js`、`assets/subpages.js` 及各页缓存版本号。
 
 ## FIX-20261216-02：GA 埋点不完整、页脚在平板竖屏撑出横向滚动
 
