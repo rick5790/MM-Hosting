@@ -286,17 +286,14 @@
   };
 
   // 首页彩蛋：往下滑页面时，踩单板的 Makkie 从屏幕上方一路拐着弯滑到下方，位置跟着滚动进度走。
-  // 只在滚动时出现，停下就淡出；只演一次：滑到底就收场，中途往回拉也直接收场，之后不再出现。
+  // 只在滚动时出现，停下就淡出；每次打开首页只演一次：滑到底就收场，中途往回拉也直接收场，刷新或重新进首页才会再演。
   var rider = function () {
     if (!document.querySelector('.hero')) return;                     // 只有首页
-    var KEY = 'makkieSnowboardDone';
-    var preview = /[?&]mascot=/.test(location.search);                 // 预览链接每次都演
-    try { if (!preview && sessionStorage.getItem(KEY)) return; } catch (e) {}
 
     var el = document.createElement('div');
     el.className = 'season-rider';
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(58px,7vw,88px);z-index:41;pointer-events:none;'
+    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(72px,9vw,108px);z-index:41;pointer-events:none;'
       + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
     el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
       + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217-hat-only" alt="" decoding="async" '
@@ -311,7 +308,42 @@
     var tilt = el.firstChild;
     var spray = el.querySelector('.season-rider-spray');
 
+    // 雪道：单板划过的地方留一道压痕，每一段 2 秒内慢慢淡掉。
+    var TRACK_MS = 2000;
+    var trackCanvas = document.createElement('canvas');
+    trackCanvas.className = 'season-rider-track';
+    trackCanvas.setAttribute('aria-hidden', 'true');
+    trackCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;';
+    var trackCtx = trackCanvas.getContext('2d');
+    var track = [], trackRatio = 1;
+    var sizeTrack = function () {
+      trackRatio = Math.min(2, window.devicePixelRatio || 1);
+      trackCanvas.width = Math.round(window.innerWidth * trackRatio);
+      trackCanvas.height = Math.round(window.innerHeight * trackRatio);
+    };
+    var drawTrack = function (now) {
+      if (!trackCtx) return;
+      while (track.length && now - track[0].t > TRACK_MS) track.shift();
+      trackCtx.setTransform(trackRatio, 0, 0, trackRatio, 0, 0);
+      trackCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      trackCtx.lineCap = 'butt';                                       // 半透明的圆头叠起来会成一串珠子
+      for (var i = 1; i < track.length; i += 1) {
+        var a = track[i - 1], b = track[i];
+        if (b.gap) continue;                                           // 淡出后重新出现：不连线
+        var life = 1 - (now - b.t) / TRACK_MS;
+        if (life <= 0) continue;
+        // 先画一道略宽的冷灰边，浅色底上也看得出，再画白色的压痕。
+        trackCtx.strokeStyle = 'rgba(104,118,140,' + (life * .16).toFixed(3) + ')';
+        trackCtx.lineWidth = b.w;
+        trackCtx.beginPath(); trackCtx.moveTo(a.x, a.y + 2); trackCtx.lineTo(b.x, b.y + 2); trackCtx.stroke();
+        trackCtx.strokeStyle = 'rgba(255,255,255,' + (life * .6).toFixed(3) + ')';
+        trackCtx.lineWidth = b.w;
+        trackCtx.beginPath(); trackCtx.moveTo(a.x, a.y); trackCtx.lineTo(b.x, b.y); trackCtx.stroke();
+      }
+    };
+
     var furthest = window.pageYOffset || 0;   // 滑到过的最远处
+    var shown = false, wasShown = false;
     var x = 0, y = 0, placed = false, done = false, hideTimer = 0, raf = 0, lastX = 0;
 
     var finish = function () {
@@ -319,9 +351,7 @@
       done = true;
       el.style.opacity = '0';
       window.removeEventListener('scroll', onScroll);
-      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       window.setTimeout(function () {
-        window.cancelAnimationFrame(raf);
         if (el.parentNode) el.parentNode.removeChild(el);
       }, 600);
     };
@@ -341,7 +371,16 @@
     };
 
     var step = function () {
-      if (done) return;
+      var now = performance.now();
+      if (done) {                                                      // 收场后只把剩下的雪道淡完
+        drawTrack(now);
+        if (track.length) raf = window.requestAnimationFrame(step);
+        else {
+          window.removeEventListener('resize', sizeTrack);
+          if (trackCanvas.parentNode) trackCanvas.parentNode.removeChild(trackCanvas);
+        }
+        return;
+      }
       var to = target();
       if (!placed) { x = to.x; y = to.y - 40; lastX = x; placed = true; }
       x += (to.x - x) * .12;
@@ -350,6 +389,14 @@
       el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
       tilt.style.transform = 'rotate(' + (to.lean * 16).toFixed(1) + 'deg) scaleX(' + (to.lean < 0 ? -1 : 1) + ')';
       spray.setAttribute('opacity', Math.min(.9, speed / 26).toFixed(2));
+      if (shown) {
+        var size = el.offsetWidth || 80;
+        var point = { x: x + size / 2, y: y + size * 1.3, t: now, w: size * .15, gap: !wasShown };
+        var prev = track[track.length - 1];
+        if (!prev || point.gap || Math.abs(point.x - prev.x) + Math.abs(point.y - prev.y) > 2.5) track.push(point);
+      }
+      wasShown = shown;
+      drawTrack(now);
       raf = window.requestAnimationFrame(step);
     };
 
@@ -359,12 +406,19 @@
       if (now <= furthest) return;
       furthest = now;
       if (furthest < 40) return;
-      if (!el.parentNode) { document.body.appendChild(el); raf = window.requestAnimationFrame(step); }
+      if (!el.parentNode) {
+        sizeTrack();
+        window.addEventListener('resize', sizeTrack);
+        document.body.appendChild(trackCanvas);
+        document.body.appendChild(el);
+        raf = window.requestAnimationFrame(step);
+      }
       el.style.opacity = '1';
+      shown = true;
       window.clearTimeout(hideTimer);
       var atEnd = target().p > .985;
       hideTimer = window.setTimeout(function () {
-        if (atEnd) finish(); else el.style.opacity = '0';
+        if (atEnd) finish(); else { el.style.opacity = '0'; shown = false; }
       }, atEnd ? 1400 : 900);
     }
     window.addEventListener('scroll', onScroll, { passive: true });

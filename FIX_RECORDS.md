@@ -103,7 +103,7 @@ PR #84 的故事页样式在 `body[data-lang="en"] .story-body::before` 规则�
 
 这是推断出的原因：本地 Chrome 在 1440 和 375px 滑到底，页脚高度、积雪位置、页面总高都没有变化，唯一在动的就是这行字。没在 Safari / iOS 上看过；如果手机上仍然弹，下一个要查的是首屏 `min-height:100dvh` 随地址栏收放改变页面总高。
 
-同一次改动：`assets/season-snow.js` 滚动页面时雪花被搅乱（滚得越快越乱，并被页面带着逆向甩），停下后两三秒恢复；`assets/subpages.js` 关于我们页英文文案重写，中文标题逗号改全角、第一段改口语一点；首页三张入口卡顶上加一层薄积雪（`.season-snowcap`，只在圣诞档期）。首页往下滑时踩单板的 Makkie 跟着滚动进度从上滑到下（`.season-rider`，图 `assets/images/brand/makkie-christmas-snowboard.png`）：只在滚动时出现，滑到底或往回拉超过 70px 就收场，同一次浏览不再出现。手机抽屉菜单当前页改成圆角整块高亮，去掉每行的箭头。12/13 节日动态封面换成用户给的原视频第 4 秒那一帧（1024×1024，`instagram-latest-20261213-holiday-hd.jpg`），旧的 360×640 封面删除。首页 Makkie Mua 字样在圣诞档期换成笔画顶上积雪的图（`Makkie_Mua_Text_Christmas.png`，`scripts/mascots/build-wordmark-snow.py` 生成）。圣诞版小人试过加绿毛衣、米色风衣，用户都不要，视频恢复成 PR #86 的版本（只换圣诞帽），上色脚本已删。回滚恢复 `index.html` 的 `revealTargets`、`assets/season-snow.js`、`assets/subpages.js` 及各页缓存版本号。
+同一次改动：`assets/season-snow.js` 滚动页面时雪花被搅乱（滚得越快越乱，并被页面带着逆向甩），停下后两三秒恢复；`assets/subpages.js` 关于我们页英文文案重写，中文标题逗号改全角、第一段改口语一点；首页三张入口卡顶上加一层薄积雪（`.season-snowcap`，只在圣诞档期）。首页往下滑时踩单板的 Makkie 跟着滚动进度从上滑到下（`.season-rider`，图 `assets/images/brand/makkie-christmas-snowboard.png`）：只在滚动时出现，滑到底或往回拉超过 70px 就收场，刷新或重新进首页才会再演（最初记在 sessionStorage 里整次浏览只演一次，用户看不到，已去掉）。单板划过的地方留一道雪道压痕（`.season-rider-track` 画布），每一段 2 秒内淡掉。手机抽屉菜单当前页改成圆角整块高亮，去掉每行的箭头。12/13 节日动态封面换成用户给的原视频第 4 秒那一帧（1024×1024，`instagram-latest-20261213-holiday-hd.jpg`），旧的 360×640 封面删除。首页 Makkie Mua 字样在圣诞档期换成笔画顶上积雪的图（`Makkie_Mua_Text_Christmas.png`，`scripts/mascots/build-wordmark-snow.py` 生成）。圣诞版小人试过加绿毛衣、米色风衣，用户都不要，视频恢复成 PR #86 的版本（只换圣诞帽），上色脚本已删。回滚恢复 `index.html` 的 `revealTargets`、`assets/season-snow.js`、`assets/subpages.js` 及各页缓存版本号。
 
 ## FIX-20261216-02：GA 埋点不完整、页脚在平板竖屏撑出横向滚动
 
