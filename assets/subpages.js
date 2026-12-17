@@ -555,7 +555,7 @@
   };
   const introContent = {
     kicker: { zh: 'Butter off with Makkie', en: 'Butter off with Makkie' },
-    title: { zh: '你好, 这里是 Makkie', en: 'Hello, this is Makkie.' },
+    title: { zh: '你好, 这里是 Makkie', en: 'Hi, we’re Makkie.' },
     lead: {
       zh: '2024 · 创立于旧金山',
       en: 'Founded in San Francisco · 2024'
@@ -566,8 +566,8 @@
         '从 Makkie 胖曲奇、戚风三明治，到更具中式灵感的融合甜点，我们不断尝试，让熟悉的味道变得更加柔软、细腻，成为一份值得铭记的心意。'
       ],
       en: [
-        'We care deeply about making desserts that taste beautiful, but also about carrying the scent of memory, the warmth of handmade work, and a sense of playful creativity into every layer.',
-        'From Makkie stuffed cookies and chiffon sandwiches to fusion desserts inspired by Chinese flavors, we keep experimenting so familiar tastes can feel softer, finer, and more worth remembering.'
+        'Of course we want our desserts to taste wonderful. But we also want every layer to hold a little more: a scent that takes you back, the warmth of something made by hand, and a touch of playful imagination.',
+        'From Makkie stuffed cookies and chiffon sandwiches to fusion desserts inspired by Chinese flavors, we’re always experimenting, so the tastes you grew up with come out softer, more delicate, and worth remembering.'
       ]
     },
     signature: {
@@ -1036,7 +1036,7 @@
     if (title) title.textContent = t(introContent.title);
     if (lead) lead.textContent = t(introContent.lead);
     if (origin) origin.textContent = currentLang === 'en'
-      ? 'Starting in San Francisco, we make familiar flavors feel softer and more personal.'
+      ? 'It all started in San Francisco, with familiar flavors made a little softer and a little more our own.'
       : '从旧金山开始，把熟悉的味道做得更柔软、更有自己的温度。';
     if (originYear) originYear.textContent = '2024';
     if (originPlace) originPlace.textContent = currentLang === 'en' ? 'Founded in San Francisco' : '旧金山创立';

@@ -1,6 +1,6 @@
 // 圣诞档期全站飘雪：日期与圣诞版小人共用 MakkieMascotSchedule（12/15–12/25，洛杉矶时间），
 // ?mascot=christmas 可强制预览。画在一张固定全屏、不挡点击的画布上：
-// 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘。
+// 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘；滚动页面时会被搅乱，停下后慢慢恢复。
 (function () {
   'use strict';
 
@@ -91,6 +91,9 @@
         alpha: isCrystal ? .85 : .5 + depth * .48,
         spin: isCrystal ? (Math.random() - .5) * .9 : 0,
         angle: Math.random() * Math.PI,
+        vx: 0, vy: 0,                                 // 滚动搅起来的额外速度，停下后慢慢衰减
+        gustA: .7 + Math.random() * 1.9,
+        gustB: .6 + Math.random() * 1.6,
         sprite: isCrystal ? crystal : sprites[depth > .7 ? 2 : (depth > .35 ? 0 : 1)]
       };
     };
@@ -106,6 +109,15 @@
       flakes.length = target;
     };
 
+    // 滚动页面会把雪搅乱：滚得越快越乱，雪还会被页面带着逆向甩一下；
+    // 停下以后乱流在两三秒里慢慢散掉，雪回到原来的飘法。
+    var scrollPos = window.pageYOffset || 0, scrollPush = 0, stir = 0;
+    window.addEventListener('scroll', function () {
+      var y = window.pageYOffset || 0;
+      scrollPush += y - scrollPos;
+      scrollPos = y;
+    }, { passive: true });
+
     var last = 0, running = false, frame = 0;
     var draw = function (now) {
       if (!running) return;
@@ -114,14 +126,34 @@
       var t = now / 1000;
       // 风：缓慢来回的基础风向，加上偶尔的一阵。
       var wind = Math.sin(t * .13) * 14 + Math.sin(t * .41 + 1.7) * 9;
+      var push = Math.max(-160, Math.min(160, scrollPush));
+      scrollPush = 0;
+      var speed = dt > 0 ? Math.abs(push) / dt : 0;       // 页面滚动速度 px/s
+      var wanted = Math.min(1, speed / 1500);
+      if (wanted > stir) stir += (wanted - stir) * Math.min(1, dt * 9);
+      else stir *= Math.exp(-dt / 1.5);
+      if (stir < .002) stir = 0;
+      var settle = Math.exp(-dt / 1.1);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
       for (var i = 0; i < flakes.length; i += 1) {
         var f = flakes[i];
         f.y += f.fall * dt;
         f.x += (wind * (.35 + f.depth) + Math.cos(t * f.swing + f.phase) * f.sway) * dt;
+        if (stir || f.vx || f.vy) {
+          var gust = stir * (170 + f.depth * 330);          // 近处的雪被搅得更厉害
+          f.vx += Math.sin(t * f.gustA + f.phase * 3) * gust * dt;
+          f.vy += Math.cos(t * f.gustB + f.phase * 5) * gust * .75 * dt;
+          f.vy -= push * (.11 + f.depth * .36);             // 被滚动带着逆向甩，近处的跟得多
+          f.vx *= settle; f.vy *= settle;
+          if (Math.abs(f.vx) < .05 && Math.abs(f.vy) < .05 && !stir) { f.vx = 0; f.vy = 0; }
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          if (f.spin) f.angle += f.spin * stir * 4 * dt;
+        }
         f.angle += f.spin * dt;
         if (f.y > height + 24) { flakes[i] = f = makeFlake(false); }
+        else if (f.y < -90) { f.y += height + 110; }
         if (f.x < -30) f.x += width + 60;
         else if (f.x > width + 30) f.x -= width + 60;
         ctx.globalAlpha = f.alpha;
