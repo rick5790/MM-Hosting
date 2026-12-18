@@ -1,6 +1,6 @@
 // 圣诞档期全站飘雪：日期与圣诞版小人共用 MakkieMascotSchedule（12/15–12/25，洛杉矶时间），
 // ?mascot=christmas 可强制预览。画在一张固定全屏、不挡点击的画布上：
-// 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘。
+// 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘；滚动页面时会被搅乱，停下后慢慢恢复。
 (function () {
   'use strict';
 
@@ -91,6 +91,9 @@
         alpha: isCrystal ? .85 : .5 + depth * .48,
         spin: isCrystal ? (Math.random() - .5) * .9 : 0,
         angle: Math.random() * Math.PI,
+        vx: 0, vy: 0,                                 // 滚动搅起来的额外速度，停下后慢慢衰减
+        gustA: .7 + Math.random() * 1.9,
+        gustB: .6 + Math.random() * 1.6,
         sprite: isCrystal ? crystal : sprites[depth > .7 ? 2 : (depth > .35 ? 0 : 1)]
       };
     };
@@ -106,6 +109,15 @@
       flakes.length = target;
     };
 
+    // 滚动页面会把雪搅乱：滚得越快越乱，雪还会被页面带着逆向甩一下；
+    // 停下以后乱流在两三秒里慢慢散掉，雪回到原来的飘法。
+    var scrollPos = window.pageYOffset || 0, scrollPush = 0, stir = 0;
+    window.addEventListener('scroll', function () {
+      var y = window.pageYOffset || 0;
+      scrollPush += y - scrollPos;
+      scrollPos = y;
+    }, { passive: true });
+
     var last = 0, running = false, frame = 0;
     var draw = function (now) {
       if (!running) return;
@@ -114,14 +126,34 @@
       var t = now / 1000;
       // 风：缓慢来回的基础风向，加上偶尔的一阵。
       var wind = Math.sin(t * .13) * 14 + Math.sin(t * .41 + 1.7) * 9;
+      var push = Math.max(-160, Math.min(160, scrollPush));
+      scrollPush = 0;
+      var speed = dt > 0 ? Math.abs(push) / dt : 0;       // 页面滚动速度 px/s
+      var wanted = Math.min(1, speed / 1500);
+      if (wanted > stir) stir += (wanted - stir) * Math.min(1, dt * 9);
+      else stir *= Math.exp(-dt / 1.5);
+      if (stir < .002) stir = 0;
+      var settle = Math.exp(-dt / 1.1);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
       for (var i = 0; i < flakes.length; i += 1) {
         var f = flakes[i];
         f.y += f.fall * dt;
         f.x += (wind * (.35 + f.depth) + Math.cos(t * f.swing + f.phase) * f.sway) * dt;
+        if (stir || f.vx || f.vy) {
+          var gust = stir * (170 + f.depth * 330);          // 近处的雪被搅得更厉害
+          f.vx += Math.sin(t * f.gustA + f.phase * 3) * gust * dt;
+          f.vy += Math.cos(t * f.gustB + f.phase * 5) * gust * .75 * dt;
+          f.vy -= push * (.11 + f.depth * .36);             // 被滚动带着逆向甩，近处的跟得多
+          f.vx *= settle; f.vy *= settle;
+          if (Math.abs(f.vx) < .05 && Math.abs(f.vy) < .05 && !stir) { f.vx = 0; f.vy = 0; }
+          f.x += f.vx * dt;
+          f.y += f.vy * dt;
+          if (f.spin) f.angle += f.spin * stir * 4 * dt;
+        }
         f.angle += f.spin * dt;
         if (f.y > height + 24) { flakes[i] = f = makeFlake(false); }
+        else if (f.y < -90) { f.y += height + 110; }
         if (f.x < -30) f.x += width + 60;
         else if (f.x > width + 30) f.x -= width + 60;
         ctx.globalAlpha = f.alpha;
@@ -220,7 +252,210 @@
     window.addEventListener('resize', layout);
   };
 
-  var boot = function () { start(); drift(0); };
+  // 带横边的组件顶上都积一层薄雪：首页入口卡、图鉴外框和每一行、动态卡片、弹窗和弹窗里的卡片等。
+  // 雪画在组件里面，跟着组件的圆角裁切，不挡文字和点击；越矮的组件雪越薄，每个的起伏不一样。
+  // 弹窗和列表是后渲染的，所以盯着页面变化，新出现的组件补上。
+  var CAP_TARGETS = [
+    '.shop-entry-duo > .holiday-entry', '.shop-entry-duo > .shop-shell',
+    '.menu-shell', '.menu-card', '.social-shell', '.ig-card', '.contact-code-box',
+    '.menu-overlay-panel', '.menu-dessert-card', '.cake-pick-card',
+    '.qr-overlay-panel', '.qr-pop-panel', '.portal-panel'
+  ].join(',');
+  var CAP_SHAPES = [
+    'M0 0H480V13C462 21 444 9 420 13S380 25 352 14 300 6 268 13 214 23 182 13 128 5 96 12 40 22 0 12Z',
+    'M0 0H480V11C452 6 430 20 398 15S346 5 312 12 262 24 226 14 170 6 138 13 82 22 50 14 18 8 0 13Z',
+    'M0 0H480V14C458 9 436 22 404 13S352 6 322 14 276 21 244 12 196 5 160 14 104 24 70 13 26 7 0 12Z',
+    'M0 0H480V10C450 18 424 7 392 12S340 22 306 15 258 5 222 11 168 21 132 14 86 6 54 12 20 19 0 10Z'
+  ];
+  var capCount = 0;
+  var caps = function () {
+    var targets = document.querySelectorAll(CAP_TARGETS);
+    for (var i = 0; i < targets.length; i += 1) {
+      var box = targets[i];
+      if (box.getAttribute('data-season-cap')) continue;
+      var rect = box.getBoundingClientRect();
+      if (rect.width < 120 || rect.height < 40) continue;                // 还没显示出来的下次再补
+      box.setAttribute('data-season-cap', '1');
+      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+      var n = capCount; capCount += 1;
+      var thick = Math.round(Math.max(8, Math.min(20, rect.height * .075)));
+      var cap = document.createElement('span');
+      cap.className = 'season-snowcap';
+      cap.setAttribute('aria-hidden', 'true');
+      // 外层铺满组件、继承圆角来裁切；雪只画在最上面一条。
+      cap.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:block;border-radius:inherit;'
+        + 'overflow:hidden;z-index:3;pointer-events:none;';
+      cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;position:absolute;'
+        + 'left:0;top:0;width:100%;height:' + thick + 'px;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));'
+        + (n % 2 ? 'transform:scaleX(-1);' : '') + '">'
+        + '<defs><linearGradient id="seasonCapFill' + n + '" x1="0" y1="0" x2="0" y2="1">'
+        + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf5"/></linearGradient></defs>'
+        + '<path fill="url(#seasonCapFill' + n + ')" d="' + CAP_SHAPES[n % CAP_SHAPES.length] + '"/></svg>';
+      box.appendChild(cap);
+    }
+  };
+  var watchCaps = function () {
+    caps();
+    if (!window.MutationObserver) return;
+    var timer = 0;
+    new MutationObserver(function () {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(caps, 180);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
+  };
+
+  // 首页彩蛋：往下滑页面时，踩单板的 Makkie 从屏幕上方一路拐着弯滑到下方，位置跟着滚动进度走。
+  // 只在滚动时出现，停下就淡出；每次打开首页只演一次：滑到底就收场，中途往回拉也直接收场，刷新或重新进首页才会再演。
+  var rider = function () {
+    if (!document.querySelector('.hero')) return;                     // 只有首页
+
+    var el = document.createElement('div');
+    el.className = 'season-rider';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(72px,9vw,108px);z-index:41;pointer-events:none;'
+      + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
+    el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
+      + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217-hat-only" alt="" decoding="async" '
+      + 'style="display:block;width:100%;height:auto;position:relative;z-index:1">'
+      + '<svg viewBox="0 0 150 34" style="display:block;width:150%;margin:-13% 0 0 -25%;overflow:visible">'
+      + '<g class="season-rider-spray" fill="#fff" opacity="0"><circle cx="6" cy="20" r="6"/><circle cx="-8" cy="12" r="4.5"/>'
+      + '<circle cx="-4" cy="26" r="3.5"/><circle cx="-20" cy="20" r="3"/></g>'
+      + '<rect x="6" y="9" width="138" height="17" rx="8.5" fill="#c9342f" stroke="#4a2614" stroke-width="2.5"/>'
+      + '<path d="M44 10v15M56 10v15" stroke="#fff3d6" stroke-width="4"/>'
+      + '<rect x="66" y="6" width="9" height="23" rx="3" fill="#2d1f0f"/><rect x="92" y="6" width="9" height="23" rx="3" fill="#2d1f0f"/>'
+      + '</svg></div>';
+    var tilt = el.firstChild;
+    var spray = el.querySelector('.season-rider-spray');
+
+    // 雪道：单板划过的地方留一道压痕，每一段 2 秒内慢慢淡掉。
+    var TRACK_MS = 2000;
+    var trackCanvas = document.createElement('canvas');
+    trackCanvas.className = 'season-rider-track';
+    trackCanvas.setAttribute('aria-hidden', 'true');
+    trackCanvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;';
+    var trackCtx = trackCanvas.getContext('2d');
+    var track = [], trackRatio = 1;
+    var sizeTrack = function () {
+      trackRatio = Math.min(2, window.devicePixelRatio || 1);
+      trackCanvas.width = Math.round(window.innerWidth * trackRatio);
+      trackCanvas.height = Math.round(window.innerHeight * trackRatio);
+    };
+    var drawTrack = function (now) {
+      if (!trackCtx) return;
+      while (track.length && now - track[0].t > TRACK_MS) track.shift();
+      trackCtx.setTransform(trackRatio, 0, 0, trackRatio, 0, 0);
+      trackCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      trackCtx.lineCap = 'butt';                                       // 半透明的圆头叠起来会成一串珠子
+      for (var i = 1; i < track.length; i += 1) {
+        var a = track[i - 1], b = track[i];
+        if (b.gap) continue;                                           // 淡出后重新出现：不连线
+        var life = 1 - (now - b.t) / TRACK_MS;
+        if (life <= 0) continue;
+        // 先画一道略宽的冷灰边，浅色底上也看得出，再画白色的压痕。
+        trackCtx.strokeStyle = 'rgba(104,118,140,' + (life * .16).toFixed(3) + ')';
+        trackCtx.lineWidth = b.w;
+        trackCtx.beginPath(); trackCtx.moveTo(a.x, a.y + 2); trackCtx.lineTo(b.x, b.y + 2); trackCtx.stroke();
+        trackCtx.strokeStyle = 'rgba(255,255,255,' + (life * .6).toFixed(3) + ')';
+        trackCtx.lineWidth = b.w;
+        trackCtx.beginPath(); trackCtx.moveTo(a.x, a.y); trackCtx.lineTo(b.x, b.y); trackCtx.stroke();
+      }
+    };
+
+    var furthest = window.pageYOffset || 0;   // 滑到过的最远处
+    var shown = false, wasShown = false;
+    var x = 0, y = 0, placed = false, done = false, hideTimer = 0, raf = 0, lastX = 0;
+
+    var finish = function () {
+      if (done) return;
+      done = true;
+      el.style.opacity = '0';
+      window.removeEventListener('scroll', onScroll);
+      window.setTimeout(function () {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, 600);
+    };
+
+    var target = function () {
+      var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var p = Math.max(0, Math.min(1, furthest / max));
+      var w = window.innerWidth, h = window.innerHeight, size = el.offsetWidth || 70;
+      var swing = Math.min(w * .34, 360);
+      var phase = p * Math.PI * 5;                                     // 一路拐两个半来回
+      return {
+        p: p,
+        x: w * .5 - size / 2 + Math.sin(phase) * swing,
+        y: 84 + p * Math.max(0, h - 84 - size * 1.75),
+        lean: Math.cos(phase)
+      };
+    };
+
+    var step = function () {
+      var now = performance.now();
+      if (done) {                                                      // 收场后只把剩下的雪道淡完
+        drawTrack(now);
+        if (track.length) raf = window.requestAnimationFrame(step);
+        else {
+          window.removeEventListener('resize', sizeTrack);
+          if (trackCanvas.parentNode) trackCanvas.parentNode.removeChild(trackCanvas);
+        }
+        return;
+      }
+      var to = target();
+      if (!placed) { x = to.x; y = to.y - 40; lastX = x; placed = true; }
+      x += (to.x - x) * .12;
+      y += (to.y - y) * .12;
+      var speed = Math.abs(to.x - x) + Math.abs(to.y - y);
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      tilt.style.transform = 'rotate(' + (to.lean * 16).toFixed(1) + 'deg) scaleX(' + (to.lean < 0 ? -1 : 1) + ')';
+      spray.setAttribute('opacity', Math.min(.9, speed / 26).toFixed(2));
+      if (shown) {
+        var size = el.offsetWidth || 80;
+        var point = { x: x + size / 2, y: y + size * 1.3, t: now, w: size * .15, gap: !wasShown };
+        var prev = track[track.length - 1];
+        if (!prev || point.gap || Math.abs(point.x - prev.x) + Math.abs(point.y - prev.y) > 2.5) track.push(point);
+      }
+      wasShown = shown;
+      drawTrack(now);
+      raf = window.requestAnimationFrame(step);
+    };
+
+    function onScroll() {
+      var now = window.pageYOffset || 0;
+      if (now < furthest - 70) { finish(); return; }                  // 往回拉：收场，不再出现
+      if (now <= furthest) return;
+      furthest = now;
+      if (furthest < 40) return;
+      if (!el.parentNode) {
+        sizeTrack();
+        window.addEventListener('resize', sizeTrack);
+        document.body.appendChild(trackCanvas);
+        document.body.appendChild(el);
+        raf = window.requestAnimationFrame(step);
+      }
+      el.style.opacity = '1';
+      shown = true;
+      window.clearTimeout(hideTimer);
+      var atEnd = target().p > .985;
+      hideTimer = window.setTimeout(function () {
+        if (atEnd) finish(); else { el.style.opacity = '0'; shown = false; }
+      }, atEnd ? 1400 : 900);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+  };
+
+  // 首页 Makkie Mua 字样换成笔画顶上积了雪的那张（scripts/mascots/build-wordmark-snow.py 生成）。
+  var wordmark = function () {
+    var art = document.querySelector('img.hero-wordmark-art');
+    if (art) art.src = 'assets/images/brand/Makkie_Mua_Text_Christmas.png?v=20261217';
+  };
+
+  var boot = function () {
+    start(); drift(0);
+    // 脚本在首屏之前加载，等文档解析完再判断是不是首页。
+    var ready = function () { watchCaps(); rider(); wordmark(); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
+    else ready();
+  };
   if (document.body) boot();
   else document.addEventListener('DOMContentLoaded', boot);
 }(typeof window !== 'undefined' ? window : this));
