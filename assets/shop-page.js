@@ -165,8 +165,8 @@
       nicknamePlaceholder: '请输入昵称或者通过 Google 登录自动提取，方便订单追踪',
       saveProfile: '保存昵称',
       googleLoginFailed: 'Google 登录失败，请重试',
-      profileTitle: '请选择登陆方式',
-      profileSub: '请尽量保持昵称和微信名一致，方便提货和核对哦～',
+      profileTitle: '请选择登录方式',
+      profileSub: '用 Google、邮箱或手机号登录，也可以只填昵称下单',
       wechatNoGoogle: '微信内暂不支持 Google 登录。你可以直接输入昵称下单，或点击右上角选择在默认浏览器中打开。',
       close: '关闭',
       orderNote: '订单备注',
@@ -313,7 +313,7 @@
       saveProfile: 'Save Nickname',
       googleLoginFailed: 'Google sign-in failed, please try again',
       profileTitle: 'Choose how to sign in',
-      profileSub: 'Please use the same name as your WeChat so pickup is easy to verify~',
+      profileSub: 'Sign in with Google, email or phone, or just order with a nickname',
       wechatNoGoogle: 'Google sign-in isn’t supported inside WeChat. You can order with just a nickname, or tap the top-right menu to open in your default browser.',
       close: 'Close',
       orderNote: 'Order Note',
@@ -1216,9 +1216,40 @@
     return /MicroMessenger/i.test(navigator.userAgent || '');
   }
 
+  // 邮箱 / 手机号 + 密码登录或注册成功后：正在下单就回到确认订单，否则进「我的订单」。
+  function handleAccountAuth(auth, method) {
+    saveSiteAuth(auth);
+    if (window.MakkieAnalytics) window.MakkieAnalytics.login(method, auth);
+    state.profileEditMode = false;
+    renderShop();
+    if (state.pendingSubmit) {
+      state.pendingSubmit = false;
+      closeOverlay(profileOverlay, profileOverlayBody);
+      state.useDeposit = false;
+      renderOrderConfirmOverlay();
+      return;
+    }
+    renderProfileOverlay();
+  }
+
   function renderProfileLoginForm() {
     const c = copy();
     const nickname = getSavedNickname();
+    // 登录 / 注册表单由 assets/account-auth.js 画；已登录后改昵称时只显示昵称那一栏。
+    if (window.MakkieAccountAuth) {
+      window.MakkieAccountAuth.render(profileOverlayBody, {
+        lang: getLang() === 'en' ? 'en' : 'zh',
+        wechat: isWeChatBrowser(),
+        nickname,
+        nicknameOnly: Boolean(nickname && state.profileEditMode),
+        clientId: getSiteClientId(),
+        request: siteApiRequest,
+        onAuth: handleAccountAuth,
+        renderGoogle: renderGoogleButton,
+        copy: Object.assign({ or: getLang() === 'en' ? 'or' : '或' }, c)
+      });
+      return;
+    }
     // 微信内置浏览器不支持 Google 登录：隐藏按钮，给出提示，仅保留昵称下单。
     const loginBlock = isWeChatBrowser()
       ? `<div class="portal-wechat-hint">${escapeHtml(c.wechatNoGoogle)}</div>`

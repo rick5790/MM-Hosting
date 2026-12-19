@@ -1,0 +1,276 @@
+// 登录弹窗里的「登录 / 注册」表单：邮箱或手机号 + 密码（注册多一个确认密码和昵称）。
+// 首页（index.html）和下单页（assets/shop-page.js）共用这一份，沿用弹窗现有的 portal-* 样式和配色。
+// Google 登录和「只用昵称下单」仍由各页原来的代码处理：这里只负责画出它们的位置。
+//
+// 后台需要两个接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
+//   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname } }
+//   POST /api/auth/password-login  { identifier, password, client_id }
+(function (root) {
+  'use strict';
+
+  var COPY = {
+    zh: {
+      tabLogin: '登录', tabRegister: '注册',
+      idLabel: '邮箱或手机号', idPlaceholder: '邮箱地址或手机号',
+      pwLabel: '密码', pwPlaceholderLogin: '请输入密码', pwPlaceholderNew: '至少 8 位',
+      pw2Label: '确认密码', pw2Placeholder: '请再输入一次密码',
+      submitLogin: '登录', submitRegister: '注册',
+      nicknameOnly: '不注册，只用昵称下单', backToAccount: '用邮箱或手机号登录',
+      show: '显示密码', hide: '隐藏密码',
+      errId: '请输入有效的邮箱或手机号', errPwEmpty: '请输入密码', errPwShort: '密码至少 8 位',
+      errPw2: '两次输入的密码不一致', errNick: '请填写昵称',
+      failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试'
+    },
+    en: {
+      tabLogin: 'Sign in', tabRegister: 'Sign up',
+      idLabel: 'Email or phone', idPlaceholder: 'Email address or phone number',
+      pwLabel: 'Password', pwPlaceholderLogin: 'Enter your password', pwPlaceholderNew: 'At least 8 characters',
+      pw2Label: 'Confirm password', pw2Placeholder: 'Enter the password again',
+      submitLogin: 'Sign in', submitRegister: 'Sign up',
+      nicknameOnly: 'Skip sign-up and order with a nickname', backToAccount: 'Sign in with email or phone',
+      show: 'Show password', hide: 'Hide password',
+      errId: 'Enter a valid email or phone number', errPwEmpty: 'Enter your password',
+      errPwShort: 'Use at least 8 characters', errPw2: 'The passwords don’t match', errNick: 'Enter a nickname',
+      failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.'
+    }
+  };
+
+  var esc = function (value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  };
+
+  // 邮箱或手机号：手机号去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
+  var parseIdentifier = function (raw) {
+    var value = String(raw || '').trim();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return { type: 'email', value: value.toLowerCase() };
+    var digits = value.replace(/[\s\-().]/g, '');
+    if (/^\+?\d{7,15}$/.test(digits)) return { type: 'phone', value: digits };
+    return null;
+  };
+
+  var styled = false;
+  var injectStyle = function () {
+    if (styled) return;
+    styled = true;
+    var style = document.createElement('style');
+    style.textContent = [
+      '.acct-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;border-bottom:1px solid rgba(45,31,15,.1);}',
+      '.acct-tab{appearance:none;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:#9a7d65;',
+      'padding:.7rem .5rem;margin-bottom:-1px;border-bottom:2px solid transparent;cursor:pointer;}',
+      '.acct-tab[aria-selected="true"]{color:#2d1f0f;border-bottom-color:#2d1f0f;}',
+      '.acct-fields{display:flex;flex-direction:column;gap:.9rem;}',
+      '.acct-field{display:flex;flex-direction:column;gap:.45rem;text-align:left;}',
+      '.acct-input-wrap{position:relative;display:block;}',
+      '.acct-input-wrap .portal-input{padding-right:3rem;}',
+      '.acct-eye{position:absolute;top:50%;right:.5rem;transform:translateY(-50%);width:2.25rem;height:2.25rem;border:0;',
+      'border-radius:999px;background:none;color:#9a7d65;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}',
+      '.acct-eye:hover{color:#2d1f0f;}',
+      '.acct-eye svg{width:20px;height:20px;display:block;}',
+      '.acct-field.is-invalid .portal-input{border-color:#b4442f;}',
+      '.acct-error{min-height:0;font-size:12.5px;line-height:1.5;color:#b4442f;}',
+      '.acct-error:empty{display:none;}',
+      '.acct-form-error{margin-top:.2rem;font-size:13px;line-height:1.6;color:#b4442f;text-align:center;}',
+      '.acct-form-error:empty{display:none;}',
+      '.acct-link-row{margin-top:1rem;text-align:center;}',
+      '.acct-link{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;color:#8a7467;cursor:pointer;',
+      'text-decoration:underline;text-underline-offset:3px;padding:.35rem .5rem;}',
+      '.acct-link:hover{color:#2d1f0f;}',
+      '.acct-submit[disabled]{opacity:.6;cursor:default;}'
+    ].join('');
+    document.head.appendChild(style);
+  };
+
+  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+    + 'stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>'
+    + '<circle cx="12" cy="12" r="3"/></svg>';
+
+  var field = function (name, label, inputHtml) {
+    return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
+      + inputHtml + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
+  };
+  var passwordInput = function (name, placeholder, autocomplete, value, text) {
+    return '<span class="acct-input-wrap"><input class="portal-input" type="password" data-acct-input="' + name + '" '
+      + 'autocomplete="' + autocomplete + '" placeholder="' + esc(placeholder) + '" value="' + esc(value) + '">'
+      + '<button class="acct-eye" type="button" data-acct-eye aria-label="' + esc(text.show) + '" aria-pressed="false">'
+      + EYE + '</button></span>';
+  };
+
+  var draw = function (body) {
+    var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'], host = opts.copy || {};
+    var values = state.values;
+    var head = '<div class="portal-title" id="profileOverlayTitle">' + esc(host.profileTitle) + '</div>'
+      + '<div class="portal-sub">' + esc(host.profileSub) + '</div>';
+
+    // 只用昵称：和原来的表单一模一样，保存仍走各页自己的 data-profile-action="save"。
+    if (state.tab === 'nickname') {
+      body.innerHTML = head
+        + '<div class="portal-form"><label class="portal-field portal-field--center">'
+        + '<span class="portal-label">' + esc(host.nickname) + '</span>'
+        + '<input id="profileNicknameInput" class="portal-input" type="text" value="' + esc(opts.nickname || '') + '" '
+        + 'placeholder="' + esc(host.nicknamePlaceholder) + '"></label>'
+        + '<div class="portal-actions">'
+        + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
+        + '<button class="shop-submit-button" type="button" data-profile-action="save">' + esc(host.saveProfile) + '</button>'
+        + '</div></div>'
+        + (opts.nicknameOnly ? '' : '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-tab="login">'
+          + esc(text.backToAccount) + '</button></div>');
+      return;
+    }
+
+    var register = state.tab === 'register';
+    var google = opts.wechat
+      ? '<div class="portal-wechat-hint">' + esc(host.wechatNoGoogle) + '</div>'
+      : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or"><span>' + esc(host.or) + '</span></div>';
+    var tab = function (name, label) {
+      return '<button class="acct-tab" type="button" role="tab" data-acct-tab="' + name + '" aria-selected="'
+        + (state.tab === name ? 'true' : 'false') + '">' + esc(label) + '</button>';
+    };
+    body.innerHTML = head + google
+      + '<div class="acct-tabs" role="tablist">' + tab('login', text.tabLogin) + tab('register', text.tabRegister) + '</div>'
+      + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
+      + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
+        + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
+        + esc(values.identifier) + '">')
+      + (register ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
+        + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
+      + field('password', text.pwLabel, passwordInput('password', register ? text.pwPlaceholderNew : text.pwPlaceholderLogin,
+        register ? 'new-password' : 'current-password', values.password, text))
+      + (register ? field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password',
+        values.confirm, text)) : '')
+      + '</div><div class="acct-form-error" data-acct-form-error role="alert"></div>'
+      + '<div class="portal-actions">'
+      + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
+      + '<button class="shop-submit-button acct-submit" type="submit">' + esc(register ? text.submitRegister : text.submitLogin)
+      + '</button></div></form>'
+      + '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-tab="nickname">' + esc(text.nicknameOnly)
+      + '</button></div>';
+    if (!opts.wechat && typeof opts.renderGoogle === 'function') opts.renderGoogle();
+  };
+
+  // 返回这一栏的报错文字；没问题返回 ''。
+  var check = function (state, name) {
+    var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values, register = state.tab === 'register';
+    if (name === 'identifier') return parseIdentifier(v.identifier) ? '' : text.errId;
+    if (name === 'nickname') return !register || v.nickname.trim() ? '' : text.errNick;
+    if (name === 'password') {
+      if (!v.password) return text.errPwEmpty;
+      return register && v.password.length < 8 ? text.errPwShort : '';
+    }
+    if (name === 'confirm') return !register || v.confirm === v.password ? '' : text.errPw2;
+    return '';
+  };
+  var showError = function (body, name, message) {
+    var box = body.querySelector('[data-acct-field="' + name + '"]');
+    var slot = body.querySelector('[data-acct-error="' + name + '"]');
+    if (box) box.classList.toggle('is-invalid', !!message);
+    if (slot) slot.textContent = message || '';
+  };
+
+  var submit = function (body) {
+    var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
+    if (state.busy) return;
+    var register = state.tab === 'register';
+    var names = register ? ['identifier', 'nickname', 'password', 'confirm'] : ['identifier', 'password'];
+    var firstBad = '';
+    names.forEach(function (name) {
+      var message = check(state, name);
+      showError(body, name, message);
+      if (message && !firstBad) firstBad = name;
+    });
+    if (firstBad) {
+      var bad = body.querySelector('[data-acct-input="' + firstBad + '"]');
+      if (bad) bad.focus();
+      return;
+    }
+    var id = parseIdentifier(state.values.identifier);
+    var formError = body.querySelector('[data-acct-form-error]');
+    var button = body.querySelector('.acct-submit');
+    state.busy = true;
+    if (button) button.disabled = true;
+    if (formError) formError.textContent = '';
+    var payload = register
+      ? { identifier: id.value, identifier_type: id.type, password: state.values.password, client_id: opts.clientId,
+        profile: { nickname: state.values.nickname.trim() } }
+      : { identifier: id.value, password: state.values.password, client_id: opts.clientId };
+    Promise.resolve()
+      .then(function () {
+        return opts.request(register ? '/api/auth/register' : '/api/auth/password-login', { method: 'POST', body: payload });
+      })
+      .then(function (auth) {
+        state.busy = false;
+        state.values.password = '';
+        state.values.confirm = '';
+        opts.onAuth(auth, register ? 'register' : 'password');
+      })
+      .catch(function (error) {
+        state.busy = false;
+        if (button) button.disabled = false;
+        // 连不上服务器时浏览器给的是英文的 Failed to fetch，换成自己的话。
+        var network = !error || error instanceof TypeError || !error.message;
+        if (formError) formError.textContent = network ? (register ? text.failRegister : text.failLogin) : error.message;
+      });
+  };
+
+  var bind = function (body) {
+    if (body.__acctBound) return;
+    body.__acctBound = true;
+    body.addEventListener('click', function (event) {
+      if (!body.__acct) return;
+      var tab = event.target.closest('[data-acct-tab]');
+      if (tab) {
+        body.__acct.tab = tab.getAttribute('data-acct-tab');
+        draw(body);
+        return;
+      }
+      var eye = event.target.closest('[data-acct-eye]');
+      if (eye) {
+        var text = COPY[body.__acct.opts.lang === 'en' ? 'en' : 'zh'];
+        var input = eye.parentNode.querySelector('input');
+        var reveal = input.type === 'password';
+        input.type = reveal ? 'text' : 'password';
+        eye.setAttribute('aria-pressed', reveal ? 'true' : 'false');
+        eye.setAttribute('aria-label', reveal ? text.hide : text.show);
+      }
+    });
+    body.addEventListener('input', function (event) {
+      var input = event.target.closest('[data-acct-input]');
+      if (!input || !body.__acct) return;
+      var name = input.getAttribute('data-acct-input');
+      body.__acct.values[name] = input.value;
+      // 已经报错的那一栏，改对了就立刻收起提示。
+      var box = body.querySelector('[data-acct-field="' + name + '"]');
+      if (box && box.classList.contains('is-invalid') && !check(body.__acct, name)) showError(body, name, '');
+    });
+    // 离开输入框时才报错，不在打字途中打断。
+    body.addEventListener('focusout', function (event) {
+      var input = event.target.closest('[data-acct-input]');
+      if (!input || !body.__acct || !input.value) return;
+      var name = input.getAttribute('data-acct-input');
+      showError(body, name, check(body.__acct, name));
+    });
+    body.addEventListener('submit', function (event) {
+      if (!event.target.closest('[data-acct-form]')) return;
+      event.preventDefault();
+      submit(body);
+    });
+  };
+
+  root.MakkieAccountAuth = {
+    parseIdentifier: parseIdentifier,
+    // opts: { lang, wechat, nickname, nicknameOnly, clientId, request, onAuth, renderGoogle, copy }
+    render: function (body, opts) {
+      injectStyle();
+      var previous = body.__acct;
+      body.__acct = {
+        opts: opts,
+        tab: opts.nicknameOnly ? 'nickname' : 'login',       // 每次打开都从「登录」开始；填过的内容留着
+        values: previous ? previous.values : { identifier: '', nickname: opts.nickname || '', password: '', confirm: '' },
+        busy: false
+      };
+      bind(body);
+      draw(body);
+    }
+  };
+}(typeof window !== 'undefined' ? window : this));
