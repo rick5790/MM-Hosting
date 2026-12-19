@@ -85,6 +85,25 @@
       '.acct-link{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;color:#8a7467;cursor:pointer;',
       'text-decoration:underline;text-underline-offset:3px;padding:.35rem .5rem;}',
       '.acct-link:hover{color:#2d1f0f;}',
+      // 下单页的样式表里没有「或」这条分隔线，这里补上（首页已有同样的规则）。
+      '.portal-or{display:flex;align-items:center;gap:.9rem;margin:1.1rem 0;color:#9a7d65;font-size:12.5px;letter-spacing:.06em;}',
+      '.portal-or::before,.portal-or::after{content:"";flex:1;height:1px;background:rgba(45,31,15,.1);}',
+      '.acct-legal-pop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:rgba(20,10,4,.5);}',
+      '.acct-legal-card{position:relative;width:min(100%,680px);max-height:min(84vh,820px);display:flex;flex-direction:column;',
+      'border-radius:24px;background:#fffaf6;color:#2d1f0f;box-shadow:0 28px 90px rgba(0,0,0,.3);overflow:hidden;}',
+      '.acct-legal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 1.1rem 1rem 1.4rem;',
+      'border-bottom:1px solid rgba(45,31,15,.08);}',
+      '.acct-legal-title{font-size:1.15rem;font-weight:700;line-height:1.3;}',
+      '.acct-legal-x{flex:none;width:40px;height:40px;border-radius:999px;border:1px solid rgba(45,31,15,.1);background:#fff;',
+      'color:#2d1f0f;font-size:20px;line-height:1;cursor:pointer;}',
+      '.acct-legal-body{overflow:auto;padding:1.2rem 1.4rem 1.6rem;-webkit-overflow-scrolling:touch;}',
+      '.acct-legal-updated{font-size:13px;color:#9a7d65;margin-bottom:1.1rem;}',
+      '.acct-legal-body h2{font-size:1.08rem;font-weight:800;margin:1.5rem 0 .6rem;line-height:1.3;}',
+      '.acct-legal-body h3{font-size:.98rem;font-weight:700;color:#4f3b2f;margin:1rem 0 .35rem;}',
+      '.acct-legal-body p,.acct-legal-body li{font-size:14.5px;line-height:1.8;color:#4f423b;}',
+      '.acct-legal-body p{margin:0 0 .9rem;}',
+      '.acct-legal-body ul{list-style:disc;padding-left:1.3rem;margin:0 0 .9rem;}',
+      '.acct-legal-body a{color:#7c6561;text-decoration:underline;}',
       '.acct-note{font-size:12.5px;line-height:1.5;color:#8a7467;}',
       '.acct-consent{display:flex;flex-direction:column;gap:.3rem;margin-top:.2rem;text-align:left;}',
       '.acct-consent-row{display:flex;align-items:flex-start;gap:.6rem;font-size:13px;line-height:1.6;color:#6f5a4d;cursor:pointer;}',
@@ -153,11 +172,11 @@
       + (register ? field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password',
         values.confirm, text)) : '')
       + '</div>'
-      // 注册要收集邮箱或手机号：必须本人勾选同意才能提交，默认不勾。链接新开页，不打断填到一半的表单。
+      // 注册要收集邮箱或手机号：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
       + (register ? '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
         + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
-        + '<a href="privacy.html" target="_blank" rel="noopener">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
-        + '<a href="terms.html" target="_blank" rel="noopener">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
+        + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
+        + '<a href="terms.html" data-acct-legal="terms">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
         + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>' : '')
       + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
       + '<div class="portal-actions">'
@@ -237,6 +256,65 @@
       });
   };
 
+  // 隐私政策 / 条款：在当前页弹一个小窗显示全文（从 privacy.html / terms.html 里取正文），
+  // 点窗外、右上角的 × 或按 Esc 关闭，回到没填完的表单。取不到正文时退回成新开一页。
+  var LEGAL = { privacy: 'privacy.html', terms: 'terms.html' };
+  var closeLegal = function () {
+    var pop = document.querySelector('.acct-legal-pop');
+    if (!pop) return;
+    document.removeEventListener('keydown', pop.__onKey, true);
+    if (pop.parentNode) pop.parentNode.removeChild(pop);
+    if (pop.__opener && pop.__opener.focus) pop.__opener.focus();
+  };
+  var openLegal = function (kind, lang, opener) {
+    var url = LEGAL[kind];
+    if (!url) return;
+    closeLegal();
+    var pop = document.createElement('div');
+    pop.className = 'acct-legal-pop';
+    pop.__opener = opener;
+    pop.innerHTML = '<div class="acct-legal-card" role="dialog" aria-modal="true" aria-labelledby="acctLegalTitle">'
+      + '<div class="acct-legal-head"><div class="acct-legal-title" id="acctLegalTitle"></div>'
+      + '<button class="acct-legal-x" type="button" data-acct-legal-close aria-label="' + (lang === 'en' ? 'Close' : '关闭')
+      + '">×</button></div><div class="acct-legal-body" tabindex="0"></div></div>';
+    // 点卡片以外的地方关闭；窗里的点击不往外传，免得被页面当成「点了登录弹窗外面」。
+    pop.addEventListener('click', function (event) {
+      event.stopPropagation();
+      if (event.target === pop || event.target.closest('[data-acct-legal-close]')) closeLegal();
+    });
+    pop.__onKey = function (event) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      event.preventDefault();
+      closeLegal();
+    };
+    document.addEventListener('keydown', pop.__onKey, true);
+    document.body.appendChild(pop);
+    var titleEl = pop.querySelector('.acct-legal-title'), bodyEl = pop.querySelector('.acct-legal-body');
+    var text = COPY[lang === 'en' ? 'en' : 'zh'];
+    titleEl.textContent = kind === 'privacy' ? text.legalPrivacy : text.legalTerms;
+    bodyEl.textContent = lang === 'en' ? 'Loading…' : '加载中…';
+    pop.querySelector('[data-acct-legal-close]').focus();
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .then(function (html) {
+        var page = new DOMParser().parseFromString(html, 'text/html');
+        var pick = lang === 'en' ? '.legal-en' : '.legal-zh';
+        var doc = page.querySelector('.legal-doc' + pick);
+        if (!doc) throw new Error('no legal text');
+        var updated = page.querySelector('.legal-updated ' + pick);
+        bodyEl.innerHTML = (updated ? '<div class="acct-legal-updated">' + esc(updated.textContent) + '</div>' : '') + doc.innerHTML;
+        bodyEl.scrollTop = 0;
+      })
+      .catch(function () {
+        closeLegal();
+        window.open(url, '_blank', 'noopener');
+      });
+  };
+
   var bind = function (body) {
     if (body.__acctBound) return;
     body.__acctBound = true;
@@ -246,6 +324,12 @@
       if (tab) {
         body.__acct.tab = tab.getAttribute('data-acct-tab');
         draw(body);
+        return;
+      }
+      var legal = event.target.closest('[data-acct-legal]');
+      if (legal) {
+        event.preventDefault();                                // 不跳走，也不顺手把勾选框勾上
+        openLegal(legal.getAttribute('data-acct-legal'), body.__acct.opts.lang === 'en' ? 'en' : 'zh', legal);
         return;
       }
       var eye = event.target.closest('[data-acct-eye]');
