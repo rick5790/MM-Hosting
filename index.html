@@ -26,6 +26,7 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
+<script src="assets/account-auth.js?v=20261219-policy"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -2354,7 +2355,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <script src="assets/mascot-schedule.js?v=20261217-christmas-hat-only"></script>
-<script src="assets/season-snow.js?v=20261217-caps-all"></script>
+<script src="assets/season-snow.js?v=20261219-order-caps"></script>
 <div class="hero">
   <video class="hero-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
     <source src="assets/videos/backgrounds/bakery-hero-vertical.mp4" type="video/mp4" media="(orientation:portrait)">
@@ -3846,8 +3847,8 @@ const orderPortalCopy = {
     statusUpdatedSuffix: '」',
     readHint: '👆 点击卡片任意位置表示已阅读，红点会消失',
     cancelReasonLabel: '取消理由：',
-    profileTitle: '请选择登陆方式',
-    profileSub: '通过 Google 登陆，或填写昵称登陆',
+    profileTitle: '请选择登录方式',
+    profileSub: '用 Google、邮箱或手机号登录，也可以只填昵称下单',
     wechatNoGoogle: '微信内暂不支持 Google 登录。你可以直接输入昵称下单，或点击右上角选择在默认浏览器中打开。',
     saved: '已保存',
     submitSuccess: '订单已提交',
@@ -3965,7 +3966,7 @@ const orderPortalCopy = {
     readHint: '👆 Tap the card anywhere to mark as read — the dot will clear',
     cancelReasonLabel: 'Cancellation reason: ',
     profileTitle: 'Choose how to sign in',
-    profileSub: 'Sign in with Google, or continue with a nickname',
+    profileSub: 'Sign in with Google, email or phone, or just order with a nickname',
     wechatNoGoogle: 'Google sign-in isn’t supported inside WeChat. You can order with just a nickname, or tap the top-right menu to open in your default browser.',
     saved: 'Saved',
     submitSuccess: 'Order submitted',
@@ -4550,9 +4551,33 @@ function isWeChatBrowser() {
   return /MicroMessenger/i.test(navigator.userAgent || '');
 }
 
+// 邮箱 / 手机号 + 密码登录或注册成功后：和 Google 登录走同一条路。
+function handleAccountAuth(auth, method) {
+  saveSiteAuth(auth);
+  if (window.MakkieAnalytics) window.MakkieAnalytics.login(method, auth);
+  siteState.profileEditMode = false;
+  renderShop();
+  renderProfileOverlay();
+}
+
 function renderProfileLoginForm() {
   const copy = getOrderCopy();
   const nickname = getSavedNickname();
+  // 登录 / 注册表单由 assets/account-auth.js 画；已登录后改昵称时只显示昵称那一栏。
+  if (window.MakkieAccountAuth) {
+    window.MakkieAccountAuth.render(profileOverlayBody, {
+      lang: getUiLang() === 'zh' ? 'zh' : 'en',
+      wechat: isWeChatBrowser(),
+      nickname,
+      nicknameOnly: Boolean(nickname && siteState.profileEditMode),
+      clientId: getSiteClientId(),
+      request: siteApiRequest,
+      onAuth: handleAccountAuth,
+      renderGoogle: renderGoogleButton,
+      copy: Object.assign({ or: '或' }, copy)
+    });
+    return;
+  }
   // 微信内置浏览器不支持 Google 登录：隐藏按钮，给出提示，仅保留昵称下单。
   const loginBlock = isWeChatBrowser()
     ? `<div class="portal-wechat-hint">${escapeHtml(copy.wechatNoGoogle)}</div>`
@@ -4977,7 +5002,7 @@ async function handleGoogleCredential(response) {
   try {
     const auth = await siteApiRequest('/api/auth/google', {
       method: 'POST',
-      body: { credential: response.credential }
+      body: { credential: response.credential, client_id: getSiteClientId() }
     });
     saveSiteAuth(auth);
     if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
