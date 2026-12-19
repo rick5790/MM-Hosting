@@ -1584,7 +1584,7 @@
     try {
       const auth = await siteApiRequest('/api/auth/google', {
         method: 'POST',
-        body: { credential: response.credential }
+        body: { credential: response.credential, client_id: getSiteClientId() }
       });
       saveSiteAuth(auth);
       if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
