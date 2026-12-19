@@ -6,7 +6,8 @@
 
   var schedule = window.MakkieMascotSchedule;
   if (!schedule || schedule.requestedEdition(location.search) !== 'christmas') return;
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // 开了「减弱动态效果」的设备：不飘雪、不出滑雪的小人，但静止的积雪和字样照常显示。
+  var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   var start = function () {
     if (document.querySelector('.season-snow')) return;
@@ -259,7 +260,7 @@
     '.shop-entry-duo > .holiday-entry', '.shop-entry-duo > .shop-shell',
     '.menu-shell', '.menu-card', '.social-shell', '.ig-card', '.contact-code-box',
     '.menu-overlay-panel', '.menu-dessert-card', '.cake-pick-card',
-    '.qr-overlay-panel', '.qr-pop-panel', '.portal-panel'
+    '.qr-overlay-panel', '.qr-pop-panel', '.portal-panel', '.my-order-card', '.my-order-pickup'
   ].join(',');
   var CAP_SHAPES = [
     'M0 0H480V13C462 21 444 9 420 13S380 25 352 14 300 6 268 13 214 23 182 13 128 5 96 12 40 22 0 12Z',
@@ -450,9 +451,10 @@
   };
 
   var boot = function () {
-    start(); drift(0);
+    if (!still) start();
+    drift(0);
     // 脚本在首屏之前加载，等文档解析完再判断是不是首页。
-    var ready = function () { watchCaps(); rider(); wordmark(); };
+    var ready = function () { watchCaps(); if (!still) rider(); wordmark(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready);
     else ready();
   };

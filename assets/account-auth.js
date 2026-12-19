@@ -10,7 +10,7 @@
   'use strict';
 
   // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随注册请求交给后台存档。
-  var POLICY_VERSION = '2026-07-06';
+  var POLICY_VERSION = '2026-12-19';
 
   var COPY = {
     zh: {
