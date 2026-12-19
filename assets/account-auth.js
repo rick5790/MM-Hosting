@@ -3,10 +3,14 @@
 // Google 登录和「只用昵称下单」仍由各页原来的代码处理：这里只负责画出它们的位置。
 //
 // 后台需要两个接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
-//   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname } }
+//   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname },
+//                                    accepted_policy: true, policy_version }
 //   POST /api/auth/password-login  { identifier, password, client_id }
 (function (root) {
   'use strict';
+
+  // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随注册请求交给后台存档。
+  var POLICY_VERSION = '2026-07-06';
 
   var COPY = {
     zh: {
@@ -19,7 +23,9 @@
       show: '显示密码', hide: '隐藏密码',
       errId: '请输入有效的邮箱或手机号', errPwEmpty: '请输入密码', errPwShort: '密码至少 8 位',
       errPw2: '两次输入的密码不一致', errNick: '请填写昵称',
-      failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试'
+      failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试',
+      legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
+      idNote: '仅用于登录账号，以及订单和取货联系。', errConsent: '请先阅读并勾选同意'
     },
     en: {
       tabLogin: 'Sign in', tabRegister: 'Sign up',
@@ -31,7 +37,9 @@
       show: 'Show password', hide: 'Hide password',
       errId: 'Enter a valid email or phone number', errPwEmpty: 'Enter your password',
       errPwShort: 'Use at least 8 characters', errPw2: 'The passwords don’t match', errNick: 'Enter a nickname',
-      failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.'
+      failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.',
+      legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ', legalTerms: 'Terms & Conditions', legalAfter: '',
+      idNote: 'Used only to sign you in and to contact you about orders and pickup.', errConsent: 'Please read and tick the box to continue'
     }
   };
 
@@ -77,6 +85,11 @@
       '.acct-link{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;color:#8a7467;cursor:pointer;',
       'text-decoration:underline;text-underline-offset:3px;padding:.35rem .5rem;}',
       '.acct-link:hover{color:#2d1f0f;}',
+      '.acct-note{font-size:12.5px;line-height:1.5;color:#8a7467;}',
+      '.acct-consent{display:flex;flex-direction:column;gap:.3rem;margin-top:.2rem;text-align:left;}',
+      '.acct-consent-row{display:flex;align-items:flex-start;gap:.6rem;font-size:13px;line-height:1.6;color:#6f5a4d;cursor:pointer;}',
+      '.acct-consent-row input{flex:none;width:18px;height:18px;margin:.12rem 0 0;accent-color:#2d1f0f;}',
+      '.acct-consent-row a{color:#2d1f0f;text-decoration:underline;text-underline-offset:3px;}',
       '.acct-submit[disabled]{opacity:.6;cursor:default;}'
     ].join('');
     document.head.appendChild(style);
@@ -132,18 +145,26 @@
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
       + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
         + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
-        + esc(values.identifier) + '">')
+        + esc(values.identifier) + '">' + (register ? '<span class="acct-note">' + esc(text.idNote) + '</span>' : ''))
       + (register ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
         + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
       + field('password', text.pwLabel, passwordInput('password', register ? text.pwPlaceholderNew : text.pwPlaceholderLogin,
         register ? 'new-password' : 'current-password', values.password, text))
       + (register ? field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password',
         values.confirm, text)) : '')
-      + '</div><div class="acct-form-error" data-acct-form-error role="alert"></div>'
+      + '</div>'
+      // 注册要收集邮箱或手机号：必须本人勾选同意才能提交，默认不勾。链接新开页，不打断填到一半的表单。
+      + (register ? '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
+        + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
+        + '<a href="privacy.html" target="_blank" rel="noopener">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
+        + '<a href="terms.html" target="_blank" rel="noopener">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
+        + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>' : '')
+      + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
       + '<div class="portal-actions">'
       + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
       + '<button class="shop-submit-button acct-submit" type="submit">' + esc(register ? text.submitRegister : text.submitLogin)
-      + '</button></div></form>'
+      + '</button></div>'
+      + '</form>'
       + '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-tab="nickname">' + esc(text.nicknameOnly)
       + '</button></div>';
     if (!opts.wechat && typeof opts.renderGoogle === 'function') opts.renderGoogle();
@@ -159,6 +180,7 @@
       return register && v.password.length < 8 ? text.errPwShort : '';
     }
     if (name === 'confirm') return !register || v.confirm === v.password ? '' : text.errPw2;
+    if (name === 'consent') return !register || v.consent ? '' : text.errConsent;
     return '';
   };
   var showError = function (body, name, message) {
@@ -172,7 +194,7 @@
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
     if (state.busy) return;
     var register = state.tab === 'register';
-    var names = register ? ['identifier', 'nickname', 'password', 'confirm'] : ['identifier', 'password'];
+    var names = register ? ['identifier', 'nickname', 'password', 'confirm', 'consent'] : ['identifier', 'password'];
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -180,7 +202,7 @@
       if (message && !firstBad) firstBad = name;
     });
     if (firstBad) {
-      var bad = body.querySelector('[data-acct-input="' + firstBad + '"]');
+      var bad = body.querySelector(firstBad === 'consent' ? '[data-acct-consent]' : '[data-acct-input="' + firstBad + '"]');
       if (bad) bad.focus();
       return;
     }
@@ -192,7 +214,9 @@
     if (formError) formError.textContent = '';
     var payload = register
       ? { identifier: id.value, identifier_type: id.type, password: state.values.password, client_id: opts.clientId,
-        profile: { nickname: state.values.nickname.trim() } }
+        profile: { nickname: state.values.nickname.trim() },
+        // 留下「本人勾选同意」的记录：后台应连同时间一起存。
+        accepted_policy: true, policy_version: POLICY_VERSION }
       : { identifier: id.value, password: state.values.password, client_id: opts.clientId };
     Promise.resolve()
       .then(function () {
@@ -234,6 +258,12 @@
         eye.setAttribute('aria-label', reveal ? text.hide : text.show);
       }
     });
+    body.addEventListener('change', function (event) {
+      var box = event.target.closest('[data-acct-consent]');
+      if (!box || !body.__acct) return;
+      body.__acct.values.consent = box.checked;
+      if (box.checked) showError(body, 'consent', '');
+    });
     body.addEventListener('input', function (event) {
       var input = event.target.closest('[data-acct-input]');
       if (!input || !body.__acct) return;
@@ -266,7 +296,7 @@
       body.__acct = {
         opts: opts,
         tab: opts.nicknameOnly ? 'nickname' : 'login',       // 每次打开都从「登录」开始；填过的内容留着
-        values: previous ? previous.values : { identifier: '', nickname: opts.nickname || '', password: '', confirm: '' },
+        values: previous ? previous.values : { identifier: '', nickname: opts.nickname || '', password: '', confirm: '', consent: false },
         busy: false
       };
       bind(body);

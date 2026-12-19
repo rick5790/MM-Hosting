@@ -10,13 +10,15 @@
 
 | 接口 | 请求体 |
 |---|---|
-| `POST /api/auth/register` | `identifier`、`identifier_type`（`email` / `phone`）、`password`、`client_id`、`profile.nickname` |
+| `POST /api/auth/register` | `identifier`、`identifier_type`（`email` / `phone`）、`password`、`client_id`、`profile.nickname`、`accepted_policy`（必须为 `true`）、`policy_version` |
 | `POST /api/auth/password-login` | `identifier`、`password`、`client_id` |
 
 - `identifier`：邮箱转小写；手机号去掉空格、横线、括号，只留数字和开头的 `+`。
 - 密码前端只校验至少 8 位；后台必须自己再校验，并且只存加盐哈希（bcrypt / argon2），不能存明文。
 - 账号已存在、密码错误等，返回带 `message` 的错误，前端原样显示在表单下方。
 - 登录接口要限制尝试次数。
+- 注册收集真实的邮箱 / 手机号：前端要求用户本人勾选同意隐私政策和条款才能提交。后台收到 `accepted_policy` 不为 `true` 的注册要拒绝，并把同意时间和 `policy_version` 存在用户记录里。
+- 邮箱 / 手机号只用于登录和订单、取货联系（前端就是这么告诉用户的）；不要出现在任何公开接口的返回值里，日志里也不要打全。
 - 没有做：找回密码、邮箱或短信验证。没有验证就意味着别人可以用不属于自己的邮箱或手机号注册。
 
 待定：`client_id` 下已有的昵称订单，注册后要不要并到新账号名下。
