@@ -6,6 +6,8 @@
 //   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname },
 //                                    accepted_policy: true, policy_version }
 //   POST /api/auth/password-login  { identifier, password, client_id }
+//   POST /api/auth/complete-profile（已登录）{ identifier, password, accepted_policy: true, policy_version }
+//     给现有账号补登录手机号 / 邮箱和密码，账号本身不变。
 (function (root) {
   'use strict';
 
@@ -25,7 +27,10 @@
       errPw2: '两次输入的密码不一致', errNick: '请填写昵称',
       failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试',
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
-      idNote: '仅用于登录账号，以及订单和取货联系。', errConsent: '请先阅读并勾选同意'
+      idNote: '仅用于登录账号，以及订单和取货联系。', errConsent: '请先阅读并勾选同意',
+      completeEntry: '完善资料：设置登录手机号或邮箱', completeTitle: '完善资料',
+      completeSub: '补上手机号或邮箱并设置密码，之后可以用它登录这个账号，订单和余额都不变。',
+      completeSubmit: '保存', back: '返回', loginAccount: '登录账号', failComplete: '保存失败，请稍后再试'
     },
     en: {
       tabLogin: 'Sign in', tabRegister: 'Sign up',
@@ -39,7 +44,10 @@
       errPwShort: 'Use at least 8 characters', errPw2: 'The passwords don’t match', errNick: 'Enter a nickname',
       failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.',
       legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ', legalTerms: 'Terms & Conditions', legalAfter: '',
-      idNote: 'Used only to sign you in and to contact you about orders and pickup.', errConsent: 'Please read and tick the box to continue'
+      idNote: 'Used only to sign you in and to contact you about orders and pickup.', errConsent: 'Please read and tick the box to continue',
+      completeEntry: 'Complete your profile: add a sign-in phone or email', completeTitle: 'Complete your profile',
+      completeSub: 'Add a phone number or email and set a password. You can then use it to sign in to this same account. Your orders and balance stay the same.',
+      completeSubmit: 'Save', back: 'Back', loginAccount: 'Sign-in account', failComplete: 'Could not save. Please try again.'
     }
   };
 
@@ -135,6 +143,30 @@
     var head = '<div class="portal-title" id="profileOverlayTitle">' + esc(host.profileTitle) + '</div>'
       + '<div class="portal-sub">' + esc(host.profileSub) + '</div>';
 
+    // 完善资料：已登录的老账号补上登录手机号 / 邮箱和密码。
+    if (state.tab === 'complete') {
+      body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
+        + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
+        + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
+        + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
+          + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
+          + esc(values.identifier) + '"><span class="acct-note">' + esc(text.idNote) + '</span>')
+        + field('password', text.pwLabel, passwordInput('password', text.pwPlaceholderNew, 'new-password', values.password, text))
+        + field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password', values.confirm, text))
+        + '</div>'
+        + '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
+        + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
+        + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
+        + '<a href="terms.html" data-acct-legal="terms">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
+        + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>'
+        + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
+        + '<div class="portal-actions">'
+        + '<button class="shop-secondary-button" type="button" data-acct-back>' + esc(text.back) + '</button>'
+        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.completeSubmit) + '</button>'
+        + '</div></form>';
+      return;
+    }
+
     // 只用昵称：和原来的表单一模一样，保存仍走各页自己的 data-profile-action="save"。
     if (state.tab === 'nickname') {
       body.innerHTML = head
@@ -191,9 +223,10 @@
 
   // 返回这一栏的报错文字；没问题返回 ''。
   var check = function (state, name) {
-    var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values, register = state.tab === 'register';
+    var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values;
+    var register = state.tab === 'register' || state.tab === 'complete';   // 两者都是设新密码、都要勾选同意
     if (name === 'identifier') return parseIdentifier(v.identifier) ? '' : text.errId;
-    if (name === 'nickname') return !register || v.nickname.trim() ? '' : text.errNick;
+    if (name === 'nickname') return state.tab !== 'register' || v.nickname.trim() ? '' : text.errNick;
     if (name === 'password') {
       if (!v.password) return text.errPwEmpty;
       return register && v.password.length < 8 ? text.errPwShort : '';
@@ -212,8 +245,9 @@
   var submit = function (body) {
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
     if (state.busy) return;
-    var register = state.tab === 'register';
-    var names = register ? ['identifier', 'nickname', 'password', 'confirm', 'consent'] : ['identifier', 'password'];
+    var register = state.tab === 'register', complete = state.tab === 'complete';
+    var names = register ? ['identifier', 'nickname', 'password', 'confirm', 'consent']
+      : (complete ? ['identifier', 'password', 'confirm', 'consent'] : ['identifier', 'password']);
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -236,23 +270,27 @@
         profile: { nickname: state.values.nickname.trim() },
         // 留下「本人勾选同意」的记录：后台应连同时间一起存。
         accepted_policy: true, policy_version: POLICY_VERSION }
-      : { identifier: id.value, password: state.values.password, client_id: opts.clientId };
+      : (complete
+        ? { identifier: id.value, password: state.values.password, accepted_policy: true, policy_version: POLICY_VERSION }
+        : { identifier: id.value, password: state.values.password, client_id: opts.clientId });
     Promise.resolve()
       .then(function () {
-        return opts.request(register ? '/api/auth/register' : '/api/auth/password-login', { method: 'POST', body: payload });
+        var path = register ? '/api/auth/register' : (complete ? '/api/auth/complete-profile' : '/api/auth/password-login');
+        return opts.request(path, { method: 'POST', body: payload });
       })
       .then(function (auth) {
         state.busy = false;
         state.values.password = '';
         state.values.confirm = '';
-        opts.onAuth(auth, register ? 'register' : 'password');
+        opts.onAuth(auth, register ? 'register' : (complete ? 'complete' : 'password'));
       })
       .catch(function (error) {
         state.busy = false;
         if (button) button.disabled = false;
         // 连不上服务器时浏览器给的是英文的 Failed to fetch，换成自己的话。
         var network = !error || error instanceof TypeError || !error.message;
-        if (formError) formError.textContent = network ? (register ? text.failRegister : text.failLogin) : error.message;
+        if (formError) formError.textContent = network
+          ? (register ? text.failRegister : (complete ? text.failComplete : text.failLogin)) : error.message;
       });
   };
 
@@ -326,6 +364,10 @@
         draw(body);
         return;
       }
+      if (event.target.closest('[data-acct-back]')) {
+        if (typeof body.__acct.opts.onBack === 'function') body.__acct.opts.onBack();
+        return;
+      }
       var legal = event.target.closest('[data-acct-legal]');
       if (legal) {
         event.preventDefault();                                // 不跳走，也不顺手把勾选框勾上
@@ -373,13 +415,27 @@
 
   root.MakkieAccountAuth = {
     parseIdentifier: parseIdentifier,
+    // 「我的」里的一行：还没设密码的账号显示「完善资料」入口，设过的显示登录账号。
+    entryHtml: function (user, lang) {
+      var text = COPY[lang === 'en' ? 'en' : 'zh'];
+      if (!user) return '';
+      if (user.has_password) {
+        return user.login_identifier
+          ? '<div class="portal-sub" style="margin:.2rem 0 .4rem;text-align:left">' + esc(text.loginAccount) + '：'
+            + esc(user.login_identifier) + '</div>'
+          : '';
+      }
+      return '<button class="profile-history-entry" type="button" data-profile-action="complete"><span>'
+        + esc(text.completeEntry) + '</span><span class="profile-history-arrow">›</span></button>';
+    },
     // opts: { lang, wechat, nickname, nicknameOnly, clientId, request, onAuth, renderGoogle, copy }
     render: function (body, opts) {
       injectStyle();
       var previous = body.__acct;
       body.__acct = {
         opts: opts,
-        tab: opts.nicknameOnly ? 'nickname' : 'login',       // 每次打开都从「登录」开始；填过的内容留着
+        // 每次打开都从「登录」开始（完善资料、改昵称各有自己的入口）；填过的内容留着
+        tab: opts.mode === 'complete' ? 'complete' : (opts.nicknameOnly ? 'nickname' : 'login'),
         values: previous ? previous.values : { identifier: '', nickname: opts.nickname || '', password: '', confirm: '', consent: false },
         busy: false
       };
