@@ -33,7 +33,17 @@
       '.tb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;}',
       '.tb-card.menu-dessert-card{border-radius:16px;box-shadow:0 6px 14px rgba(45,31,15,.06);}',
       '.tb-card .menu-dessert-name{padding:.5rem .55rem .15rem;font-size:12px;line-height:1.35;}',
-      '.tb-when{padding:0 .55rem .6rem;font-size:11px;line-height:1.4;color:#9a7d65;}',
+      '.tb-card .menu-dessert-media{position:relative;overflow:visible;}',
+      '.tb-card .menu-dessert-image{border-radius:16px 16px 0 0;}',
+      '.tb-card .menu-dessert-name{padding:.6rem .55rem .7rem;}',
+      // 首次品尝的年月：盖在图片右下角的小圆章（双圈、微微歪一点），颜色用图鉴的暖棕。
+      '.tb-stamp{position:absolute;right:.3rem;bottom:-.7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;',
+      'width:46px;height:46px;border-radius:50%;background:rgba(255,249,243,.94);border:1.5px solid #b4774a;color:#a5653a;',
+      'box-shadow:0 0 0 2px rgba(255,249,243,.94),0 0 0 3px rgba(180,119,74,.55),0 3px 8px rgba(45,31,15,.12);',
+      'transform:rotate(-12deg);line-height:1;font-weight:800;pointer-events:none;}',
+      '.tb-stamp small{font-size:9px;letter-spacing:.06em;opacity:.85;}',
+      '.tb-stamp b{margin-top:2px;font-size:14px;letter-spacing:.02em;}',
+      '.tb-stamp.is-en b{font-size:12px;letter-spacing:.08em;}',
       '.tb-diary-title{margin:1.4rem .15rem .6rem;font-size:15px;font-weight:800;color:#2d1f0f;}',
       '.tb-day{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.75rem;padding:.6rem .15rem;border-top:1px dashed rgba(124,101,97,.18);',
       'font-size:13px;line-height:1.6;color:#4f423b;}',
@@ -116,6 +126,17 @@
       var label = function (item) { return (lang === 'en' && item.nameEn) ? item.nameEn : item.name; };
       var done = data.flat.filter(function (e) { return e.times > 0; }).length, total = data.flat.length;
 
+      // 小圆章：只写首次品尝的年份和月份。
+      var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      var stamp = function (raw) {
+        var parts = String(helpers.formatOrderDate(raw) || '').split('/');
+        var year = parts[0], month = Number(parts[1]);
+        if (!year || !month) return '';
+        var title = text.first + ' ' + year + '/' + month;
+        return '<span class="tb-stamp' + (lang === 'en' ? ' is-en' : '') + '" title="' + esc(title) + '" aria-label="' + esc(title) + '"><small>'
+          + esc(year) + '</small><b>' + esc(lang === 'en' ? MONTHS[month - 1] : month + '月') + '</b></span>';
+      };
+
       var sections = (groups || []).map(function (group) {
         var got = 0;
         var cards = (group.items || []).map(function (item) {
@@ -124,10 +145,9 @@
           if (!open) return '';
           got += 1;
           return '<article class="menu-dessert-card tb-card">'
-            + '<div class="menu-dessert-media"><img class="menu-dessert-image" src="' + esc(item.image || '') + '" alt="" loading="lazy"></div>'
-            + '<div class="menu-dessert-name">' + esc(label(item)) + '</div>'
-            + '<div class="tb-when">' + esc(text.first + ' ' + helpers.formatOrderDate(entry.firstRaw))
-            + '</div></article>';
+            + '<div class="menu-dessert-media"><img class="menu-dessert-image" src="' + esc(item.image || '') + '" alt="" loading="lazy">'
+            + stamp(entry.firstRaw) + '</div>'
+            + '<div class="menu-dessert-name">' + esc(label(item)) + '</div></article>';
         }).join('');
         return '<section class="tb-group"><div class="tb-group-title"><strong>' + esc(group.title || '') + '</strong><span>'
           + got + ' / ' + (group.items || []).length + '</span></div>' + (cards ? '<div class="tb-grid">' + cards + '</div>' : '') + '</section>';
