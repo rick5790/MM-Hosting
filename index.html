@@ -27,7 +27,7 @@
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/account-auth.js?v=20261219-contact-switch"></script>
-<script src="assets/order-history.js?v=20261219-no-password"></script>
+<script src="assets/order-history.js?v=20261220-two-groups"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -4928,14 +4928,14 @@ function renderMyOrdersSection() {
     const cakeHistory = cakeOrders.filter((order) => !isCurrentCakeOrder(order));
     if (!history.length && !cakeHistory.length) return `<div class="empty compact">${escapeHtml(c.historyEmpty)}</div>`;
     const cakeHistoryHtml = cakeHistory.map((order) => renderCakeOrderCard(order, false)).join('');
-    // 历史订单用收起的摘要卡、按团购期分组（assets/order-history.js）；脚本没加载时退回原来的整卡。
+    // 历史订单先分「蛋糕订单 / 甜品订单」两个入口，点进去是收起的摘要卡（assets/order-history.js）；脚本没加载时退回原来的整卡。
     if (window.MakkieOrderHistory) {
       return window.MakkieOrderHistory.render(history, {
         lang: getUiLang() === 'zh' ? 'zh' : 'en',
         escapeHtml, formatMoney, formatOrderDate, localizePickupTime,
         statusInfo: getOrderStatusInfo,
         isUnread: isOrderUnread
-      }, cakeHistoryHtml) + hint(history);
+      }, cakeHistory.map(cakeHistoryItem)) + hint(history);
     }
     return `<div class="my-orders-list">${cakeHistoryHtml}${history.map((order) => renderOrderCard(order, false)).join('')}</div>${hint(history)}`;
   }
@@ -6697,6 +6697,29 @@ async function submitCakeOrder(button) {
   } finally {
     cakeFlow.submitting = false;
   }
+}
+
+// 历史订单里的蛋糕摘要卡要用的字段（卡片本身由 assets/order-history.js 画）。
+function cakeHistoryItem(order) {
+  const copy = getCakeCopy();
+  const status = String(order.status || 'pending');
+  const cake = getCakeById(order.cake_id || order.cakeId)
+    || CAKE_CATALOG.find((item) => item.name === (order.cake_name || order.cakeName));
+  const originalReason = String(order.cancel_reason || order.cancelReason || '');
+  const time = order.preferred_time || order.preferredTime;
+  return {
+    id: order.id,
+    date: formatOrderDate(order.created_at || order.createdAt),
+    total: (order.total && order.total.text) || formatMoney(order.unit_price || order.total_amount || 0),
+    status,
+    label: copy.statusLabels[status] || status,
+    name: `${cake ? cakeName(cake) : (order.cake_name || order.cakeName || '')} · ${copy.size}`,
+    flavor: cakeFlavorName(order.flavor || '', cake) || copy.singleFlavor,
+    pickupLabel: copy.pickupDate,
+    pickup: cakeFormatDate(order.pickup_date || order.pickupDate) + (time ? ` · ${time}` : ''),
+    reason: originalReason === '用户主动取消' ? copy.customerCancelled : originalReason,
+    note: copy.pickupOnly
+  };
 }
 
 function renderCakeOrderCard(order, allowActions) {
