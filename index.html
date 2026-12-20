@@ -27,6 +27,7 @@
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/account-auth.js?v=20261219-policy"></script>
+<script src="assets/order-history.js?v=20261219-order-history"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -4907,7 +4908,17 @@ function renderMyOrdersSection() {
     const history = orders.filter((order) => !isThisWeek(order));
     const cakeHistory = cakeOrders.filter((order) => !isCurrentCakeOrder(order));
     if (!history.length && !cakeHistory.length) return `<div class="empty compact">${escapeHtml(c.historyEmpty)}</div>`;
-    return `<div class="my-orders-list">${cakeHistory.map((order) => renderCakeOrderCard(order, false)).join('')}${history.map((order) => renderOrderCard(order, false)).join('')}</div>${hint(history)}`;
+    const cakeHistoryHtml = cakeHistory.map((order) => renderCakeOrderCard(order, false)).join('');
+    // 历史订单用收起的摘要卡、按团购期分组（assets/order-history.js）；脚本没加载时退回原来的整卡。
+    if (window.MakkieOrderHistory) {
+      return window.MakkieOrderHistory.render(history, {
+        lang: getUiLang() === 'zh' ? 'zh' : 'en',
+        escapeHtml, formatMoney, formatOrderDate, localizePickupTime,
+        statusInfo: getOrderStatusInfo,
+        isUnread: isOrderUnread
+      }, cakeHistoryHtml) + hint(history);
+    }
+    return `<div class="my-orders-list">${cakeHistoryHtml}${history.map((order) => renderOrderCard(order, false)).join('')}</div>${hint(history)}`;
   }
 
   const live = orders.filter(isThisWeek);

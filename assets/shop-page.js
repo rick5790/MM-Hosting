@@ -1472,6 +1472,15 @@
     if (state.profileView === 'history') {
       const history = orders.filter((order) => !isThisWeek(order));
       if (!history.length) return `<div class="empty compact">${escapeHtml(c.historyEmpty)}</div>`;
+      // 历史订单用收起的摘要卡、按团购期分组（assets/order-history.js）；脚本没加载时退回原来的整卡。
+      if (window.MakkieOrderHistory) {
+        return window.MakkieOrderHistory.render(history, {
+          lang: getLang() === 'en' ? 'en' : 'zh',
+          escapeHtml, formatMoney, formatOrderDate, localizePickupTime,
+          statusInfo: getOrderStatusInfo,
+          isUnread: isOrderUnread
+        }) + hint(history);
+      }
       return `<div class="my-orders-list">${history.map((order) => renderOrderCard(order, false)).join('')}</div>${hint(history)}`;
     }
 
