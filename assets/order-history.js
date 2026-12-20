@@ -12,7 +12,7 @@
     zh: { round: '团购', items: function (n) { return n + ' 件'; }, paid: '已付款', unpaid: '未付款', pickup: '取货',
       subtotal: '小计', deposit: '余额抵扣', due: '应付', reason: '取消原因：', other: '更早的订单', transferred: '已转单',
       cakeGroup: '蛋糕订单', dessertGroup: '甜品订单', orders: function (n) { return n + ' 单'; }, empty: '还没有订单', more: '更多' },
-    en: { round: 'Order group number', items: function (n) { return n + (n === 1 ? ' item' : ' items'); }, paid: 'Paid', unpaid: 'Unpaid',
+    en: { round: 'Order group date', items: function (n) { return n + (n === 1 ? ' item' : ' items'); }, paid: 'Paid', unpaid: 'Unpaid',
       pickup: 'Pickup', subtotal: 'Subtotal', deposit: 'Balance used', due: 'Amount due', reason: 'Cancelled: ',
       other: 'Earlier orders', transferred: 'Transferred',
       cakeGroup: 'Cake Orders', dessertGroup: 'Dessert Orders',
