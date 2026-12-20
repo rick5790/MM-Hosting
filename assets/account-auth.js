@@ -17,7 +17,7 @@
     zh: {
       phoneLabel: '手机号', phonePlaceholder: '例如 626-555-0100',
       emailLabel: '邮箱', emailPlaceholder: 'name@example.com',
-      eitherLead: '手机号和邮箱，填一个就可以', eitherOr: '或',
+      eitherOr: '或',
       phoneNote: '仅用于识别你的订单，以及订单和取货联系。',
       submit: '继续', save: '保存', back: '返回',
       nicknameOnly: '都不留，只用昵称下单', backToAccount: '留手机号或邮箱',
@@ -31,7 +31,7 @@
     en: {
       phoneLabel: 'Phone number', phonePlaceholder: 'e.g. 626-555-0100',
       emailLabel: 'Email', emailPlaceholder: 'name@example.com',
-      eitherLead: 'Phone number or email, either one is fine', eitherOr: 'or',
+      eitherOr: 'or',
       phoneNote: 'Used only to recognize your orders and to contact you about orders and pickup.',
       submit: 'Continue', save: 'Save', back: 'Back',
       nicknameOnly: 'Skip both and order with a nickname', backToAccount: 'Add a phone number or email',
@@ -71,6 +71,7 @@
     style.textContent = [
       '.acct-fields{display:flex;flex-direction:column;gap:.9rem;}',
       '.acct-field{display:flex;flex-direction:column;gap:.45rem;text-align:left;}',
+      '.acct-field > .portal-label{text-align:center;}',
       '.acct-field.is-invalid .portal-input{border-color:#b4442f;}',
       '.acct-error{min-height:0;font-size:12.5px;line-height:1.5;color:#b4442f;}',
       '.acct-error:empty{display:none;}',
@@ -101,7 +102,6 @@
       '.acct-legal-body a{color:#7c6561;text-decoration:underline;}',
       '.acct-either{display:flex;flex-direction:column;gap:.6rem;padding:.9rem .9rem 1rem;border-radius:20px;',
       'border:1px solid rgba(124,101,97,.14);background:rgba(124,101,97,.04);}',
-      '.acct-either-lead{margin:0 0 .1rem;text-align:center;font-size:14px;font-weight:700;color:#2d1f0f;}',
       '.acct-either-or{display:flex;align-items:center;gap:.8rem;color:#9a7d65;font-size:13px;font-weight:700;letter-spacing:.08em;}',
       '.acct-either-or::before,.acct-either-or::after{content:"";flex:1;height:1px;background:rgba(45,31,15,.14);}',
       '.acct-either-or span{padding:.1rem .7rem;border-radius:999px;background:#f1e4d7;color:#5f4c3d;}',
@@ -125,13 +125,13 @@
       + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.emailPlaceholder) + '" value="'
       + esc(values.email) + '">');
   };
-  // 手机号和邮箱是「二选一」：上面一句居中的说明，两栏之间一条「或」，下面一句居中的用途。
+  // 手机号和邮箱是「二选一」：两栏之间一条「或」，下面一句居中的用途。
   // onlyPhone：Google 账号补资料时没有邮箱栏，只剩手机号。
   var contactGroup = function (text, values, onlyPhone) {
     var phone = field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
       + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">');
     if (onlyPhone) return phone + '<p class="acct-either-note">' + esc(text.phoneNote) + '</p>';
-    return '<div class="acct-either"><p class="acct-either-lead">' + esc(text.eitherLead) + '</p>' + phone
+    return '<div class="acct-either">' + phone
       + '<div class="acct-either-or" aria-hidden="true"><span>' + esc(text.eitherOr) + '</span></div>'
       + emailField(text, values)
       + '<p class="acct-either-note">' + esc(text.phoneNote) + '</p></div>';
