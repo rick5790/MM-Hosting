@@ -77,3 +77,12 @@
 - 第 5 项：开关圆钮越界已修。
 - 检查：`checkPasswordAuth`、`checkOrderAdminOps`、371 项后台界面契约及原有回归检查通过；本机用假数据的后台实际点过改自提点、上门、筛选、部分转单。
 - 没验证：`checkExistingDataMigration`（要线上数据库的一次性副本，部署时在服务器上跑）；后台用户详情的三行新字段和 Pickup 模式开关没在浏览器里看。
+
+## 12-19 晚：前五项已上线；新增第 6 项「完善资料」
+
+- 前五项后台已部署（备份 `~/makkie-backup-20261219-order-ops`），前端 PR #88 已合并。
+- 第 6 项：已登录的老账号（昵称 / Google）可以在「我的」里补登录手机号或邮箱并设置密码，账号不变。
+  - 后台 `POST /api/auth/complete-profile`（需登录）：`identifier`、`password`、`accepted_policy: true`、`policy_version`。新列 `users.login_identifier`（唯一）；密码登录同时按 `openid` 和 `login_identifier` 找账号。
+  - 已设过密码的账号不能再改（返回 409）；手机号 / 邮箱已被别的账号用了返回 409，不自动合并；Google 账号的邮箱只能填 Google 的那个，或改填手机号。
+  - 用户信息多返回 `has_password`、`login_identifier`。
+  - 状态：后台在本地镜像写好并测过，未部署；前端在分支 `feat/complete-profile`。两边要一起上。

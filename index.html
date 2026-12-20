@@ -26,7 +26,7 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
-<script src="assets/account-auth.js?v=20261219-policy"></script>
+<script src="assets/account-auth.js?v=20261219-complete"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -4560,6 +4560,22 @@ function handleAccountAuth(auth, method) {
   renderProfileOverlay();
 }
 
+// 已登录的账号补上登录手机号 / 邮箱和密码（账号不变，订单和余额都在）。
+function renderProfileCompleteForm() {
+  if (!window.MakkieAccountAuth) return;
+  window.MakkieAccountAuth.render(profileOverlayBody, {
+    mode: 'complete',
+    lang: getUiLang() === 'zh' ? 'zh' : 'en',
+    request: siteApiRequest,
+    onAuth: (auth) => {
+      saveSiteAuth(auth);
+      renderProfileOverlay();
+    },
+    onBack: renderProfileOverlay,
+    copy: getOrderCopy()
+  });
+}
+
 function renderProfileLoginForm() {
   const copy = getOrderCopy();
   const nickname = getSavedNickname();
@@ -4631,6 +4647,7 @@ function renderProfileLoggedIn() {
         <button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>
       </div>
       ${renderBalanceReminder()}
+      ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(siteState.auth && siteState.auth.user, getUiLang() === 'zh' ? 'zh' : 'en') : ''}
       <button class="profile-history-entry" type="button" data-profile-view="history">
         <span>${escapeHtml(c.viewHistory)}</span>
         <span class="profile-history-arrow">›</span>
@@ -5580,6 +5597,8 @@ document.addEventListener('click', async (event) => {
       siteState.profileEditMode = true;
       renderProfileOverlay();
       renderGoogleButton();
+    } else if (act === 'complete') {
+      renderProfileCompleteForm();
     } else if (act === 'logout') {
       await logoutSite();
     } else {

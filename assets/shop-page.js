@@ -1232,6 +1232,22 @@
     renderProfileOverlay();
   }
 
+  // 已登录的账号补上登录手机号 / 邮箱和密码（账号不变，订单和余额都在）。
+  function renderProfileCompleteForm() {
+    if (!window.MakkieAccountAuth) return;
+    window.MakkieAccountAuth.render(profileOverlayBody, {
+      mode: 'complete',
+      lang: getLang() === 'en' ? 'en' : 'zh',
+      request: siteApiRequest,
+      onAuth: (auth) => {
+        saveSiteAuth(auth);
+        renderProfileOverlay();
+      },
+      onBack: renderProfileOverlay,
+      copy: copy()
+    });
+  }
+
   function renderProfileLoginForm() {
     const c = copy();
     const nickname = getSavedNickname();
@@ -1303,6 +1319,7 @@
           <button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>
         </div>
         ${renderBalanceReminder()}
+        ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(state.auth && state.auth.user, getLang() === 'en' ? 'en' : 'zh') : ''}
         <button class="profile-history-entry" type="button" data-profile-view="history">
           <span>${escapeHtml(c.viewHistory)}</span>
           <span class="profile-history-arrow">›</span>
@@ -2222,6 +2239,8 @@
         state.profileEditMode = true;
         renderProfileOverlay();
         renderGoogleButton();
+      } else if (act === 'complete') {
+        renderProfileCompleteForm();
       } else if (act === 'logout') {
         await logoutSite();
       } else {
