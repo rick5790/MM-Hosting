@@ -93,3 +93,17 @@
 
 - 前端（PR #89）：登录、注册、完善资料的那一栏都只认手机号；隐私政策「账号信息」改成只提手机号。
 - 后台：完善资料接口已在 12-19 部署（当时还接受邮箱）。「只收手机号」的收紧在本地镜像写好并测过，未部署；不部署也不影响使用，因为前端已经不会发邮箱过去。
+
+## 12-19 晚：最终方案 —— 不用密码
+
+用户定：顾客会忘密码，回到今天之前「不用密码」的做法，多收一个联系方式用来认人。
+
+- 前端（PR #90）：登录弹窗没有密码、不分登录 / 注册。填手机号或邮箱（至少一个）、昵称，勾选同意。Google 登录和「只用昵称下单」保留。「完善资料」同样只补手机号或邮箱。
+- 后台（本地写好并测过，未部署）：
+  - `POST /api/auth/identify`：`client_id`、`phone?`、`email?`、`profile.nickname`、`accepted_policy: true`、`policy_version`。账号仍按浏览器（`local:<client_id>`）记；联系方式的归属写在 `users.login_identifier`（有手机号用手机号，否则用邮箱），先到先得。
+  - 别的设备填同一个手机号 / 邮箱：得到自己的账号，看不到原账号的订单和余额；后台「疑似重复账号」以手机号相同 / 邮箱相同提示，由店主关联。不自动合并。
+  - `POST /api/auth/complete-profile`（需登录）：补手机号或邮箱；Google 账号只能补手机号。
+  - 每次登录记下 `users.last_ip`、`last_device`（如「iPhone · 微信」）、`last_seen_at`，后台用户详情显示「最近设备」「最近 IP」。
+  - 撤掉 `/api/auth/register`、`/api/auth/password-login` 和 `passwordAuthService.js`；`users.password_hash` 列留着不再读写（线上没有人设过密码）。
+  - 回归检查：`node scripts/checkPhoneIdentity.js`。
+- 上线顺序：先部署后台，再合并 PR #90。反过来的话，新表单会请求一个还不存在的接口。

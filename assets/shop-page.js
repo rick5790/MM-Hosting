@@ -166,7 +166,7 @@
       saveProfile: '保存昵称',
       googleLoginFailed: 'Google 登录失败，请重试',
       profileTitle: '请选择登录方式',
-      profileSub: '用 Google 或手机号登录，也可以只填昵称下单',
+      profileSub: '用 Google 登录，或留手机号 / 邮箱，也可以只填昵称下单',
       wechatNoGoogle: '微信内暂不支持 Google 登录。你可以直接输入昵称下单，或点击右上角选择在默认浏览器中打开。',
       close: '关闭',
       orderNote: '订单备注',
@@ -313,7 +313,7 @@
       saveProfile: 'Save Nickname',
       googleLoginFailed: 'Google sign-in failed, please try again',
       profileTitle: 'Choose how to sign in',
-      profileSub: 'Sign in with Google or a phone number, or just order with a nickname',
+      profileSub: 'Sign in with Google, leave a phone number or email, or just order with a nickname',
       wechatNoGoogle: 'Google sign-in isn’t supported inside WeChat. You can order with just a nickname, or tap the top-right menu to open in your default browser.',
       close: 'Close',
       orderNote: 'Order Note',
@@ -1216,7 +1216,7 @@
     return /MicroMessenger/i.test(navigator.userAgent || '');
   }
 
-  // 邮箱 / 手机号 + 密码登录或注册成功后：正在下单就回到确认订单，否则进「我的订单」。
+  // 留了手机号 / 邮箱之后：正在下单就回到确认订单，否则进「我的订单」。
   function handleAccountAuth(auth, method) {
     saveSiteAuth(auth);
     if (window.MakkieAnalytics) window.MakkieAnalytics.login(method, auth);
@@ -1232,11 +1232,13 @@
     renderProfileOverlay();
   }
 
-  // 已登录的账号补上登录手机号和密码（账号不变，订单和余额都在）。
+  // 已登录的账号补手机号或邮箱（账号不变，订单和余额都在）。
   function renderProfileCompleteForm() {
     if (!window.MakkieAccountAuth) return;
     window.MakkieAccountAuth.render(profileOverlayBody, {
       mode: 'complete',
+      // Google 账号的邮箱由 Google 提供，补资料时只问手机号。
+      hideEmail: Boolean(state.auth && state.auth.user && state.auth.user.login_type === 'google'),
       lang: getLang() === 'en' ? 'en' : 'zh',
       request: siteApiRequest,
       onAuth: (auth) => {
@@ -1251,7 +1253,7 @@
   function renderProfileLoginForm() {
     const c = copy();
     const nickname = getSavedNickname();
-    // 登录 / 注册表单由 assets/account-auth.js 画；已登录后改昵称时只显示昵称那一栏。
+    // 留手机号 / 邮箱的表单由 assets/account-auth.js 画；已登录后改昵称时只显示昵称那一栏。
     if (window.MakkieAccountAuth) {
       window.MakkieAccountAuth.render(profileOverlayBody, {
         lang: getLang() === 'en' ? 'en' : 'zh',
