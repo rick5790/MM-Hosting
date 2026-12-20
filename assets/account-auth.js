@@ -277,16 +277,26 @@
     var emailTouched = !!emailRaw && emailRaw.toLowerCase() !== String(user.email || '').toLowerCase();
     return { phoneTouched: phoneTouched, emailTouched: emailTouched, phone: phone, email: emailRaw };
   };
+  // 以前勾选同意过的人，「修改资料」里默认是勾上的：后台记过就认后台的，
+  // 另外在这台设备上也记一笔（后台没带这个字段时用）。
+  var CONSENT_KEY = 'makkie.web.policyAccepted';
+  var rememberConsent = function () {
+    try { window.localStorage.setItem(CONSENT_KEY, POLICY_VERSION); } catch (error) { /* 存不了就算了 */ }
+  };
+  var consentedBefore = function (user) {
+    if (user && user.policy_accepted) return true;
+    try { return Boolean(window.localStorage.getItem(CONSENT_KEY)); } catch (error) { return false; }
+  };
   var check = function (state, name) {
     var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values;
     // 只校验当前选中的那一栏（手机号或邮箱），它必须填而且格式正确。
     if (state.view === 'edit') {
-      // 修改资料：昵称必填；手机号 / 邮箱留空就是不改，填了才校验；填了联系方式才需要勾选同意。
+      // 修改资料：昵称必填；手机号 / 邮箱留空就是不改，填了才校验；不勾选同意就不能保存。
       if (name === 'nickname') return v.nickname.trim() ? '' : text.errNickEdit;
       var ch = editChanges(state);
       if (name === 'phone') return !ch.phoneTouched || ch.phone ? '' : text.errPhone;
       if (name === 'email') return !ch.emailTouched || validEmail(v.email) ? '' : text.errEmail;
-      if (name === 'consent') return v.consent || (!ch.phoneTouched && !ch.emailTouched) ? '' : text.errConsent;
+      if (name === 'consent') return v.consent ? '' : text.errConsent;
       return '';
     }
     if (name === 'phone') return parsePhone(v.phone) ? '' : text.errPhone;
@@ -348,7 +358,7 @@
         })
         .then(function () {
           state.busy = false;
-          state.values.consent = false;
+          rememberConsent();
           if (last) opts.onAuth(last, 'complete');
           else if (typeof opts.onBack === 'function') opts.onBack();
         })
@@ -375,6 +385,7 @@
       })
       .then(function (auth) {
         state.busy = false;
+        rememberConsent();
         opts.onAuth(auth, complete ? 'complete' : 'phone');
       })
       .catch(function (error) {
@@ -537,7 +548,8 @@
         // 修改资料每次打开都从当前登记的昵称、手机号、邮箱开始，不带上次没填完的内容。
         values: previous && opts.mode !== 'edit' ? previous.values
           : { kind: 'phone', phone: opts.mode === 'edit' && opts.user ? String(opts.user.phone || '') : '', nickname: opts.nickname || '',
-            email: opts.mode === 'edit' && opts.user && !opts.hideEmail ? String(opts.user.email || '') : '', consent: false },
+            email: opts.mode === 'edit' && opts.user && !opts.hideEmail ? String(opts.user.email || '') : '',
+            consent: opts.mode === 'edit' && consentedBefore(opts.user) },
         busy: false
       };
       bind(body);
