@@ -43,6 +43,12 @@
       '.tb-day b{color:#2d1f0f;font-weight:800;}',
       '.tb-more{display:block;width:100%;margin-top:.5rem;padding:.75rem 1rem;border-radius:999px;border:1px solid rgba(124,101,97,.2);',
       'background:transparent;font:inherit;font-size:14px;font-weight:700;color:#5f4c3d;cursor:pointer;}',
+      // 盖章：每次打开手册，卡片滑进视野时章从上面落下来、压一下、回弹。
+      '.tb-stamp.tb-wait{opacity:0;}',
+      '.tb-stamp.tb-in{animation:tbStampDown .46s cubic-bezier(.2,.9,.3,1.2) both;}',
+      '@keyframes tbStampDown{0%{opacity:0;transform:rotate(-32deg) scale(2.5);}55%{opacity:1;transform:rotate(-11deg) scale(.88);}',
+      '76%{transform:rotate(-15.5deg) scale(1.07);}100%{opacity:1;transform:rotate(-14deg) scale(1);}}',
+      '@media (prefers-reduced-motion:reduce){.tb-stamp.tb-wait{opacity:1;}.tb-stamp.tb-in{animation:none;}}',
       '@media (min-width:640px){.tb-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}'
     ].join('');
     document.head.appendChild(style);
@@ -103,6 +109,32 @@
     });
   }
 
+  // 手册画出来以后给章排上「盖下去」：进了视野才盖，同时进来的一个接一个。
+  var armStamps = function () {
+    var stamps = document.querySelectorAll('.tb-stamp.tb-wait');
+    if (!stamps.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var land = function (el, delay) {
+      el.style.animationDelay = delay + 'ms';
+      el.classList.remove('tb-wait');
+      el.classList.add('tb-in');
+    };
+    if (reduce || !('IntersectionObserver' in window)) {
+      Array.prototype.forEach.call(stamps, function (el) { el.classList.remove('tb-wait'); });
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      var order = 0;
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        land(entry.target, 120 + order * 110);
+        order += 1;
+      });
+    }, { threshold: 0.6 });
+    Array.prototype.forEach.call(stamps, function (el) { observer.observe(el); });
+  };
+
   root.MakkieTastingBook = {
     // 「我的」主界面入口上显示的进度：{ done, total }
     progress: function (orders, groups) {
@@ -126,7 +158,7 @@
         var year = parts[0], month = Number(parts[1]);
         if (!year || !month) return '';
         var title = text.first + ' ' + year + '/' + month;
-        return '<span class="mc-stamp tb-stamp' + (lang === 'en' ? ' is-en' : '') + '" style="color:#5a3626" title="' + esc(title) + '" aria-label="' + esc(title) + '"><small>'
+        return '<span class="mc-stamp tb-stamp tb-wait' + (lang === 'en' ? ' is-en' : '') + '" style="color:#5a3626" title="' + esc(title) + '" aria-label="' + esc(title) + '"><small>'
           + esc(year) + '</small><b>' + esc(lang === 'en' ? MONTHS[month - 1] : month + '月') + '</b></span>';
       };
 
@@ -151,6 +183,8 @@
           + esc(day.entries.map(function (e) { return label(e.item); }).join(lang === 'en' ? ', ' : '、')) + '</span></div>';
       }).join('');
 
+      // 这里只返回 HTML；等页面把它放进去以后再排盖章。
+      setTimeout(armStamps, 0);
       return '<div class="tb-root">'
         + '<div class="tb-sum"><div class="tb-sum-row"><span>' + esc(text.unlocked) + '</span><strong>' + done + ' / ' + total + '</strong></div>'
         + '<div class="tb-bar"><i style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></i></div>'
