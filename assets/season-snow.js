@@ -188,7 +188,7 @@
     setRunning(document.visibilityState === 'visible');
   };
 
-  // 页面最底下的积雪：一层厚雪堆在页脚底部，顶到版权那行字的下面；
+  // 页面最底下的积雪：滑到底时一层厚雪堆在屏幕底边，顶到版权那行字的下面；
   // 左边插一块滑雪板，右边一棵小圣诞树。页脚下留白按雪堆高度加高，不挡文字和点击。
   var drift = function (attempt) {
     var footer = document.querySelector('footer');
@@ -196,14 +196,17 @@
       if ((attempt || 0) < 20) window.setTimeout(function () { drift((attempt || 0) + 1); }, 250);
       return;
     }
-    if (footer.querySelector('.season-snowdrift')) return;
-    if (getComputedStyle(footer).position === 'static') footer.style.position = 'relative';
+    if (document.querySelector('.season-snowdrift')) return;
     var basePadding = parseFloat(getComputedStyle(footer).paddingBottom) || 0;
 
     var bank = document.createElement('div');
     bank.className = 'season-snowdrift';
     bank.setAttribute('aria-hidden', 'true');
-    bank.style.cssText = 'position:absolute;left:0;right:0;bottom:0;pointer-events:none;';
+    // 雪堆钉在屏幕底边（position:fixed），滑到页面最底时才从下面升上来。
+    // 原来是放在页脚最下面、靠页面滚到底才看得见：有的手机浏览器地址栏一展开，页面最底下那一条
+    // 就被顶到屏幕外，雪堆露一下又弹回去。钉在屏幕上就不受这个影响（和右下角菜单按钮同一种定位）。
+    bank.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:39;pointer-events:none;'
+      + 'will-change:transform;transform:translate3d(0,220%,0);';
 
     var wave = function (fill, d, extra) {
       return '<svg viewBox="0 0 1440 100" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;'
@@ -241,16 +244,29 @@
       + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dde5ee"/></linearGradient></defs>'
       + '<path fill="url(#seasonDriftFill)" d="M0 100V62C80 40 170 56 270 50S440 24 550 42s180 28 280 16 '
       + '190-28 300-10 190 26 310 8V100Z"/></svg>';
-    footer.appendChild(bank);
+    document.body.appendChild(bank);
 
+    var height = 0;
+    // 离页面最底还剩多少就把雪堆往下藏多少；滑块和小树比雪堆高，所以要多藏一截。
+    var place = function () {
+      var doc = document.documentElement;
+      var left = Math.max(0, doc.scrollHeight - window.innerHeight - (window.pageYOffset || 0));
+      var hide = Math.min(left, height * 2.2);
+      bank.style.transform = 'translate3d(0,' + hide.toFixed(1) + 'px,0)';
+    };
     var layout = function () {
-      var height = Math.round(Math.max(54, Math.min(96, window.innerWidth * .07)));
+      height = Math.round(Math.max(54, Math.min(96, window.innerWidth * .07)));
       bank.style.height = height + 'px';
-      // 雪堆最高处离版权那行字留一点空。
+      // 页脚底下照样留出雪堆的位置：滑到底时雪堆正好落在这块留白上，最高处离版权那行字留一点空。
       footer.style.paddingBottom = (basePadding + height * .76 + 8) + 'px';
+      place();
     };
     layout();
     window.addEventListener('resize', layout);
+    window.addEventListener('scroll', place, { passive: true });
+    // 图片、图鉴等内容晚到会改变页面总高，补算几次。
+    window.addEventListener('load', place);
+    window.setTimeout(place, 1200);
   };
 
   // 带横边的组件顶上都积一层薄雪：首页入口卡、图鉴外框和每一行、动态卡片、弹窗和弹窗里的卡片等。
