@@ -1,12 +1,12 @@
 // 登录弹窗里「留手机号或邮箱」的表单，以及「我的」里的「完善资料」。首页和下单页共用。
-// 不用密码（顾客会忘）：手机号和邮箱至少填一个，再加昵称。系统按「这台设备上的这个浏览器」记住账号，
+// 不用密码（顾客会忘）：手机号和邮箱二选一，再加昵称。系统按「这台设备上的这个浏览器」记住账号，
 // 后台靠手机号 / 邮箱把同一个顾客的订单认到一起，并记下登录时的 IP 和设备类型作参考。
-// Google 登录和「只用昵称下单」仍由各页原来的代码处理：这里只负责画出它们的位置。
+// Google 登录仍由各页原来的代码处理，这里只负责画出它的位置；已登录后改昵称时显示原来的昵称表单。
 //
 // 后台接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
 //   POST /api/auth/identify          { client_id, phone?, email?, profile: { nickname }, accepted_policy: true, policy_version }
 //   POST /api/auth/complete-profile（已登录）{ phone?, email?, accepted_policy: true, policy_version }
-//   手机号和邮箱至少要有一个。
+//   手机号和邮箱二选一，前端只交选中的那一项。
 (function (root) {
   'use strict';
 
@@ -17,10 +17,10 @@
     zh: {
       phoneLabel: '手机号', phonePlaceholder: '例如 626-555-0100',
       emailLabel: '邮箱', emailPlaceholder: 'name@example.com',
-      phoneNote: '手机号和邮箱至少填一个。仅用于识别你的订单，以及订单和取货联系。',
+      eitherTitle: '使用手机号或邮箱', eitherSub: '二选一，只需填写当前选择的一项',
+      phoneNote: '用于识别订单，以及订单和取货联系',
       submit: '继续', save: '保存', back: '返回',
-      nicknameOnly: '都不留，只用昵称下单', backToAccount: '留手机号或邮箱',
-      errPhone: '请输入有效的手机号', errEmail: '邮箱格式不对', errNeedOne: '手机号和邮箱至少填一个', errNick: '请填写昵称',
+      errPhone: '请输入有效的手机号', errEmail: '邮箱格式不对', errNick: '请填写昵称',
       errConsent: '请先阅读并勾选同意', fail: '没有保存成功，请稍后再试',
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
@@ -30,11 +30,10 @@
     en: {
       phoneLabel: 'Phone number', phonePlaceholder: 'e.g. 626-555-0100',
       emailLabel: 'Email', emailPlaceholder: 'name@example.com',
-      phoneNote: 'Enter a phone number or an email, at least one. Used only to recognize your orders and to contact you about orders and pickup.',
+      eitherTitle: 'Use a phone number or email', eitherSub: 'Pick one. Only fill in the one you choose.',
+      phoneNote: 'Used to recognize your orders and to contact you about orders and pickup',
       submit: 'Continue', save: 'Save', back: 'Back',
-      nicknameOnly: 'Skip both and order with a nickname', backToAccount: 'Add a phone number or email',
       errPhone: 'Enter a valid phone number', errEmail: 'That email doesn’t look right.',
-      errNeedOne: 'Enter a phone number or an email',
       errNick: 'Enter a nickname', errConsent: 'Please read and tick the box to continue',
       fail: 'Could not save. Please try again.',
       legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ',
@@ -69,15 +68,14 @@
     style.textContent = [
       '.acct-fields{display:flex;flex-direction:column;gap:.9rem;}',
       '.acct-field{display:flex;flex-direction:column;gap:.45rem;text-align:left;}',
+      '.acct-field > .portal-label{font-weight:700;}',
+      // Google 登录和下面的手机号 / 邮箱框之间拉开一些：两个「或」离得太近会混在一起。
+      '.portal-or.acct-or-wide{margin:2rem 0 1.8rem;}',
       '.acct-field.is-invalid .portal-input{border-color:#b4442f;}',
       '.acct-error{min-height:0;font-size:12.5px;line-height:1.5;color:#b4442f;}',
       '.acct-error:empty{display:none;}',
       '.acct-form-error{margin-top:.2rem;font-size:13px;line-height:1.6;color:#b4442f;text-align:center;}',
       '.acct-form-error:empty{display:none;}',
-      '.acct-link-row{margin-top:1rem;text-align:center;}',
-      '.acct-link{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;color:#8a7467;cursor:pointer;',
-      'text-decoration:underline;text-underline-offset:3px;padding:.35rem .5rem;}',
-      '.acct-link:hover{color:#2d1f0f;}',
       // 下单页的样式表里没有「或」这条分隔线，这里补上（首页已有同样的规则）。
       '.portal-or{display:flex;align-items:center;gap:.9rem;margin:1.1rem 0;color:#9a7d65;font-size:12.5px;letter-spacing:.06em;}',
       '.portal-or::before,.portal-or::after{content:"";flex:1;height:1px;background:rgba(45,31,15,.1);}',
@@ -97,7 +95,19 @@
       '.acct-legal-body p{margin:0 0 .9rem;}',
       '.acct-legal-body ul{list-style:disc;padding-left:1.3rem;margin:0 0 .9rem;}',
       '.acct-legal-body a{color:#7c6561;text-decoration:underline;}',
-      '.acct-note{font-size:12.5px;line-height:1.5;color:#8a7467;}',
+      '.acct-either{display:flex;flex-direction:column;gap:.7rem;padding:1rem 1rem 1.1rem;border-radius:20px;',
+      'border:1px solid rgba(124,101,97,.14);background:rgba(124,101,97,.05);text-align:left;}',
+      '.acct-either-title{margin:0;font-size:16px;font-weight:700;color:#2d1f0f;line-height:1.3;}',
+      '.acct-either-sub{margin:-.45rem 0 0;font-size:12.5px;line-height:1.5;color:#8a7467;}',
+      // 手机号 / 邮箱的切换：一条浅色底上两个等宽按钮，选中的那个是白底。
+      '.acct-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:rgba(124,101,97,.14);}',
+      '.acct-seg button{appearance:none;border:0;border-radius:11px;background:none;font:inherit;font-size:14px;color:#8a7467;',
+      'padding:.6rem .5rem;cursor:pointer;}',
+      '.acct-seg button[aria-pressed="true"]{background:#fffaf6;color:#2d1f0f;font-weight:700;box-shadow:0 1px 2px rgba(45,31,15,.08);}',
+      '.acct-either .portal-input{text-align:center;}',
+      '.acct-either-note{margin:.05rem 0 0;text-align:center;font-size:12.5px;line-height:1.6;color:#8a7467;}',
+      '.acct-actions-single{display:block;margin-top:.2rem;}',
+      '.acct-actions-single .shop-submit-button{width:100%;}',
       '.acct-consent{display:flex;flex-direction:column;gap:.3rem;margin-top:.2rem;text-align:left;}',
       '.acct-consent-row{display:flex;align-items:flex-start;gap:.6rem;font-size:13px;line-height:1.6;color:#6f5a4d;cursor:pointer;}',
       '.acct-consent-row input{flex:none;width:18px;height:18px;margin:.12rem 0 0;accent-color:#2d1f0f;}',
@@ -107,19 +117,31 @@
     document.head.appendChild(style);
   };
 
-  var field = function (name, label, inputHtml, note) {
+  var field = function (name, label, inputHtml) {
     return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
-      + inputHtml + (note ? '<span class="acct-note">' + esc(note) + '</span>' : '')
+      + inputHtml
       + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
-  };
-  var phoneField = function (text, values) {
-    return field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
-      + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">', text.phoneNote);
   };
   var emailField = function (text, values) {
     return field('email', text.emailLabel, '<input class="portal-input" type="email" inputmode="email" data-acct-input="email" '
       + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.emailPlaceholder) + '" value="'
       + esc(values.email) + '">');
+  };
+  // 手机号和邮箱二选一：一个框里先选「手机号 / 邮箱」，下面只显示选中的那一栏。
+  // onlyPhone：Google 账号补资料时邮箱由 Google 提供，没有切换，只填手机号。
+  var contactGroup = function (text, values, onlyPhone) {
+    var kind = onlyPhone ? 'phone' : values.kind;
+    var input = kind === 'email' ? emailField(text, values)
+      : field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
+        + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">');
+    var seg = function (name, label) {
+      return '<button type="button" data-acct-kind="' + name + '" aria-pressed="' + (kind === name ? 'true' : 'false') + '">'
+        + esc(label) + '</button>';
+    };
+    return '<div class="acct-either">'
+      + (onlyPhone ? '' : '<p class="acct-either-title">' + esc(text.eitherTitle) + '</p><p class="acct-either-sub">'
+        + esc(text.eitherSub) + '</p><div class="acct-seg">' + seg('phone', text.phoneLabel) + seg('email', text.emailLabel) + '</div>')
+      + input + '<p class="acct-either-note">' + esc(text.phoneNote) + '</p></div>';
   };
   // 收集手机号 / 邮箱：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
   var consentBlock = function (text, values) {
@@ -139,7 +161,7 @@
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
         + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + phoneField(text, values) + (opts.hideEmail ? '' : emailField(text, values)) + '</div>'
+        + contactGroup(text, values, opts.hideEmail) + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
@@ -162,43 +184,34 @@
         + '<div class="portal-actions">'
         + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
         + '<button class="shop-submit-button" type="button" data-profile-action="save">' + esc(host.saveProfile) + '</button>'
-        + '</div></div>'
-        + (opts.nicknameOnly ? '' : '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-view="main">'
-          + esc(text.backToAccount) + '</button></div>');
+        + '</div></div>';
       return;
     }
 
     var google = opts.wechat
       ? '<div class="portal-wechat-hint">' + esc(host.wechatNoGoogle) + '</div>'
-      : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or"><span>' + esc(host.or) + '</span></div>';
+      : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or acct-or-wide"><span>' + esc(host.or) + '</span></div>';
     body.innerHTML = head + google
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-      + phoneField(text, values) + emailField(text, values)
+      + contactGroup(text, values, false)
       + field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
         + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">')
       + '</div>'
       + consentBlock(text, values)
       + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
-      + '<div class="portal-actions">'
-      + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
+      + '<div class="acct-actions-single">'
       + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.submit) + '</button>'
-      + '</div></form>'
-      + '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-view="nickname">' + esc(text.nicknameOnly)
-      + '</button></div>';
+      + '</div></form>';
     if (!opts.wechat && typeof opts.renderGoogle === 'function') opts.renderGoogle();
   };
 
   // 返回这一栏的报错文字；没问题返回 ''。
   var check = function (state, name) {
     var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values;
-    // 手机号和邮箱至少一个；填了的那个必须格式正确。Google 账号补资料时没有邮箱栏，手机号必填。
-    var hasPhone = !!v.phone.trim(), hasEmail = !!v.email.trim() && !(state.view === 'complete' && state.opts.hideEmail);
-    if (name === 'phone') {
-      if (hasPhone) return parsePhone(v.phone) ? '' : text.errPhone;
-      return hasEmail ? '' : (state.view === 'complete' && state.opts.hideEmail ? text.errPhone : text.errNeedOne);
-    }
+    // 只校验当前选中的那一栏（手机号或邮箱），它必须填而且格式正确。
+    if (name === 'phone') return parsePhone(v.phone) ? '' : text.errPhone;
     if (name === 'nickname') return state.view !== 'main' || v.nickname.trim() ? '' : text.errNick;
-    if (name === 'email') return validEmail(v.email) ? '' : text.errEmail;
+    if (name === 'email') return v.email.trim() && validEmail(v.email) ? '' : text.errEmail;
     if (name === 'consent') return v.consent ? '' : text.errConsent;
     return '';
   };
@@ -213,8 +226,8 @@
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
     if (state.busy) return;
     var complete = state.view === 'complete';
-    var names = complete ? ['phone', 'email', 'consent'] : ['phone', 'email', 'nickname', 'consent'];
-    if (complete && opts.hideEmail) names = ['phone', 'consent'];
+    var kind = complete && opts.hideEmail ? 'phone' : state.values.kind;
+    var names = complete ? [kind, 'consent'] : [kind, 'nickname', 'consent'];
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -232,8 +245,10 @@
     if (button) button.disabled = true;
     if (formError) formError.textContent = '';
     // 留下「本人勾选同意」的记录：后台连同时间一起存。
-    var payload = { phone: state.values.phone.trim() ? parsePhone(state.values.phone) : '', accepted_policy: true, policy_version: POLICY_VERSION };
-    if (!(complete && opts.hideEmail)) payload.email = state.values.email.trim();
+    // 只交选中的那一项；另一栏即使之前填过也不带上。
+    var payload = { accepted_policy: true, policy_version: POLICY_VERSION };
+    if (kind === 'email') payload.email = state.values.email.trim();
+    else payload.phone = parsePhone(state.values.phone);
     if (!complete) {
       payload.client_id = opts.clientId;
       payload.profile = { nickname: state.values.nickname.trim() };
@@ -319,10 +334,12 @@
     body.__acctBound = true;
     body.addEventListener('click', function (event) {
       if (!body.__acct) return;
-      var view = event.target.closest('[data-acct-view]');
-      if (view) {
-        body.__acct.view = view.getAttribute('data-acct-view');
+      var kindButton = event.target.closest('[data-acct-kind]');
+      if (kindButton) {
+        body.__acct.values.kind = kindButton.getAttribute('data-acct-kind');
         draw(body);
+        var chosen = body.querySelector('[data-acct-input="' + body.__acct.values.kind + '"]');
+        if (chosen) chosen.focus();
         return;
       }
       if (event.target.closest('[data-acct-back]')) {
@@ -386,7 +403,7 @@
         opts: opts,
         // 每次打开都从留联系方式开始（完善资料、改昵称各有自己的入口）；填过的内容留着
         view: opts.mode === 'complete' ? 'complete' : (opts.nicknameOnly ? 'nickname' : 'main'),
-        values: previous ? previous.values : { phone: '', nickname: opts.nickname || '', email: '', consent: false },
+        values: previous ? previous.values : { kind: 'phone', phone: '', nickname: opts.nickname || '', email: '', consent: false },
         busy: false
       };
       bind(body);
