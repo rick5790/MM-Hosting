@@ -26,7 +26,7 @@
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
       phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
-      editTitle: '修改资料', editSub: '昵称、手机号、邮箱都在这里改。账号还是现在这个，订单和余额都不变。',
+      editTitle: '修改资料', editSub: '请尽量提供完整资料，方便自提和查询哦',
  nickLabel: '昵称', errNickEdit: '请填写昵称',
       addPhoneTitle: '添加手机号', addEmailTitle: '添加邮箱', addSub: '账号还是现在这个，订单和余额都不变。'
     },
@@ -44,7 +44,7 @@
       completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
       phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
-      editTitle: 'Edit profile', editSub: 'Change your nickname, phone number or email here. Your account, orders and balance stay the same.',
+      editTitle: 'Edit profile', editSub: 'Please fill in as much as you can. It makes pickup and order lookup easier.',
  nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
       addPhoneTitle: 'Add a phone number', addEmailTitle: 'Add an email', addSub: 'Your account, orders and balance stay the same.'
     }
