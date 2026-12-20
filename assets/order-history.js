@@ -1,5 +1,5 @@
 // 「历史订单」列表：首页和下单页共用。
-// 每张订单默认收成一行摘要（日期、取货号、状态、付款、金额、几样商品），点开才看明细；
+// 每张订单默认收成一行摘要（日期、取货号、状态、金额、几样商品；没付款的才另标「未付款」），点开才看明细；
 // 同一期团购的订单归在一个标题下。历史订单已经取完或取消，不再显示地址和地图按钮。
 // 状态标签沿用各页已有的 .my-order-status / .my-order-num-badge 样式。
 (function (root) {
@@ -88,7 +88,8 @@
       + '<span class="oh-total">' + esc(totalText) + '</span>'
       + '<span class="oh-tags"><span class="my-order-num-badge">' + esc(num) + '</span>'
       + '<span class="my-order-status my-order-status--' + esc(info.status) + '">' + esc(transferred ? text.transferred : info.label) + '</span>'
-      + (cancelled ? '' : '<span class="oh-pay' + (paid ? ' is-paid' : '') + '">' + esc(paid ? text.paid : text.unpaid) + '</span>')
+      // 已付款不再单独标：「已完成」已经说明付过了。只有没付款这种例外才多标一个。
+      + (cancelled || paid ? '' : '<span class="oh-pay">' + esc(text.unpaid) + '</span>')
       + '</span><span class="oh-count">' + esc(text.items(count)) + '</span></summary>'
       + '<div class="oh-body">' + lines + (meta.length ? '<div class="oh-meta">' + meta.join('') + '</div>' : '') + '</div></details>';
   };
