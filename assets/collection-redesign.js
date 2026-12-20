@@ -149,7 +149,10 @@
   function itemCard(category, item, index, isInitialSeries) {
     const colorIndex = index % 4;
     const [background, ink] = category.palette[colorIndex];
-    return `<article class="mc-card" style="background:${background};--mc-category-ink:${ink};--mc-photo-turn:${rotations[colorIndex]}deg;--mc-tape-turn:${tapeRotations[colorIndex]}deg">
+    // 中英文名都带上：品鉴手册（assets/tasting-book.js）靠它认出登录用户吃过哪几款，在右上角打勾。
+    const names = [item.name?.zh, item.name?.en, typeof item.name === 'string' ? item.name : '']
+      .filter((value) => typeof value === 'string' && value).join('|');
+    return `<article class="mc-card" data-mc-names="${escapeHtml(names)}" style="background:${background};--mc-category-ink:${ink};--mc-photo-turn:${rotations[colorIndex]}deg;--mc-tape-turn:${tapeRotations[colorIndex]}deg">
       <div class="mc-polaroid">
         ${itemImage(item, isInitialSeries && index < 2)}${itemCode(item)}
         <div class="mc-caption"><h3 class="mc-serif">${escapeHtml(localized(item.name))}</h3></div>

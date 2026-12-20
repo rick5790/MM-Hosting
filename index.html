@@ -26,10 +26,11 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
-<script src="assets/account-auth.js?v=20261219-contact-switch"></script>
-<script src="assets/order-history.js?v=20261219-no-password"></script>
-<link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
-<script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
+<script src="assets/account-auth.js?v=20261220-edit-profile4"></script>
+<script src="assets/order-history.js?v=20261220-two-groups"></script>
+<script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks2">
+<script src="assets/collection-redesign.js?v=20261220-eaten-ticks" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -4561,6 +4562,33 @@ function handleAccountAuth(auth, method) {
   renderProfileOverlay();
 }
 
+// 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
+function renderProfileEditForm() {
+  if (!window.MakkieAccountAuth) return;
+  const user = (siteState.auth && siteState.auth.user) || {};
+  window.MakkieAccountAuth.render(profileOverlayBody, {
+    mode: 'edit',
+    user,
+    nickname: getSavedNickname(),
+    // Google 账号的邮箱由 Google 提供，不在这里改。
+    hideEmail: user.login_type === 'google',
+    lang: getUiLang() === 'zh' ? 'zh' : 'en',
+    request: siteApiRequest,
+    // 昵称沿用原来「修改昵称」的保存方式。
+    saveNickname: async (nickname) => saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
+      method: 'POST',
+      body: { client_id: getSiteClientId(), profile: { nickname } }
+    })),
+    onAuth: (auth) => {
+      saveSiteAuth(auth);
+      renderShop();
+      renderProfileOverlay();
+    },
+    onBack: renderProfileOverlay,
+    copy: getOrderCopy()
+  });
+}
+
 // 已登录的账号补手机号或邮箱（账号不变，订单和余额都在）。
 function renderProfileCompleteForm() {
   if (!window.MakkieAccountAuth) return;
@@ -4638,6 +4666,21 @@ function renderProfileLoggedIn() {
     return;
   }
 
+  // 品鉴手册：买过的甜品对到图鉴上（assets/tasting-book.js）。
+  if (siteState.profileView === 'tasting' && window.MakkieTastingBook) {
+    profileOverlayBody.innerHTML = `
+      <div class="profile-history-head">
+        <button class="profile-history-back" type="button" data-profile-view="main" aria-label="${escapeHtml(c.backToOrders)}">‹</button>
+        <div class="profile-history-title">${escapeHtml(window.MakkieTastingBook.entryLabel(getUiLang() === 'zh' ? 'zh' : 'en'))}</div>
+      </div>
+      <div class="portal-divider"></div>
+      ${window.MakkieTastingBook.render(siteState.myOrders, tastingBookGroups(), {
+        lang: getUiLang() === 'zh' ? 'zh' : 'en', escapeHtml, formatOrderDate
+      })}
+    `;
+    return;
+  }
+
   profileOverlayBody.innerHTML = `
     <div class="profile-stack">
       <div class="profile-head">
@@ -4647,22 +4690,47 @@ function renderProfileLoggedIn() {
             <div class="profile-head-name">${escapeHtml(identityValue)}</div>
           </div>
         </div>
-        <button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>
+        ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getUiLang() === 'zh' ? 'zh' : 'en') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
       </div>
       ${renderBalanceReminder()}
-      ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(siteState.auth && siteState.auth.user, getUiLang() === 'zh' ? 'zh' : 'en') : ''}
+      ${renderTastingBookEntry()}
+      <div class="portal-divider"></div>
+      <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
+      <div id="myOrdersSection">${renderMyOrdersSection()}</div>
       <button class="profile-history-entry" type="button" data-profile-view="history">
         <span>${escapeHtml(c.viewHistory)}</span>
         <span class="profile-history-arrow">›</span>
       </button>
-      <div class="portal-divider"></div>
-      <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
-      <div id="myOrdersSection">${renderMyOrdersSection()}</div>
       <div class="profile-logout-row">
         <button class="profile-logout-btn" type="button" data-profile-action="logout">${escapeHtml(c.logout)}</button>
       </div>
     </div>
   `;
+}
+
+// 品鉴手册用的图鉴分类：标题按当前语言，甜品中英文名都带上（对名字用）。
+function tastingBookGroups() {
+  const lang = getUiLang() === 'zh' ? 'zh' : 'en';
+  return collectionArchiveData.map((group) => ({
+    title: localizeCollectionText(group.title, lang),
+    items: group.items.map((item) => ({
+      name: (item.title && item.title.zh) || '',
+      nameEn: (item.title && item.title.en) || '',
+      image: item.image || ''
+    }))
+  }));
+}
+
+function renderTastingBookEntry() {
+  if (!window.MakkieTastingBook) return '';
+  const orders = Array.isArray(siteState.myOrders) ? siteState.myOrders : [];
+  const progress = window.MakkieTastingBook.progress(orders, tastingBookGroups());
+  if (!progress.total) return '';
+  return `
+      <button class="profile-history-entry" type="button" data-profile-view="tasting" data-tasting-entry>
+        <span style="display:inline-flex;align-items:center;gap:.55rem;"><img src="assets/images/brand/tasting-book-icon.png?v=20261220" alt="" width="34" height="34" style="display:block;flex:none;">${escapeHtml(window.MakkieTastingBook.entryLabel(getUiLang() === 'zh' ? 'zh' : 'en'))}</span>
+        <span class="profile-history-arrow">${siteState.myOrdersLoading ? '' : `${progress.done} / ${progress.total} `}›</span>
+      </button>`;
 }
 
 function getOrderStatusInfo(order) {
@@ -4928,14 +4996,14 @@ function renderMyOrdersSection() {
     const cakeHistory = cakeOrders.filter((order) => !isCurrentCakeOrder(order));
     if (!history.length && !cakeHistory.length) return `<div class="empty compact">${escapeHtml(c.historyEmpty)}</div>`;
     const cakeHistoryHtml = cakeHistory.map((order) => renderCakeOrderCard(order, false)).join('');
-    // 历史订单用收起的摘要卡、按团购期分组（assets/order-history.js）；脚本没加载时退回原来的整卡。
+    // 历史订单先分「蛋糕订单 / 甜品订单」两个入口，点进去是收起的摘要卡（assets/order-history.js）；脚本没加载时退回原来的整卡。
     if (window.MakkieOrderHistory) {
       return window.MakkieOrderHistory.render(history, {
         lang: getUiLang() === 'zh' ? 'zh' : 'en',
         escapeHtml, formatMoney, formatOrderDate, localizePickupTime,
         statusInfo: getOrderStatusInfo,
         isUnread: isOrderUnread
-      }, cakeHistoryHtml) + hint(history);
+      }, cakeHistory.map(cakeHistoryItem)) + hint(history);
     }
     return `<div class="my-orders-list">${cakeHistoryHtml}${history.map((order) => renderOrderCard(order, false)).join('')}</div>${hint(history)}`;
   }
@@ -4951,6 +5019,9 @@ function renderMyOrdersSection() {
 function refreshMyOrdersSection() {
   const el = document.getElementById('myOrdersSection');
   if (el) el.innerHTML = renderMyOrdersSection();
+  // 订单是后到的：到了以后把品鉴手册入口上的进度也更新。
+  const tastingEntry = document.querySelector('[data-tasting-entry]');
+  if (tastingEntry) tastingEntry.outerHTML = renderTastingBookEntry();
   refreshCakeRmb(); // 填充蛋糕订单卡里的人民币实时汇率
 }
 
@@ -4976,6 +5047,8 @@ async function loadMyOrders() {
   } finally {
     siteState.myOrdersLoading = false;
     refreshMyOrdersSection();
+    // 图鉴里吃过的款打勾，用的就是刚取到的订单。
+    if (window.MakkieTastingBook && !siteState.myOrdersError) window.MakkieTastingBook.useOrders(siteState.myOrders);
   }
 }
 
@@ -5335,6 +5408,7 @@ async function logoutSite() {
   siteState.auth = null;
   siteState.myOrders = [];
   siteState.myCakeOrders = [];
+  if (window.MakkieTastingBook) window.MakkieTastingBook.useOrders([]); // 图鉴里的小勾跟着拿掉
   siteState.profileEditMode = false;
   siteState.profileView = 'main';
   try {
@@ -5610,6 +5684,8 @@ document.addEventListener('click', async (event) => {
       siteState.profileEditMode = true;
       renderProfileOverlay();
       renderGoogleButton();
+    } else if (act === 'account-edit') {
+      renderProfileEditForm();
     } else if (act === 'complete') {
       renderProfileCompleteForm();
     } else if (act === 'logout') {
@@ -5619,7 +5695,7 @@ document.addEventListener('click', async (event) => {
     }
   }
   if (profileView) {
-    siteState.profileView = profileView.dataset.profileView === 'history' ? 'history' : 'main';
+    siteState.profileView = ['history', 'tasting'].includes(profileView.dataset.profileView) ? profileView.dataset.profileView : 'main';
     siteState.cancelPromptId = null;
     renderProfileLoggedIn();
   }
@@ -6697,6 +6773,29 @@ async function submitCakeOrder(button) {
   } finally {
     cakeFlow.submitting = false;
   }
+}
+
+// 历史订单里的蛋糕摘要卡要用的字段（卡片本身由 assets/order-history.js 画）。
+function cakeHistoryItem(order) {
+  const copy = getCakeCopy();
+  const status = String(order.status || 'pending');
+  const cake = getCakeById(order.cake_id || order.cakeId)
+    || CAKE_CATALOG.find((item) => item.name === (order.cake_name || order.cakeName));
+  const originalReason = String(order.cancel_reason || order.cancelReason || '');
+  const time = order.preferred_time || order.preferredTime;
+  return {
+    id: order.id,
+    date: formatOrderDate(order.created_at || order.createdAt),
+    total: (order.total && order.total.text) || formatMoney(order.unit_price || order.total_amount || 0),
+    status,
+    label: copy.statusLabels[status] || status,
+    name: `${cake ? cakeName(cake) : (order.cake_name || order.cakeName || '')} · ${copy.size}`,
+    flavor: cakeFlavorName(order.flavor || '', cake) || copy.singleFlavor,
+    pickupLabel: copy.pickupDate,
+    pickup: cakeFormatDate(order.pickup_date || order.pickupDate) + (time ? ` · ${time}` : ''),
+    reason: originalReason === '用户主动取消' ? copy.customerCancelled : originalReason,
+    note: copy.pickupOnly
+  };
 }
 
 function renderCakeOrderCard(order, allowActions) {

@@ -1232,6 +1232,37 @@
     renderProfileOverlay();
   }
 
+  // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
+  function renderProfileEditForm() {
+    if (!window.MakkieAccountAuth) return;
+    const user = (state.auth && state.auth.user) || {};
+    window.MakkieAccountAuth.render(profileOverlayBody, {
+      mode: 'edit',
+      user,
+      nickname: getSavedNickname(),
+      // Google 账号的邮箱由 Google 提供，不在这里改。
+      hideEmail: user.login_type === 'google',
+      lang: getLang() === 'en' ? 'en' : 'zh',
+      request: siteApiRequest,
+      // 昵称沿用原来「修改昵称」的保存方式。
+      saveNickname: async (nickname) => {
+        const auth = await siteApiRequest('/api/auth/local-login', {
+          method: 'POST',
+          body: { client_id: getSiteClientId(), profile: { nickname } }
+        });
+        saveSiteAuth(auth);
+        return auth;
+      },
+      onAuth: (auth) => {
+        saveSiteAuth(auth);
+        renderShop();
+        renderProfileOverlay();
+      },
+      onBack: renderProfileOverlay,
+      copy: copy()
+    });
+  }
+
   // 已登录的账号补手机号或邮箱（账号不变，订单和余额都在）。
   function renderProfileCompleteForm() {
     if (!window.MakkieAccountAuth) return;
@@ -1318,17 +1349,16 @@
               <div class="profile-head-name">${escapeHtml(identityValue)}</div>
             </div>
           </div>
-          <button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>
+          ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getLang() === 'en' ? 'en' : 'zh') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
         </div>
         ${renderBalanceReminder()}
-        ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(state.auth && state.auth.user, getLang() === 'en' ? 'en' : 'zh') : ''}
+        <div class="portal-divider"></div>
+        <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
+        <div id="myOrdersSection">${renderMyOrdersSection()}</div>
         <button class="profile-history-entry" type="button" data-profile-view="history">
           <span>${escapeHtml(c.viewHistory)}</span>
           <span class="profile-history-arrow">›</span>
         </button>
-        <div class="portal-divider"></div>
-        <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
-        <div id="myOrdersSection">${renderMyOrdersSection()}</div>
         <div class="profile-logout-row">
           <button class="profile-logout-btn" type="button" data-profile-action="logout">${escapeHtml(c.logout)}</button>
         </div>
@@ -2250,6 +2280,8 @@
         state.profileEditMode = true;
         renderProfileOverlay();
         renderGoogleButton();
+      } else if (act === 'account-edit') {
+        renderProfileEditForm();
       } else if (act === 'complete') {
         renderProfileCompleteForm();
       } else if (act === 'logout') {
