@@ -27,7 +27,7 @@
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
       phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
       editTitle: '修改资料', editSub: '昵称、手机号、邮箱都在这里改。账号还是现在这个，订单和余额都不变。',
-      keepHint: '已登记，不改就留空', nickLabel: '昵称', errNickEdit: '请填写昵称',
+ nickLabel: '昵称', errNickEdit: '请填写昵称',
       addPhoneTitle: '添加手机号', addEmailTitle: '添加邮箱', addSub: '账号还是现在这个，订单和余额都不变。'
     },
     en: {
@@ -45,7 +45,7 @@
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
       phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
       editTitle: 'Edit profile', editSub: 'Change your nickname, phone number or email here. Your account, orders and balance stay the same.',
-      keepHint: 'On file. Leave blank to keep it', nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
+ nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
       addPhoneTitle: 'Add a phone number', addEmailTitle: 'Add an email', addSub: 'Your account, orders and balance stay the same.'
     }
   };
@@ -127,8 +127,6 @@
       '.acct-edit-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;',
       'border:1px solid rgba(124,101,97,.16);background:rgba(255,255,255,.7);color:#5f4c3d;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
       '.acct-edit-btn:hover{background:rgba(124,101,97,.08);}',
-      '.acct-label-ok{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-left:.35rem;border-radius:50%;',
-      'background:#5a7c61;color:#fff;font-size:9px;vertical-align:middle;}',
       'button.acct-chip{cursor:pointer;border-style:dashed;color:#8a5a1f;-webkit-tap-highlight-color:transparent;}',
       'button.acct-chip:hover{background:rgba(124,101,97,.08);}'
     ].join('');
@@ -188,12 +186,11 @@
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'], host = opts.copy || {};
     var values = state.values;
 
-    // 修改资料：昵称、手机号、邮箱在同一张表里。已登记的手机号 / 邮箱不显示出来，只在栏名后面打勾；留空就是不改。
+    // 修改资料：昵称、手机号、邮箱在同一张表里，已登记的直接填在栏里，改了哪项就交哪项。
     if (state.view === 'edit') {
       var user = opts.user || {};
-      var ok = '<i class="acct-label-ok" aria-hidden="true">✓</i>';
       var row = function (name, label, has, inputHtml) {
-        return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + (has ? ok : '') + '</span>'
+        return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
           + inputHtml + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
       };
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.editTitle) + '</div>'
@@ -202,9 +199,9 @@
         + row('nickname', text.nickLabel, false, '<input class="portal-input" type="text" data-acct-input="nickname" autocomplete="nickname" value="'
           + esc(values.nickname) + '">')
         + row('phone', text.phoneLabel, !!user.phone, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" autocomplete="tel" placeholder="'
-          + esc(user.phone ? text.keepHint : text.phonePlaceholder) + '" value="' + esc(values.phone) + '">')
+          + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">')
         + (opts.hideEmail ? '' : row('email', text.emailLabel, !!user.email, '<input class="portal-input" type="email" inputmode="email" data-acct-input="email" '
-          + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(user.email ? text.keepHint : text.emailPlaceholder)
+          + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.emailPlaceholder)
           + '" value="' + esc(values.email) + '">'))
         + '</div>' + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
@@ -267,15 +264,25 @@
   };
 
   // 返回这一栏的报错文字；没问题返回 ''。
+  // 修改资料里哪项真的改了：栏里和已登记的一样、或清空了，都算没改。
+  var editChanges = function (state) {
+    var user = state.opts.user || {}, v = state.values;
+    var phoneRaw = v.phone.trim(), emailRaw = state.opts.hideEmail ? '' : v.email.trim();
+    var phone = phoneRaw ? parsePhone(phoneRaw) : '';
+    var phoneTouched = !!phoneRaw && phoneRaw !== String(user.phone || '') && phone !== String(user.phone || '');
+    var emailTouched = !!emailRaw && emailRaw.toLowerCase() !== String(user.email || '').toLowerCase();
+    return { phoneTouched: phoneTouched, emailTouched: emailTouched, phone: phone, email: emailRaw };
+  };
   var check = function (state, name) {
     var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values;
     // 只校验当前选中的那一栏（手机号或邮箱），它必须填而且格式正确。
     if (state.view === 'edit') {
       // 修改资料：昵称必填；手机号 / 邮箱留空就是不改，填了才校验；填了联系方式才需要勾选同意。
       if (name === 'nickname') return v.nickname.trim() ? '' : text.errNickEdit;
-      if (name === 'phone') return !v.phone.trim() || parsePhone(v.phone) ? '' : text.errPhone;
-      if (name === 'email') return !v.email.trim() || validEmail(v.email) ? '' : text.errEmail;
-      if (name === 'consent') return v.consent || (!v.phone.trim() && !v.email.trim()) ? '' : text.errConsent;
+      var ch = editChanges(state);
+      if (name === 'phone') return !ch.phoneTouched || ch.phone ? '' : text.errPhone;
+      if (name === 'email') return !ch.emailTouched || validEmail(v.email) ? '' : text.errEmail;
+      if (name === 'consent') return v.consent || (!ch.phoneTouched && !ch.emailTouched) ? '' : text.errConsent;
       return '';
     }
     if (name === 'phone') return parsePhone(v.phone) ? '' : text.errPhone;
@@ -318,7 +325,8 @@
     // 只交选中的那一项；另一栏即使之前填过也不带上。
     if (edit) {
       var user = opts.user || {}, v = state.values;
-      var newPhone = v.phone.trim() ? parsePhone(v.phone) : '', newEmail = opts.hideEmail ? '' : v.email.trim();
+      var ch = editChanges(state);
+      var newPhone = ch.phoneTouched ? ch.phone : '', newEmail = ch.emailTouched ? ch.email : '';
       var nickChanged = v.nickname.trim() !== String(opts.nickname || '').trim();
       var last = null;
       Promise.resolve()
@@ -336,7 +344,7 @@
         })
         .then(function () {
           state.busy = false;
-          state.values.phone = ''; state.values.email = ''; state.values.consent = false;
+          state.values.consent = false;
           if (last) opts.onAuth(last, 'complete');
           else if (typeof opts.onBack === 'function') opts.onBack();
         })
@@ -522,9 +530,10 @@
         opts: opts,
         // 每次打开都从留联系方式开始（完善资料、改昵称各有自己的入口）；填过的内容留着
         view: opts.mode === 'edit' ? 'edit' : (opts.mode === 'complete' ? 'complete' : (opts.nicknameOnly ? 'nickname' : 'main')),
-        // 修改资料每次打开都从当前昵称、空的手机号 / 邮箱开始，不带上次没填完的内容。
+        // 修改资料每次打开都从当前登记的昵称、手机号、邮箱开始，不带上次没填完的内容。
         values: previous && opts.mode !== 'edit' ? previous.values
-          : { kind: 'phone', phone: '', nickname: opts.nickname || '', email: '', consent: false },
+          : { kind: 'phone', phone: opts.mode === 'edit' && opts.user ? String(opts.user.phone || '') : '', nickname: opts.nickname || '',
+            email: opts.mode === 'edit' && opts.user && !opts.hideEmail ? String(opts.user.email || '') : '', consent: false },
         busy: false
       };
       bind(body);
