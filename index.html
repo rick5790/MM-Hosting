@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261220-wish">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
@@ -2752,6 +2753,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <section class="shop-entry">
+  <button type="button" id="wishEntry" hidden aria-haspopup="dialog"></button>
   <div class="shop-entry-duo">
   <article class="holiday-entry" id="holidayEntry" hidden>
     <p class="holiday-kicker">✦ 2026 Holiday Limited ✦</p>
@@ -4479,7 +4481,7 @@ function setProductQuantity(productId, nextQuantity) {
 function closeOverlay(overlay, body) {
   if (!overlay) return;
   // 没登录就关掉「我的」：不再等着回到整糕询单。
-  if (overlay === profileOverlay) siteState.cakeResumeAfterLogin = false;
+  if (overlay === profileOverlay) { siteState.cakeResumeAfterLogin = false; window.MakkieWish?.cancelLogin(); }
   overlay.hidden = true;
   if (body) body.innerHTML = '';
   document.body.style.overflow = '';
@@ -4559,6 +4561,7 @@ function handleAccountAuth(auth, method) {
   siteState.profileEditMode = false;
   renderShop();
   if (resumeCakeAfterLogin()) return;
+  if (window.MakkieWish?.resume()) return;
   renderProfileOverlay();
 }
 
@@ -5121,6 +5124,7 @@ async function handleGoogleCredential(response) {
     if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
     renderShop();
     if (resumeCakeAfterLogin()) return;
+    if (window.MakkieWish?.resume()) return;
     renderProfileOverlay();
   } catch (error) {
     alert(error.message || getOrderCopy().googleLoginFailed);
@@ -5142,6 +5146,7 @@ async function saveProfileFromOverlay() {
   if (window.MakkieAnalytics) window.MakkieAnalytics.login('nickname', auth);
   siteState.profileEditMode = false;
   siteState.profileView = 'main';
+  if (window.MakkieWish?.resume()) return;
   closeOverlay(profileOverlay, profileOverlayBody);
   renderShop();
 }
@@ -5863,6 +5868,8 @@ document.querySelectorAll('[data-groupbuy-close]').forEach((button) => {
 checkLocalAuth().finally(async () => {
   await loadShopData();
   maybeShowGroupBuyPopup();
+  window.wishlistReady = true;
+  window.MakkieWish?.start();
   refreshNavUnread();
 });
 
@@ -7746,5 +7753,6 @@ document.addEventListener('makkie:collectionready', () => {
 });
 applyBilingualLanguage(bilingualLanguage);
 </script>
+<script src="assets/wishlist.js?v=20261220-wish"></script>
 </body>
 </html>
