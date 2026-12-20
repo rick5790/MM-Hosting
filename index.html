@@ -4478,6 +4478,8 @@ function setProductQuantity(productId, nextQuantity) {
 
 function closeOverlay(overlay, body) {
   if (!overlay) return;
+  // 没登录就关掉「我的」：不再等着回到整糕询单。
+  if (overlay === profileOverlay) siteState.cakeResumeAfterLogin = false;
   overlay.hidden = true;
   if (body) body.innerHTML = '';
   document.body.style.overflow = '';
@@ -4556,7 +4558,18 @@ function handleAccountAuth(auth, method) {
   if (window.MakkieAnalytics) window.MakkieAnalytics.login(method, auth);
   siteState.profileEditMode = false;
   renderShop();
+  if (resumeCakeAfterLogin()) return;
   renderProfileOverlay();
+}
+
+// 整糕询单走到确认前被要求登录的：登录完直接回到确认页，选好的款式、口味、日期都还在。
+function resumeCakeAfterLogin() {
+  if (!siteState.cakeResumeAfterLogin || !siteState.auth || !siteState.auth.user) return false;
+  closeOverlay(profileOverlay, profileOverlayBody);
+  cakeFlow.step = 'review';
+  renderCakeStep();
+  openOverlay(cakeOverlay);
+  return true;
 }
 
 // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
@@ -5107,6 +5120,7 @@ async function handleGoogleCredential(response) {
     saveSiteAuth(auth);
     if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
     renderShop();
+    if (resumeCakeAfterLogin()) return;
     renderProfileOverlay();
   } catch (error) {
     alert(error.message || getOrderCopy().googleLoginFailed);
@@ -6944,6 +6958,13 @@ if (cakeOverlay) {
       // 离开日期步骤时先记住期望时间输入
       const timeEl = document.getElementById('cakePreferredTime');
       if (timeEl) cakeFlow.preferredTime = timeEl.value;
+      // 进确认页之前必须先登录：先弹登录，登录完再回来。
+      if (nextEl.getAttribute('data-cake-next') === 'review' && (!siteState.auth || !siteState.auth.user)) {
+        closeCakeOverlay();
+        renderProfileOverlay();
+        siteState.cakeResumeAfterLogin = true;
+        return;
+      }
       cakeFlow.step = nextEl.getAttribute('data-cake-next');
       renderCakeStep();
       return;
