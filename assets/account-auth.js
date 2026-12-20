@@ -127,6 +127,8 @@
       '.acct-edit-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;',
       'border:1px solid rgba(124,101,97,.16);background:rgba(255,255,255,.7);color:#5f4c3d;cursor:pointer;-webkit-tap-highlight-color:transparent;}',
       '.acct-edit-btn:hover{background:rgba(124,101,97,.08);}',
+      '.acct-dot{display:inline-block;width:7px;height:7px;margin-left:.4rem;border-radius:50%;background:#c0492f;vertical-align:middle;}',
+      '.acct-dot.is-on{background:#5a7c61;}',
       'button.acct-chip{cursor:pointer;border-style:dashed;color:#8a5a1f;-webkit-tap-highlight-color:transparent;}',
       'button.acct-chip:hover{background:rgba(124,101,97,.08);}'
     ].join('');
@@ -187,16 +189,18 @@
     var values = state.values;
 
     // 修改资料：昵称、手机号、邮箱在同一张表里，已登记的直接填在栏里，改了哪项就交哪项。
+    // 栏名后面一个小圆点：已登记是绿点，还没填是红点。
     if (state.view === 'edit') {
       var user = opts.user || {};
       var row = function (name, label, has, inputHtml) {
-        return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
+        return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label)
+          + '<i class="acct-dot' + (has ? ' is-on' : '') + '" aria-hidden="true"></i></span>'
           + inputHtml + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
       };
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.editTitle) + '</div>'
         + '<div class="portal-sub">' + esc(text.editSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + row('nickname', text.nickLabel, false, '<input class="portal-input" type="text" data-acct-input="nickname" autocomplete="nickname" value="'
+        + row('nickname', text.nickLabel, !!String(opts.nickname || '').trim(), '<input class="portal-input" type="text" data-acct-input="nickname" autocomplete="nickname" value="'
           + esc(values.nickname) + '">')
         + row('phone', text.phoneLabel, !!user.phone, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" autocomplete="tel" placeholder="'
           + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">')
