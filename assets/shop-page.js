@@ -166,7 +166,7 @@
       saveProfile: '保存昵称',
       googleLoginFailed: 'Google 登录失败，请重试',
       profileTitle: '请选择登录方式',
-      profileSub: '用 Google、邮箱或手机号登录，也可以只填昵称下单',
+      profileSub: '用 Google 或手机号登录，也可以只填昵称下单',
       wechatNoGoogle: '微信内暂不支持 Google 登录。你可以直接输入昵称下单，或点击右上角选择在默认浏览器中打开。',
       close: '关闭',
       orderNote: '订单备注',
@@ -313,7 +313,7 @@
       saveProfile: 'Save Nickname',
       googleLoginFailed: 'Google sign-in failed, please try again',
       profileTitle: 'Choose how to sign in',
-      profileSub: 'Sign in with Google, email or phone, or just order with a nickname',
+      profileSub: 'Sign in with Google or a phone number, or just order with a nickname',
       wechatNoGoogle: 'Google sign-in isn’t supported inside WeChat. You can order with just a nickname, or tap the top-right menu to open in your default browser.',
       close: 'Close',
       orderNote: 'Order Note',
@@ -1232,7 +1232,7 @@
     renderProfileOverlay();
   }
 
-  // 已登录的账号补上登录手机号 / 邮箱和密码（账号不变，订单和余额都在）。
+  // 已登录的账号补上登录手机号和密码（账号不变，订单和余额都在）。
   function renderProfileCompleteForm() {
     if (!window.MakkieAccountAuth) return;
     window.MakkieAccountAuth.render(profileOverlayBody, {
