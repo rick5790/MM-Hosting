@@ -26,7 +26,7 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
-<script src="assets/account-auth.js?v=20261220-edit-profile4"></script>
+<script src="assets/account-auth.js?v=20261220-consent-sticky"></script>
 <script src="assets/order-history.js?v=20261220-two-groups"></script>
 <script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks2">
@@ -3820,8 +3820,7 @@ const orderPortalCopy = {
     payMethodsHead: '付款方式',
     payCountdownLabel: '剩余付款时间',
     payCountdownOver: '付款倒计时已结束，请及时付款',
-    balanceReminderTitle: '账户有可用余额',
-    balanceReminderText: '确认订单时可选择使用；余额不会自动抵扣。',
+    balanceReminderTitle: '账户余额',
     balanceUseTitle: '使用账户余额',
     balanceUseAvailable: '可用余额',
     balanceUseApply: '使用全部余额',
@@ -3938,8 +3937,7 @@ const orderPortalCopy = {
     payMethodsHead: 'Payment methods',
     payCountdownLabel: 'Time left to pay',
     payCountdownOver: 'Payment countdown has ended. Please complete payment as soon as possible.',
-    balanceReminderTitle: 'Account balance available',
-    balanceReminderText: 'Choose whether to use it at checkout. It is never applied automatically.',
+    balanceReminderTitle: 'Account balance',
     balanceUseTitle: 'Use account balance',
     balanceUseAvailable: 'Available balance',
     balanceUseApply: 'Use full balance',
@@ -4480,6 +4478,8 @@ function setProductQuantity(productId, nextQuantity) {
 
 function closeOverlay(overlay, body) {
   if (!overlay) return;
+  // 没登录就关掉「我的」：不再等着回到整糕询单。
+  if (overlay === profileOverlay) siteState.cakeResumeAfterLogin = false;
   overlay.hidden = true;
   if (body) body.innerHTML = '';
   document.body.style.overflow = '';
@@ -4526,7 +4526,6 @@ function renderBalanceReminder() {
     <div class="account-balance-reminder" role="status">
       <div class="account-balance-reminder-copy">
         <strong>${escapeHtml(c.balanceReminderTitle)}</strong>
-        ${escapeHtml(c.balanceReminderText)}
       </div>
       <span class="account-balance-reminder-amount">${escapeHtml(formatMoney(balance))}</span>
     </div>`;
@@ -4559,7 +4558,18 @@ function handleAccountAuth(auth, method) {
   if (window.MakkieAnalytics) window.MakkieAnalytics.login(method, auth);
   siteState.profileEditMode = false;
   renderShop();
+  if (resumeCakeAfterLogin()) return;
   renderProfileOverlay();
+}
+
+// 整糕询单走到确认前被要求登录的：登录完直接回到确认页，选好的款式、口味、日期都还在。
+function resumeCakeAfterLogin() {
+  if (!siteState.cakeResumeAfterLogin || !siteState.auth || !siteState.auth.user) return false;
+  closeOverlay(profileOverlay, profileOverlayBody);
+  cakeFlow.step = 'review';
+  renderCakeStep();
+  openOverlay(cakeOverlay);
+  return true;
 }
 
 // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
@@ -5110,6 +5120,7 @@ async function handleGoogleCredential(response) {
     saveSiteAuth(auth);
     if (window.MakkieAnalytics) window.MakkieAnalytics.login('google', auth);
     renderShop();
+    if (resumeCakeAfterLogin()) return;
     renderProfileOverlay();
   } catch (error) {
     alert(error.message || getOrderCopy().googleLoginFailed);
@@ -6947,6 +6958,13 @@ if (cakeOverlay) {
       // 离开日期步骤时先记住期望时间输入
       const timeEl = document.getElementById('cakePreferredTime');
       if (timeEl) cakeFlow.preferredTime = timeEl.value;
+      // 进确认页之前必须先登录：先弹登录，登录完再回来。
+      if (nextEl.getAttribute('data-cake-next') === 'review' && (!siteState.auth || !siteState.auth.user)) {
+        closeCakeOverlay();
+        renderProfileOverlay();
+        siteState.cakeResumeAfterLogin = true;
+        return;
+      }
       cakeFlow.step = nextEl.getAttribute('data-cake-next');
       renderCakeStep();
       return;

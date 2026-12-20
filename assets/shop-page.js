@@ -273,8 +273,7 @@
       payCountdownLabel: '剩余付款时间',
       payCountdownOver: '付款倒计时已结束，请及时付款',
       payAutoCancel: '请在下单后 60 小时内完成付款，到期未付款订单会自动取消。',
-      balanceReminderTitle: '账户有可用余额',
-      balanceReminderText: '确认订单时可选择使用；余额不会自动抵扣。',
+      balanceReminderTitle: '账户余额',
       balanceUseTitle: '使用账户余额',
       balanceUseAvailable: '可用余额',
       balanceUseApply: '使用全部余额',
@@ -420,8 +419,7 @@
       payCountdownLabel: 'Time left to pay',
       payCountdownOver: 'Payment countdown has ended. Please complete payment as soon as possible.',
       payAutoCancel: 'Please pay within 60 hours of placing your order. Unpaid orders are cancelled automatically.',
-      balanceReminderTitle: 'Account balance available',
-      balanceReminderText: 'Choose whether to use it at checkout. It is never applied automatically.',
+      balanceReminderTitle: 'Account balance',
       balanceUseTitle: 'Use account balance',
       balanceUseAvailable: 'Available balance',
       balanceUseApply: 'Use full balance',
@@ -1899,7 +1897,6 @@
       <div class="account-balance-reminder" role="status">
         <div class="account-balance-reminder-copy">
           <strong>${escapeHtml(c.balanceReminderTitle)}</strong>
-          ${escapeHtml(c.balanceReminderText)}
         </div>
         <span class="account-balance-reminder-amount">${escapeHtml(formatMoney(balance))}</span>
       </div>`;
