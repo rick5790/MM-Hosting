@@ -26,7 +26,7 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
-<script src="assets/account-auth.js?v=20261220-contact-chips"></script>
+<script src="assets/account-auth.js?v=20261220-edit-profile"></script>
 <script src="assets/order-history.js?v=20261220-two-groups"></script>
 <script src="assets/tasting-book.js?v=20261220-first-date"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
@@ -4562,6 +4562,33 @@ function handleAccountAuth(auth, method) {
   renderProfileOverlay();
 }
 
+// 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
+function renderProfileEditForm() {
+  if (!window.MakkieAccountAuth) return;
+  const user = (siteState.auth && siteState.auth.user) || {};
+  window.MakkieAccountAuth.render(profileOverlayBody, {
+    mode: 'edit',
+    user,
+    nickname: getSavedNickname(),
+    // Google 账号的邮箱由 Google 提供，不在这里改。
+    hideEmail: user.login_type === 'google',
+    lang: getUiLang() === 'zh' ? 'zh' : 'en',
+    request: siteApiRequest,
+    // 昵称沿用原来「修改昵称」的保存方式。
+    saveNickname: async (nickname) => saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
+      method: 'POST',
+      body: { client_id: getSiteClientId(), profile: { nickname } }
+    })),
+    onAuth: (auth) => {
+      saveSiteAuth(auth);
+      renderShop();
+      renderProfileOverlay();
+    },
+    onBack: renderProfileOverlay,
+    copy: getOrderCopy()
+  });
+}
+
 // 已登录的账号补手机号或邮箱（账号不变，订单和余额都在）。
 function renderProfileCompleteForm() {
   if (!window.MakkieAccountAuth) return;
@@ -4663,10 +4690,10 @@ function renderProfileLoggedIn() {
             <div class="profile-head-name">${escapeHtml(identityValue)}</div>
           </div>
         </div>
-        <button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>
+        ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getUiLang() === 'zh' ? 'zh' : 'en') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
       </div>
       ${renderBalanceReminder()}
-      ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(siteState.auth && siteState.auth.user, getUiLang() === 'zh' ? 'zh' : 'en') : ''}
+      ${renderTastingBookEntry()}
       <div class="portal-divider"></div>
       <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
       <div id="myOrdersSection">${renderMyOrdersSection()}</div>
@@ -4674,7 +4701,6 @@ function renderProfileLoggedIn() {
         <span>${escapeHtml(c.viewHistory)}</span>
         <span class="profile-history-arrow">›</span>
       </button>
-      ${renderTastingBookEntry()}
       <div class="profile-logout-row">
         <button class="profile-logout-btn" type="button" data-profile-action="logout">${escapeHtml(c.logout)}</button>
       </div>
@@ -5655,6 +5681,8 @@ document.addEventListener('click', async (event) => {
       siteState.profileEditMode = true;
       renderProfileOverlay();
       renderGoogleButton();
+    } else if (act === 'account-edit') {
+      renderProfileEditForm();
     } else if (act === 'complete') {
       renderProfileCompleteForm();
     } else if (act === 'logout') {

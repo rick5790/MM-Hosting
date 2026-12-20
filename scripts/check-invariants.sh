@@ -53,7 +53,7 @@ want assets/shop-page.js "if (getCartTotalQuantity() <= 0) return;" \
   '确认订单事件仍需保留空购物车防护，避免通过脚本或事件绕过 disabled 状态'
 want assets/subpages.css '.shop-submit-button:disabled{background:#b8afa9;' \
   '空购物车的确认按钮需要有明确的禁用视觉和不可点击光标'
-want shop.html 'assets/shop-page.js?v=20261220-contact-chips' \
+want shop.html 'assets/shop-page.js?v=20261220-edit-profile' \
   '空购物车确认按钮变更必须刷新 shop-page.js 缓存'
 
 # ---------- 下单卡片的丝绸背景 ----------
