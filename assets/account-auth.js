@@ -72,6 +72,10 @@
       '.acct-fields{display:flex;flex-direction:column;gap:.9rem;}',
       '.acct-field{display:flex;flex-direction:column;gap:.45rem;text-align:left;}',
       '.acct-field > .portal-label{text-align:center;}',
+      // 输入框里的字和提示文字（「例如 626-555-0100」）也居中。
+      '.acct-field .portal-input{text-align:center;}',
+      // Google 登录和下面的手机号 / 邮箱框之间拉开一些：两个「或」离得太近会混在一起。
+      '.portal-or.acct-or-wide{margin:2rem 0 1.8rem;}',
       '.acct-field.is-invalid .portal-input{border-color:#b4442f;}',
       '.acct-error{min-height:0;font-size:12.5px;line-height:1.5;color:#b4442f;}',
       '.acct-error:empty{display:none;}',
@@ -185,7 +189,7 @@
 
     var google = opts.wechat
       ? '<div class="portal-wechat-hint">' + esc(host.wechatNoGoogle) + '</div>'
-      : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or"><span>' + esc(host.or) + '</span></div>';
+      : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or acct-or-wide"><span>' + esc(host.or) + '</span></div>';
     body.innerHTML = head + google
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
       + contactGroup(text, values, false)
