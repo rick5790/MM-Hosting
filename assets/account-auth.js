@@ -1,13 +1,14 @@
-// 登录弹窗里的「登录 / 注册」表单：邮箱或手机号 + 密码（注册多一个确认密码和昵称）。
+// 登录弹窗里的「登录 / 注册」表单：手机号 + 密码（注册多一个确认密码和昵称）。
+// 不提供邮箱 + 密码：想用邮箱的顾客直接点 Google 登录，本来就不用密码。
 // 首页（index.html）和下单页（assets/shop-page.js）共用这一份，沿用弹窗现有的 portal-* 样式和配色。
 // Google 登录和「只用昵称下单」仍由各页原来的代码处理：这里只负责画出它们的位置。
 //
 // 后台需要两个接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
-//   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname },
+//   POST /api/auth/register        { identifier, identifier_type: 'phone', password, client_id, profile: { nickname },
 //                                    accepted_policy: true, policy_version }
 //   POST /api/auth/password-login  { identifier, password, client_id }
 //   POST /api/auth/complete-profile（已登录）{ identifier, password, accepted_policy: true, policy_version }
-//     给现有账号补登录手机号 / 邮箱和密码，账号本身不变。
+//     给现有账号补登录手机号和密码，账号本身不变。
 (function (root) {
   'use strict';
 
@@ -17,36 +18,36 @@
   var COPY = {
     zh: {
       tabLogin: '登录', tabRegister: '注册',
-      idLabel: '邮箱或手机号', idPlaceholder: '邮箱地址或手机号',
+      idLabel: '手机号', idPlaceholder: '例如 626-555-0100',
       pwLabel: '密码', pwPlaceholderLogin: '请输入密码', pwPlaceholderNew: '至少 8 位',
       pw2Label: '确认密码', pw2Placeholder: '请再输入一次密码',
       submitLogin: '登录', submitRegister: '注册',
-      nicknameOnly: '不注册，只用昵称下单', backToAccount: '用邮箱或手机号登录',
+      nicknameOnly: '不注册，只用昵称下单', backToAccount: '用手机号登录',
       show: '显示密码', hide: '隐藏密码',
-      errId: '请输入有效的邮箱或手机号', errPwEmpty: '请输入密码', errPwShort: '密码至少 8 位',
+      errId: '请输入有效的手机号', errPwEmpty: '请输入密码', errPwShort: '密码至少 8 位',
       errPw2: '两次输入的密码不一致', errNick: '请填写昵称',
       failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试',
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       idNote: '仅用于登录账号，以及订单和取货联系。', errConsent: '请先阅读并勾选同意',
-      completeEntry: '完善资料：设置登录手机号或邮箱', completeTitle: '完善资料',
-      completeSub: '补上手机号或邮箱并设置密码，之后可以用它登录这个账号，订单和余额都不变。',
+      completeEntry: '完善资料：设置登录手机号', completeTitle: '完善资料',
+      completeSub: '补上手机号并设置密码，之后可以用它登录这个账号，订单和余额都不变。',
       completeSubmit: '保存', back: '返回', loginAccount: '登录账号', failComplete: '保存失败，请稍后再试'
     },
     en: {
       tabLogin: 'Sign in', tabRegister: 'Sign up',
-      idLabel: 'Email or phone', idPlaceholder: 'Email address or phone number',
+      idLabel: 'Phone number', idPlaceholder: 'e.g. 626-555-0100',
       pwLabel: 'Password', pwPlaceholderLogin: 'Enter your password', pwPlaceholderNew: 'At least 8 characters',
       pw2Label: 'Confirm password', pw2Placeholder: 'Enter the password again',
       submitLogin: 'Sign in', submitRegister: 'Sign up',
-      nicknameOnly: 'Skip sign-up and order with a nickname', backToAccount: 'Sign in with email or phone',
+      nicknameOnly: 'Skip sign-up and order with a nickname', backToAccount: 'Sign in with a phone number',
       show: 'Show password', hide: 'Hide password',
-      errId: 'Enter a valid email or phone number', errPwEmpty: 'Enter your password',
+      errId: 'Enter a valid phone number', errPwEmpty: 'Enter your password',
       errPwShort: 'Use at least 8 characters', errPw2: 'The passwords don’t match', errNick: 'Enter a nickname',
       failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.',
       legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ', legalTerms: 'Terms & Conditions', legalAfter: '',
       idNote: 'Used only to sign you in and to contact you about orders and pickup.', errConsent: 'Please read and tick the box to continue',
-      completeEntry: 'Complete your profile: add a sign-in phone or email', completeTitle: 'Complete your profile',
-      completeSub: 'Add a phone number or email and set a password. You can then use it to sign in to this same account. Your orders and balance stay the same.',
+      completeEntry: 'Complete your profile: add a sign-in phone number', completeTitle: 'Complete your profile',
+      completeSub: 'Add a phone number and set a password. You can then use it to sign in to this same account. Your orders and balance stay the same.',
       completeSubmit: 'Save', back: 'Back', loginAccount: 'Sign-in account', failComplete: 'Could not save. Please try again.'
     }
   };
@@ -57,10 +58,9 @@
     });
   };
 
-  // 邮箱或手机号：手机号去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
+  // 只认手机号：去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
   var parseIdentifier = function (raw) {
     var value = String(raw || '').trim();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return { type: 'email', value: value.toLowerCase() };
     var digits = value.replace(/[\s\-().]/g, '');
     if (/^\+?\d{7,15}$/.test(digits)) return { type: 'phone', value: digits };
     return null;
@@ -143,13 +143,13 @@
     var head = '<div class="portal-title" id="profileOverlayTitle">' + esc(host.profileTitle) + '</div>'
       + '<div class="portal-sub">' + esc(host.profileSub) + '</div>';
 
-    // 完善资料：已登录的老账号补上登录手机号 / 邮箱和密码。
+    // 完善资料：已登录的老账号补上登录手机号和密码。
     if (state.tab === 'complete') {
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
         + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
-          + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
+        + field('identifier', text.idLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="identifier" '
+          + 'autocomplete="tel" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
           + esc(values.identifier) + '"><span class="acct-note">' + esc(text.idNote) + '</span>')
         + field('password', text.pwLabel, passwordInput('password', text.pwPlaceholderNew, 'new-password', values.password, text))
         + field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password', values.confirm, text))
@@ -194,8 +194,8 @@
     body.innerHTML = head + google
       + '<div class="acct-tabs" role="tablist">' + tab('login', text.tabLogin) + tab('register', text.tabRegister) + '</div>'
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-      + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
-        + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
+      + field('identifier', text.idLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="identifier" '
+        + 'autocomplete="tel" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
         + esc(values.identifier) + '">' + (register ? '<span class="acct-note">' + esc(text.idNote) + '</span>' : ''))
       + (register ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
         + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
@@ -204,7 +204,7 @@
       + (register ? field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password',
         values.confirm, text)) : '')
       + '</div>'
-      // 注册要收集邮箱或手机号：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
+      // 注册要收集手机号：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
       + (register ? '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
         + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
         + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
