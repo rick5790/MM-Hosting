@@ -25,7 +25,8 @@
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
-      phoneOnFile: '联系方式'
+      phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
+      addPhoneTitle: '添加手机号', addEmailTitle: '添加邮箱', addSub: '账号还是现在这个，订单和余额都不变。'
     },
     en: {
       phoneLabel: 'Phone number', phonePlaceholder: 'e.g. 626-555-0100',
@@ -40,7 +41,8 @@
       legalTerms: 'Terms & Conditions', legalAfter: '',
       completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
-      phoneOnFile: 'Contact'
+      phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
+      addPhoneTitle: 'Add a phone number', addEmailTitle: 'Add an email', addSub: 'Your account, orders and balance stay the same.'
     }
   };
 
@@ -112,7 +114,14 @@
       '.acct-consent-row{display:flex;align-items:flex-start;gap:.6rem;font-size:13px;line-height:1.6;color:#6f5a4d;cursor:pointer;}',
       '.acct-consent-row input{flex:none;width:18px;height:18px;margin:.12rem 0 0;accent-color:#2d1f0f;}',
       '.acct-consent-row a{color:#2d1f0f;text-decoration:underline;text-underline-offset:3px;}',
-      '.acct-submit[disabled]{opacity:.6;cursor:default;}'
+      '.acct-submit[disabled]{opacity:.6;cursor:default;}',
+      '.acct-chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.2rem 0 .4rem;}',
+      '.acct-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.45rem .8rem;border-radius:999px;border:1px solid rgba(124,101,97,.16);',
+      'background:rgba(255,255,255,.7);font:inherit;font-size:13px;font-weight:700;color:#5f4c3d;}',
+      '.acct-chip i{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;',
+      'background:#5a7c61;color:#fff;font-size:10px;font-style:normal;line-height:1;}',
+      'button.acct-chip{cursor:pointer;border-style:dashed;color:#8a5a1f;-webkit-tap-highlight-color:transparent;}',
+      'button.acct-chip:hover{background:rgba(124,101,97,.08);}'
     ].join('');
     document.head.appendChild(style);
   };
@@ -128,9 +137,10 @@
       + esc(values.email) + '">');
   };
   // 手机号和邮箱二选一：一个框里先选「手机号 / 邮箱」，下面只显示选中的那一栏。
-  // onlyPhone：Google 账号补资料时邮箱由 Google 提供，没有切换，只填手机号。
-  var contactGroup = function (text, values, onlyPhone) {
-    var kind = onlyPhone ? 'phone' : values.kind;
+  // only：'phone' / 'email' 时没有切换，只填这一项（补缺的那一项；Google 账号的邮箱由 Google 提供，只补手机号）。
+  var contactGroup = function (text, values, only) {
+    var onlyPhone = only;
+    var kind = only || values.kind;
     var input = kind === 'email' ? emailField(text, values)
       : field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
         + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">');
@@ -152,16 +162,31 @@
       + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>';
   };
 
+  // 「我的」里点的是补哪一项：点「添加邮箱 / 添加手机号」时记下，打开完善资料表单时只问这一项。
+  var wantKind = '', lastUser = null;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', function (event) {
+      var button = event.target && event.target.closest && event.target.closest('[data-profile-action="complete"]');
+      if (button) wantKind = button.getAttribute('data-acct-want') || '';
+    }, true);
+  }
+  var onlyKind = function (opts) {
+    if (opts.hideEmail) return 'phone';
+    return wantKind === 'phone' || wantKind === 'email' ? wantKind : '';
+  };
+
   var draw = function (body) {
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'], host = opts.copy || {};
     var values = state.values;
 
     // 完善资料：已登录的账号补手机号，邮箱选填（Google 账号的邮箱由 Google 提供，不显示这一栏）。
     if (state.view === 'complete') {
-      body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
-        + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
+      var only = onlyKind(opts);
+      body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">'
+        + esc(only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle)) + '</div>'
+        + '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + contactGroup(text, values, opts.hideEmail) + '</div>'
+        + contactGroup(text, values, only) + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
@@ -226,7 +251,7 @@
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
     if (state.busy) return;
     var complete = state.view === 'complete';
-    var kind = complete && opts.hideEmail ? 'phone' : state.values.kind;
+    var kind = (complete && onlyKind(opts)) || state.values.kind;
     var names = complete ? [kind, 'consent'] : [kind, 'nickname', 'consent'];
     var firstBad = '';
     names.forEach(function (name) {
@@ -249,6 +274,8 @@
     var payload = { accepted_policy: true, policy_version: POLICY_VERSION };
     if (kind === 'email') payload.email = state.values.email.trim();
     else payload.phone = parsePhone(state.values.phone);
+    // 已有手机号再补邮箱：把手机号一起带上，后台仍然按手机号认这个账号，不会改成按邮箱认。
+    if (complete && kind === 'email' && lastUser && lastUser.phone) payload.phone = String(lastUser.phone);
     if (!complete) {
       payload.client_id = opts.clientId;
       payload.profile = { nickname: state.values.nickname.trim() };
@@ -383,14 +410,21 @@
 
   root.MakkieAccountAuth = {
     parsePhone: parsePhone,
-    // 「我的」里的一行：手机号和邮箱都没有的账号显示「完善资料」入口，留过的显示联系方式。
+    // 「我的」里的一行：手机号和邮箱都没有的账号显示「完善资料」入口；留过的不显示号码本身，
+    // 只显示「手机号 ✓ / 邮箱 ✓」，缺的那一项是「添加」按钮。
     entryHtml: function (user, lang) {
       var text = COPY[lang === 'en' ? 'en' : 'zh'];
       if (!user) return '';
-      var contact = [user.phone, user.email].filter(Boolean).join(' · ');
-      if (contact) {
-        return '<div class="portal-sub" style="margin:.2rem 0 .4rem;text-align:left">' + esc(text.phoneOnFile) + '：'
-          + esc(contact) + '</div>';
+      injectStyle();
+      lastUser = user;
+      if (user.phone || user.email) {
+        var chip = function (kind, label, has) {
+          return has
+            ? '<span class="acct-chip" title="' + esc(label + ' ' + text.onFile) + '">' + esc(label) + '<i aria-hidden="true">✓</i></span>'
+            : '<button class="acct-chip" type="button" data-profile-action="complete" data-acct-want="' + kind + '">+ '
+              + esc(text.add) + (lang === 'en' ? ' ' : '') + esc(lang === 'en' ? label.toLowerCase() : label) + '</button>';
+        };
+        return '<div class="acct-chips">' + chip('phone', text.phoneLabel, !!user.phone) + chip('email', text.emailLabel, !!user.email) + '</div>';
       }
       return '<button class="profile-history-entry" type="button" data-profile-action="complete"><span>'
         + esc(text.completeEntry) + '</span><span class="profile-history-arrow">›</span></button>';

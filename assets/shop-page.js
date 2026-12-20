@@ -1322,13 +1322,13 @@
         </div>
         ${renderBalanceReminder()}
         ${window.MakkieAccountAuth ? window.MakkieAccountAuth.entryHtml(state.auth && state.auth.user, getLang() === 'en' ? 'en' : 'zh') : ''}
+        <div class="portal-divider"></div>
+        <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
+        <div id="myOrdersSection">${renderMyOrdersSection()}</div>
         <button class="profile-history-entry" type="button" data-profile-view="history">
           <span>${escapeHtml(c.viewHistory)}</span>
           <span class="profile-history-arrow">›</span>
         </button>
-        <div class="portal-divider"></div>
-        <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
-        <div id="myOrdersSection">${renderMyOrdersSection()}</div>
         <div class="profile-logout-row">
           <button class="profile-logout-btn" type="button" data-profile-action="logout">${escapeHtml(c.logout)}</button>
         </div>
