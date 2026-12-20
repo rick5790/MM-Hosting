@@ -224,6 +224,26 @@
   }
 }
 
+/* A small tick on desserts the signed-in customer has already tried (added by tasting-book.js). */
+.mc-eaten {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(251, 246, 236, .92);
+  border: 1.5px solid var(--mc-category-ink, #5a3626);
+  color: var(--mc-category-ink, #5a3626);
+  box-shadow: 0 1px 3px rgba(58, 38, 24, .18);
+  pointer-events: none;
+}
+.mc-eaten svg { width: 12px; height: 12px; }
+
 /* Tasting book: the same stamp, showing the year and month a dessert was first tried. */
 .mc-stamp.tb-stamp {
   right: 2px;

@@ -28,9 +28,9 @@
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/account-auth.js?v=20261220-edit-profile4"></script>
 <script src="assets/order-history.js?v=20261220-two-groups"></script>
-<script src="assets/tasting-book.js?v=20261220-stamp-down"></script>
-<link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-stamp-fill">
-<script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
+<script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
+<link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks">
+<script src="assets/collection-redesign.js?v=20261220-eaten-ticks" defer></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -5047,6 +5047,8 @@ async function loadMyOrders() {
   } finally {
     siteState.myOrdersLoading = false;
     refreshMyOrdersSection();
+    // 图鉴里吃过的款打勾，用的就是刚取到的订单。
+    if (window.MakkieTastingBook && !siteState.myOrdersError) window.MakkieTastingBook.useOrders(siteState.myOrders);
   }
 }
 
@@ -5406,6 +5408,7 @@ async function logoutSite() {
   siteState.auth = null;
   siteState.myOrders = [];
   siteState.myCakeOrders = [];
+  if (window.MakkieTastingBook) window.MakkieTastingBook.useOrders([]); // 图鉴里的小勾跟着拿掉
   siteState.profileEditMode = false;
   siteState.profileView = 'main';
   try {

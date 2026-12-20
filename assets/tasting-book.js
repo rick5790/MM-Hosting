@@ -7,9 +7,9 @@
 
   var COPY = {
     zh: { unlocked: '已解锁', first: '首次品尝',
-      diary: '品鉴日记', more: '更多', none: '完成第一单后，这里会记下你尝过的每一款甜品。', entry: '品鉴手册' },
+      none: '完成第一单后，这里会记下你尝过的每一款甜品。', entry: '品鉴手册' },
     en: { unlocked: 'Unlocked', first: 'First tasted',
-      diary: 'Tasting Diary', more: 'More', none: 'After your first completed order, every dessert you have tried shows up here.',
+      none: 'After your first completed order, every dessert you have tried shows up here.',
       entry: 'Tasting Book' }
   };
 
@@ -37,12 +37,6 @@
       '.tb-card .menu-dessert-image{border-radius:16px 16px 0 0;}',
       '.tb-card .menu-dessert-name{padding:.6rem .55rem .7rem;}',
       // 首次品尝的年月：盖在图片右下角，用的就是图鉴里「热销产品」那枚花边章（样式在 collection-redesign.css 的 .mc-stamp.tb-stamp）。
-      '.tb-diary-title{margin:1.4rem .15rem .6rem;font-size:15px;font-weight:800;color:#2d1f0f;}',
-      '.tb-day{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.75rem;padding:.6rem .15rem;border-top:1px dashed rgba(124,101,97,.18);',
-      'font-size:13px;line-height:1.6;color:#4f423b;}',
-      '.tb-day b{color:#2d1f0f;font-weight:800;}',
-      '.tb-more{display:block;width:100%;margin-top:.5rem;padding:.75rem 1rem;border-radius:999px;border:1px solid rgba(124,101,97,.2);',
-      'background:transparent;font:inherit;font-size:14px;font-weight:700;color:#5f4c3d;cursor:pointer;}',
       // 盖章：每次打开手册，卡片滑进视野时章从上面落下来、压一下、回弹。
       '.tb-stamp.tb-wait{opacity:0;}',
       '.tb-stamp.tb-in{animation:tbStampDown .46s cubic-bezier(.2,.9,.3,1.2) both;}',
@@ -98,17 +92,6 @@
     return { flat: flat, days: days };
   };
 
-  var DIARY_PAGE = 5;
-  if (typeof document !== 'undefined' && document.addEventListener) {
-    document.addEventListener('click', function (event) {
-      var more = event.target && event.target.closest && event.target.closest('[data-tb-more]');
-      if (!more) return;
-      var hidden = more.parentNode.querySelectorAll('.tb-day[hidden]');
-      Array.prototype.forEach.call(hidden, function (row, index) { if (index < DIARY_PAGE) row.hidden = false; });
-      if (hidden.length <= DIARY_PAGE) more.hidden = true;
-    });
-  }
-
   // 手册画出来以后给章排上「盖下去」：进了视野才盖，同时进来的一个接一个。
   var armStamps = function () {
     var stamps = document.querySelectorAll('.tb-stamp.tb-wait');
@@ -135,7 +118,91 @@
     Array.prototype.forEach.call(stamps, function (el) { observer.observe(el); });
   };
 
+  // —— 图鉴里的小勾 ——
+  // 登录用户吃过的款，在图鉴卡片（assets/collection-redesign.js 画的 .mc-card）右上角打一个小勾。
+  // 订单从后台取一次（已完成的甜品订单），没登录、取不到就什么都不显示。
+  var API = 'https://admin.makkiemua.com';
+  var eatenKeys = null, eatenLoading = null;
+  var readAuth = function () {
+    try { return JSON.parse(localStorage.getItem('makkie.web.auth') || 'null'); } catch (error) { return null; }
+  };
+  var keysFromOrders = function (orders) {
+    var keys = [];
+    (orders || []).forEach(function (order) {
+      if (String(order.status || '') !== 'completed' || order.transfer_status === 'transferred') return;
+      (Array.isArray(order.items) ? order.items : []).forEach(function (line) {
+        var key = norm(line.title || line.name);
+        if (key && keys.indexOf(key) === -1) keys.push(key);
+      });
+    });
+    return keys;
+  };
+  var loadEaten = function () {
+    if (eatenKeys) return Promise.resolve(eatenKeys);
+    if (eatenLoading) return eatenLoading;
+    var auth = readAuth();
+    if (!auth || !auth.user || !auth.user.id || typeof fetch !== 'function') return Promise.resolve([]);
+    eatenLoading = fetch(API + '/api/orders/user/' + encodeURIComponent(auth.user.id), {
+      credentials: 'include',
+      headers: auth.token ? { authorization: 'Bearer ' + auth.token } : {}
+    }).then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var data = payload && (payload.data !== undefined ? payload.data : payload);
+        eatenKeys = keysFromOrders(data && data.orders);
+        return eatenKeys;
+      })
+      .catch(function () { eatenLoading = null; return []; });
+    return eatenLoading;
+  };
+  var TICK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+    + 'aria-hidden="true"><path d="M2.2 6.4 4.9 9 9.8 3.4"/></svg>';
+  var tickCards = function (keys) {
+    var en = document.documentElement.lang && document.documentElement.lang.toLowerCase().indexOf('en') === 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.mc-card[data-mc-names]'), function (cardEl) {
+      var names = cardEl.getAttribute('data-mc-names').split('|').map(norm).filter(Boolean);
+      var eaten = keys.some(function (key) {
+        return names.indexOf(key) !== -1 || names.some(function (name) { return sameDessert(name, key); });
+      });
+      var frame = cardEl.querySelector('.mc-polaroid'), old = cardEl.querySelector('.mc-eaten');
+      if (!eaten || !frame) { if (old) old.parentNode.removeChild(old); return; }
+      if (old) return;
+      var tick = document.createElement('span');
+      tick.className = 'mc-eaten';
+      tick.setAttribute('role', 'img');
+      tick.setAttribute('aria-label', en ? 'Tried' : '吃过');
+      tick.title = en ? 'Tried' : '吃过';
+      tick.innerHTML = TICK;
+      frame.appendChild(tick);
+    });
+  };
+  var markCollection = function () {
+    if (!document.querySelector('.mc-card[data-mc-names]')) return;
+    loadEaten().then(function (keys) { if (keys.length) tickCards(keys); });
+  };
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    // 图鉴画好、换语言重画、登录状态变了以后都重新打一遍。
+    var queued = 0;
+    var queue = function () { clearTimeout(queued); queued = setTimeout(markCollection, 80); };
+    var watch = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-collection-redesign-content]'), function (host) {
+        if (host.__tbWatched || typeof MutationObserver !== 'function') return;
+        host.__tbWatched = true;
+        new MutationObserver(function (records) {
+          // 自己加的小勾不算
+          if (records.some(function (r) { return !(r.target.closest && r.target.closest('.mc-polaroid')); })) queue();
+        }).observe(host, { childList: true, subtree: true });
+      });
+      queue();
+    };
+    document.addEventListener('makkie:collectionready', watch);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+  }
+
   root.MakkieTastingBook = {
+    // 登录、退出或订单有变化后调：丢掉缓存重新取，重新打勾。
+    refreshCollectionTicks: function () { eatenKeys = null; eatenLoading = null; markCollection(); },
+    // 页面自己已经取到订单时直接给过来，不用再请求一次；退出登录时给空数组，小勾全部拿掉。
+    useOrders: function (orders) { eatenKeys = keysFromOrders(orders); eatenLoading = null; tickCards(eatenKeys); },
     // 「我的」主界面入口上显示的进度：{ done, total }
     progress: function (orders, groups) {
       var data = build(orders, groups);
@@ -178,11 +245,6 @@
           + got + ' / ' + (group.items || []).length + '</span></div>' + (cards ? '<div class="tb-grid">' + cards + '</div>' : '') + '</section>';
       }).join('');
 
-      var diary = data.days.map(function (day, index) {
-        return '<div class="tb-day"' + (index >= DIARY_PAGE ? ' hidden' : '') + '><b>' + esc(helpers.formatOrderDate(day.raw)) + '</b><span>'
-          + esc(day.entries.map(function (e) { return label(e.item); }).join(lang === 'en' ? ', ' : '、')) + '</span></div>';
-      }).join('');
-
       // 这里只返回 HTML；等页面把它放进去以后再排盖章。
       setTimeout(armStamps, 0);
       return '<div class="tb-root">'
@@ -190,8 +252,6 @@
         + '<div class="tb-bar"><i style="width:' + (total ? Math.round(done / total * 100) : 0) + '%"></i></div>'
         + (done ? '' : '<div class="tb-empty">' + esc(text.none) + '</div>') + '</div>'
         + sections
-        + (diary ? '<div class="tb-diary"><div class="tb-diary-title">' + esc(text.diary) + '</div>' + diary
-          + '<button class="tb-more" type="button" data-tb-more' + (data.days.length > DIARY_PAGE ? '' : ' hidden') + '>' + esc(text.more) + '</button></div>' : '')
         + '</div>';
     }
   };
