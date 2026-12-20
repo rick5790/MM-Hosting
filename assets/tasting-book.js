@@ -6,9 +6,9 @@
   'use strict';
 
   var COPY = {
-    zh: { unlocked: '已解锁', first: '首次', times: function (n) { return n + ' 次'; },
+    zh: { unlocked: '已解锁', first: '首次品尝',
       diary: '品鉴日记', more: '更多', none: '完成第一单后，这里会记下你尝过的每一款甜品。', entry: '品鉴手册' },
-    en: { unlocked: 'Unlocked', first: 'First', times: function (n) { return n + (n === 1 ? ' time' : ' times'); },
+    en: { unlocked: 'Unlocked', first: 'First tasted',
       diary: 'Tasting Diary', more: 'More', none: 'After your first completed order, every dessert you have tried shows up here.',
       entry: 'Tasting Book' }
   };
@@ -126,7 +126,7 @@
           return '<article class="menu-dessert-card tb-card">'
             + '<div class="menu-dessert-media"><img class="menu-dessert-image" src="' + esc(item.image || '') + '" alt="" loading="lazy"></div>'
             + '<div class="menu-dessert-name">' + esc(label(item)) + '</div>'
-            + '<div class="tb-when">' + esc(text.first + ' ' + helpers.formatOrderDate(entry.firstRaw) + ' · ' + text.times(entry.times))
+            + '<div class="tb-when">' + esc(text.first + ' ' + helpers.formatOrderDate(entry.firstRaw))
             + '</div></article>';
         }).join('');
         return '<section class="tb-group"><div class="tb-group-title"><strong>' + esc(group.title || '') + '</strong><span>'

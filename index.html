@@ -28,7 +28,7 @@
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/account-auth.js?v=20261220-contact-chips"></script>
 <script src="assets/order-history.js?v=20261220-two-groups"></script>
-<script src="assets/tasting-book.js?v=20261220-tasting-book"></script>
+<script src="assets/tasting-book.js?v=20261220-first-date"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261208-merged-descriptions">
 <script src="assets/collection-redesign.js?v=20261208-merged-descriptions" defer></script>
 <script type="application/ld+json">
@@ -4702,7 +4702,7 @@ function renderTastingBookEntry() {
   if (!progress.total) return '';
   return `
       <button class="profile-history-entry" type="button" data-profile-view="tasting" data-tasting-entry>
-        <span>${escapeHtml(window.MakkieTastingBook.entryLabel(getUiLang() === 'zh' ? 'zh' : 'en'))}</span>
+        <span style="display:inline-flex;align-items:center;gap:.55rem;"><img src="assets/images/brand/tasting-book-icon.png?v=20261220" alt="" width="34" height="34" style="display:block;flex:none;">${escapeHtml(window.MakkieTastingBook.entryLabel(getUiLang() === 'zh' ? 'zh' : 'en'))}</span>
         <span class="profile-history-arrow">${siteState.myOrdersLoading ? '' : `${progress.done} / ${progress.total} `}›</span>
       </button>`;
 }
