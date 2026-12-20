@@ -1,53 +1,47 @@
-// 登录弹窗里的「登录 / 注册」表单：邮箱或手机号 + 密码（注册多一个确认密码和昵称）。
-// 首页（index.html）和下单页（assets/shop-page.js）共用这一份，沿用弹窗现有的 portal-* 样式和配色。
+// 登录弹窗里「留手机号或邮箱」的表单，以及「我的」里的「完善资料」。首页和下单页共用。
+// 不用密码（顾客会忘）：手机号和邮箱至少填一个，再加昵称。系统按「这台设备上的这个浏览器」记住账号，
+// 后台靠手机号 / 邮箱把同一个顾客的订单认到一起，并记下登录时的 IP 和设备类型作参考。
 // Google 登录和「只用昵称下单」仍由各页原来的代码处理：这里只负责画出它们的位置。
 //
-// 后台需要两个接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
-//   POST /api/auth/register        { identifier, identifier_type: 'email'|'phone', password, client_id, profile: { nickname },
-//                                    accepted_policy: true, policy_version }
-//   POST /api/auth/password-login  { identifier, password, client_id }
-//   POST /api/auth/complete-profile（已登录）{ identifier, password, accepted_policy: true, policy_version }
-//     给现有账号补登录手机号 / 邮箱和密码，账号本身不变。
+// 后台接口，返回值与 /api/auth/local-login 相同（saveSiteAuth 能直接用）：
+//   POST /api/auth/identify          { client_id, phone?, email?, profile: { nickname }, accepted_policy: true, policy_version }
+//   POST /api/auth/complete-profile（已登录）{ phone?, email?, accepted_policy: true, policy_version }
+//   手机号和邮箱至少要有一个。
 (function (root) {
   'use strict';
 
-  // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随注册请求交给后台存档。
+  // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随请求交给后台存档。
   var POLICY_VERSION = '2026-12-19';
 
   var COPY = {
     zh: {
-      tabLogin: '登录', tabRegister: '注册',
-      idLabel: '邮箱或手机号', idPlaceholder: '邮箱地址或手机号',
-      pwLabel: '密码', pwPlaceholderLogin: '请输入密码', pwPlaceholderNew: '至少 8 位',
-      pw2Label: '确认密码', pw2Placeholder: '请再输入一次密码',
-      submitLogin: '登录', submitRegister: '注册',
-      nicknameOnly: '不注册，只用昵称下单', backToAccount: '用邮箱或手机号登录',
-      show: '显示密码', hide: '隐藏密码',
-      errId: '请输入有效的邮箱或手机号', errPwEmpty: '请输入密码', errPwShort: '密码至少 8 位',
-      errPw2: '两次输入的密码不一致', errNick: '请填写昵称',
-      failLogin: '登录失败，请检查账号和密码', failRegister: '注册失败，请稍后再试',
+      phoneLabel: '手机号', phonePlaceholder: '例如 626-555-0100',
+      emailLabel: '邮箱', emailPlaceholder: 'name@example.com',
+      phoneNote: '手机号和邮箱至少填一个。仅用于识别你的订单，以及订单和取货联系。',
+      submit: '继续', save: '保存', back: '返回',
+      nicknameOnly: '都不留，只用昵称下单', backToAccount: '留手机号或邮箱',
+      errPhone: '请输入有效的手机号', errEmail: '邮箱格式不对', errNeedOne: '手机号和邮箱至少填一个', errNick: '请填写昵称',
+      errConsent: '请先阅读并勾选同意', fail: '没有保存成功，请稍后再试',
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
-      idNote: '仅用于登录账号，以及订单和取货联系。', errConsent: '请先阅读并勾选同意',
-      completeEntry: '完善资料：设置登录手机号或邮箱', completeTitle: '完善资料',
-      completeSub: '补上手机号或邮箱并设置密码，之后可以用它登录这个账号，订单和余额都不变。',
-      completeSubmit: '保存', back: '返回', loginAccount: '登录账号', failComplete: '保存失败，请稍后再试'
+      completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
+      completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
+      phoneOnFile: '联系方式'
     },
     en: {
-      tabLogin: 'Sign in', tabRegister: 'Sign up',
-      idLabel: 'Email or phone', idPlaceholder: 'Email address or phone number',
-      pwLabel: 'Password', pwPlaceholderLogin: 'Enter your password', pwPlaceholderNew: 'At least 8 characters',
-      pw2Label: 'Confirm password', pw2Placeholder: 'Enter the password again',
-      submitLogin: 'Sign in', submitRegister: 'Sign up',
-      nicknameOnly: 'Skip sign-up and order with a nickname', backToAccount: 'Sign in with email or phone',
-      show: 'Show password', hide: 'Hide password',
-      errId: 'Enter a valid email or phone number', errPwEmpty: 'Enter your password',
-      errPwShort: 'Use at least 8 characters', errPw2: 'The passwords don’t match', errNick: 'Enter a nickname',
-      failLogin: 'Sign-in failed. Check your account and password.', failRegister: 'Sign-up failed. Please try again.',
-      legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ', legalTerms: 'Terms & Conditions', legalAfter: '',
-      idNote: 'Used only to sign you in and to contact you about orders and pickup.', errConsent: 'Please read and tick the box to continue',
-      completeEntry: 'Complete your profile: add a sign-in phone or email', completeTitle: 'Complete your profile',
-      completeSub: 'Add a phone number or email and set a password. You can then use it to sign in to this same account. Your orders and balance stay the same.',
-      completeSubmit: 'Save', back: 'Back', loginAccount: 'Sign-in account', failComplete: 'Could not save. Please try again.'
+      phoneLabel: 'Phone number', phonePlaceholder: 'e.g. 626-555-0100',
+      emailLabel: 'Email', emailPlaceholder: 'name@example.com',
+      phoneNote: 'Enter a phone number or an email, at least one. Used only to recognize your orders and to contact you about orders and pickup.',
+      submit: 'Continue', save: 'Save', back: 'Back',
+      nicknameOnly: 'Skip both and order with a nickname', backToAccount: 'Add a phone number or email',
+      errPhone: 'Enter a valid phone number', errEmail: 'That email doesn’t look right.',
+      errNeedOne: 'Enter a phone number or an email',
+      errNick: 'Enter a nickname', errConsent: 'Please read and tick the box to continue',
+      fail: 'Could not save. Please try again.',
+      legalBefore: 'I have read and agree to the ', legalPrivacy: 'Privacy Policy', legalAnd: ' and ',
+      legalTerms: 'Terms & Conditions', legalAfter: '',
+      completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
+      completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
+      phoneOnFile: 'Contact'
     }
   };
 
@@ -57,13 +51,14 @@
     });
   };
 
-  // 邮箱或手机号：手机号去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
-  var parseIdentifier = function (raw) {
+  // 手机号：去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
+  var parsePhone = function (raw) {
+    var digits = String(raw || '').trim().replace(/[\s\-().]/g, '');
+    return /^\+?\d{7,15}$/.test(digits) ? digits : '';
+  };
+  var validEmail = function (raw) {
     var value = String(raw || '').trim();
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return { type: 'email', value: value.toLowerCase() };
-    var digits = value.replace(/[\s\-().]/g, '');
-    if (/^\+?\d{7,15}$/.test(digits)) return { type: 'phone', value: digits };
-    return null;
+    return !value || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
   };
 
   var styled = false;
@@ -72,18 +67,8 @@
     styled = true;
     var style = document.createElement('style');
     style.textContent = [
-      '.acct-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 1rem;border-bottom:1px solid rgba(45,31,15,.1);}',
-      '.acct-tab{appearance:none;border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:#9a7d65;',
-      'padding:.7rem .5rem;margin-bottom:-1px;border-bottom:2px solid transparent;cursor:pointer;}',
-      '.acct-tab[aria-selected="true"]{color:#2d1f0f;border-bottom-color:#2d1f0f;}',
       '.acct-fields{display:flex;flex-direction:column;gap:.9rem;}',
       '.acct-field{display:flex;flex-direction:column;gap:.45rem;text-align:left;}',
-      '.acct-input-wrap{position:relative;display:block;}',
-      '.acct-input-wrap .portal-input{padding-right:3rem;}',
-      '.acct-eye{position:absolute;top:50%;right:.5rem;transform:translateY(-50%);width:2.25rem;height:2.25rem;border:0;',
-      'border-radius:999px;background:none;color:#9a7d65;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}',
-      '.acct-eye:hover{color:#2d1f0f;}',
-      '.acct-eye svg{width:20px;height:20px;display:block;}',
       '.acct-field.is-invalid .portal-input{border-color:#b4442f;}',
       '.acct-error{min-height:0;font-size:12.5px;line-height:1.5;color:#b4442f;}',
       '.acct-error:empty{display:none;}',
@@ -122,53 +107,53 @@
     document.head.appendChild(style);
   };
 
-  var EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
-    + 'stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>'
-    + '<circle cx="12" cy="12" r="3"/></svg>';
-
-  var field = function (name, label, inputHtml) {
+  var field = function (name, label, inputHtml, note) {
     return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
-      + inputHtml + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
+      + inputHtml + (note ? '<span class="acct-note">' + esc(note) + '</span>' : '')
+      + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
   };
-  var passwordInput = function (name, placeholder, autocomplete, value, text) {
-    return '<span class="acct-input-wrap"><input class="portal-input" type="password" data-acct-input="' + name + '" '
-      + 'autocomplete="' + autocomplete + '" placeholder="' + esc(placeholder) + '" value="' + esc(value) + '">'
-      + '<button class="acct-eye" type="button" data-acct-eye aria-label="' + esc(text.show) + '" aria-pressed="false">'
-      + EYE + '</button></span>';
+  var phoneField = function (text, values) {
+    return field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
+      + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">', text.phoneNote);
+  };
+  var emailField = function (text, values) {
+    return field('email', text.emailLabel, '<input class="portal-input" type="email" inputmode="email" data-acct-input="email" '
+      + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.emailPlaceholder) + '" value="'
+      + esc(values.email) + '">');
+  };
+  // 收集手机号 / 邮箱：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
+  var consentBlock = function (text, values) {
+    return '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
+      + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
+      + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
+      + '<a href="terms.html" data-acct-legal="terms">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
+      + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>';
   };
 
   var draw = function (body) {
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'], host = opts.copy || {};
     var values = state.values;
-    var head = '<div class="portal-title" id="profileOverlayTitle">' + esc(host.profileTitle) + '</div>'
-      + '<div class="portal-sub">' + esc(host.profileSub) + '</div>';
 
-    // 完善资料：已登录的老账号补上登录手机号 / 邮箱和密码。
-    if (state.tab === 'complete') {
+    // 完善资料：已登录的账号补手机号，邮箱选填（Google 账号的邮箱由 Google 提供，不显示这一栏）。
+    if (state.view === 'complete') {
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
         + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
-          + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
-          + esc(values.identifier) + '"><span class="acct-note">' + esc(text.idNote) + '</span>')
-        + field('password', text.pwLabel, passwordInput('password', text.pwPlaceholderNew, 'new-password', values.password, text))
-        + field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password', values.confirm, text))
-        + '</div>'
-        + '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
-        + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
-        + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
-        + '<a href="terms.html" data-acct-legal="terms">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
-        + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>'
+        + phoneField(text, values) + (opts.hideEmail ? '' : emailField(text, values)) + '</div>'
+        + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
         + '<button class="shop-secondary-button" type="button" data-acct-back>' + esc(text.back) + '</button>'
-        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.completeSubmit) + '</button>'
+        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.save) + '</button>'
         + '</div></form>';
       return;
     }
 
+    var head = '<div class="portal-title" id="profileOverlayTitle">' + esc(host.profileTitle) + '</div>'
+      + '<div class="portal-sub">' + esc(host.profileSub) + '</div>';
+
     // 只用昵称：和原来的表单一模一样，保存仍走各页自己的 data-profile-action="save"。
-    if (state.tab === 'nickname') {
+    if (state.view === 'nickname') {
       body.innerHTML = head
         + '<div class="portal-form"><label class="portal-field portal-field--center">'
         + '<span class="portal-label">' + esc(host.nickname) + '</span>'
@@ -178,45 +163,27 @@
         + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
         + '<button class="shop-submit-button" type="button" data-profile-action="save">' + esc(host.saveProfile) + '</button>'
         + '</div></div>'
-        + (opts.nicknameOnly ? '' : '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-tab="login">'
+        + (opts.nicknameOnly ? '' : '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-view="main">'
           + esc(text.backToAccount) + '</button></div>');
       return;
     }
 
-    var register = state.tab === 'register';
     var google = opts.wechat
       ? '<div class="portal-wechat-hint">' + esc(host.wechatNoGoogle) + '</div>'
       : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or"><span>' + esc(host.or) + '</span></div>';
-    var tab = function (name, label) {
-      return '<button class="acct-tab" type="button" role="tab" data-acct-tab="' + name + '" aria-selected="'
-        + (state.tab === name ? 'true' : 'false') + '">' + esc(label) + '</button>';
-    };
     body.innerHTML = head + google
-      + '<div class="acct-tabs" role="tablist">' + tab('login', text.tabLogin) + tab('register', text.tabRegister) + '</div>'
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-      + field('identifier', text.idLabel, '<input class="portal-input" type="text" inputmode="email" data-acct-input="identifier" '
-        + 'autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.idPlaceholder) + '" value="'
-        + esc(values.identifier) + '">' + (register ? '<span class="acct-note">' + esc(text.idNote) + '</span>' : ''))
-      + (register ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
-        + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
-      + field('password', text.pwLabel, passwordInput('password', register ? text.pwPlaceholderNew : text.pwPlaceholderLogin,
-        register ? 'new-password' : 'current-password', values.password, text))
-      + (register ? field('confirm', text.pw2Label, passwordInput('confirm', text.pw2Placeholder, 'new-password',
-        values.confirm, text)) : '')
+      + phoneField(text, values) + emailField(text, values)
+      + field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
+        + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">')
       + '</div>'
-      // 注册要收集邮箱或手机号：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
-      + (register ? '<div class="acct-consent" data-acct-field="consent"><label class="acct-consent-row">'
-        + '<input type="checkbox" data-acct-consent' + (values.consent ? ' checked' : '') + '><span>' + esc(text.legalBefore)
-        + '<a href="privacy.html" data-acct-legal="privacy">' + esc(text.legalPrivacy) + '</a>' + esc(text.legalAnd)
-        + '<a href="terms.html" data-acct-legal="terms">' + esc(text.legalTerms) + '</a>' + esc(text.legalAfter)
-        + '</span></label><span class="acct-error" data-acct-error="consent" role="alert"></span></div>' : '')
+      + consentBlock(text, values)
       + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
       + '<div class="portal-actions">'
       + '<button class="shop-secondary-button" type="button" data-profile-close>' + esc(host.close) + '</button>'
-      + '<button class="shop-submit-button acct-submit" type="submit">' + esc(register ? text.submitRegister : text.submitLogin)
-      + '</button></div>'
-      + '</form>'
-      + '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-tab="nickname">' + esc(text.nicknameOnly)
+      + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.submit) + '</button>'
+      + '</div></form>'
+      + '<div class="acct-link-row"><button class="acct-link" type="button" data-acct-view="nickname">' + esc(text.nicknameOnly)
       + '</button></div>';
     if (!opts.wechat && typeof opts.renderGoogle === 'function') opts.renderGoogle();
   };
@@ -224,15 +191,15 @@
   // 返回这一栏的报错文字；没问题返回 ''。
   var check = function (state, name) {
     var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'], v = state.values;
-    var register = state.tab === 'register' || state.tab === 'complete';   // 两者都是设新密码、都要勾选同意
-    if (name === 'identifier') return parseIdentifier(v.identifier) ? '' : text.errId;
-    if (name === 'nickname') return state.tab !== 'register' || v.nickname.trim() ? '' : text.errNick;
-    if (name === 'password') {
-      if (!v.password) return text.errPwEmpty;
-      return register && v.password.length < 8 ? text.errPwShort : '';
+    // 手机号和邮箱至少一个；填了的那个必须格式正确。Google 账号补资料时没有邮箱栏，手机号必填。
+    var hasPhone = !!v.phone.trim(), hasEmail = !!v.email.trim() && !(state.view === 'complete' && state.opts.hideEmail);
+    if (name === 'phone') {
+      if (hasPhone) return parsePhone(v.phone) ? '' : text.errPhone;
+      return hasEmail ? '' : (state.view === 'complete' && state.opts.hideEmail ? text.errPhone : text.errNeedOne);
     }
-    if (name === 'confirm') return !register || v.confirm === v.password ? '' : text.errPw2;
-    if (name === 'consent') return !register || v.consent ? '' : text.errConsent;
+    if (name === 'nickname') return state.view !== 'main' || v.nickname.trim() ? '' : text.errNick;
+    if (name === 'email') return validEmail(v.email) ? '' : text.errEmail;
+    if (name === 'consent') return v.consent ? '' : text.errConsent;
     return '';
   };
   var showError = function (body, name, message) {
@@ -245,9 +212,9 @@
   var submit = function (body) {
     var state = body.__acct, opts = state.opts, text = COPY[opts.lang === 'en' ? 'en' : 'zh'];
     if (state.busy) return;
-    var register = state.tab === 'register', complete = state.tab === 'complete';
-    var names = register ? ['identifier', 'nickname', 'password', 'confirm', 'consent']
-      : (complete ? ['identifier', 'password', 'confirm', 'consent'] : ['identifier', 'password']);
+    var complete = state.view === 'complete';
+    var names = complete ? ['phone', 'email', 'consent'] : ['phone', 'email', 'nickname', 'consent'];
+    if (complete && opts.hideEmail) names = ['phone', 'consent'];
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -259,38 +226,32 @@
       if (bad) bad.focus();
       return;
     }
-    var id = parseIdentifier(state.values.identifier);
     var formError = body.querySelector('[data-acct-form-error]');
     var button = body.querySelector('.acct-submit');
     state.busy = true;
     if (button) button.disabled = true;
     if (formError) formError.textContent = '';
-    var payload = register
-      ? { identifier: id.value, identifier_type: id.type, password: state.values.password, client_id: opts.clientId,
-        profile: { nickname: state.values.nickname.trim() },
-        // 留下「本人勾选同意」的记录：后台应连同时间一起存。
-        accepted_policy: true, policy_version: POLICY_VERSION }
-      : (complete
-        ? { identifier: id.value, password: state.values.password, accepted_policy: true, policy_version: POLICY_VERSION }
-        : { identifier: id.value, password: state.values.password, client_id: opts.clientId });
+    // 留下「本人勾选同意」的记录：后台连同时间一起存。
+    var payload = { phone: state.values.phone.trim() ? parsePhone(state.values.phone) : '', accepted_policy: true, policy_version: POLICY_VERSION };
+    if (!(complete && opts.hideEmail)) payload.email = state.values.email.trim();
+    if (!complete) {
+      payload.client_id = opts.clientId;
+      payload.profile = { nickname: state.values.nickname.trim() };
+    }
     Promise.resolve()
       .then(function () {
-        var path = register ? '/api/auth/register' : (complete ? '/api/auth/complete-profile' : '/api/auth/password-login');
-        return opts.request(path, { method: 'POST', body: payload });
+        return opts.request(complete ? '/api/auth/complete-profile' : '/api/auth/identify', { method: 'POST', body: payload });
       })
       .then(function (auth) {
         state.busy = false;
-        state.values.password = '';
-        state.values.confirm = '';
-        opts.onAuth(auth, register ? 'register' : (complete ? 'complete' : 'password'));
+        opts.onAuth(auth, complete ? 'complete' : 'phone');
       })
       .catch(function (error) {
         state.busy = false;
         if (button) button.disabled = false;
         // 连不上服务器时浏览器给的是英文的 Failed to fetch，换成自己的话。
         var network = !error || error instanceof TypeError || !error.message;
-        if (formError) formError.textContent = network
-          ? (register ? text.failRegister : (complete ? text.failComplete : text.failLogin)) : error.message;
+        if (formError) formError.textContent = network ? text.fail : error.message;
       });
   };
 
@@ -358,9 +319,9 @@
     body.__acctBound = true;
     body.addEventListener('click', function (event) {
       if (!body.__acct) return;
-      var tab = event.target.closest('[data-acct-tab]');
-      if (tab) {
-        body.__acct.tab = tab.getAttribute('data-acct-tab');
+      var view = event.target.closest('[data-acct-view]');
+      if (view) {
+        body.__acct.view = view.getAttribute('data-acct-view');
         draw(body);
         return;
       }
@@ -372,16 +333,6 @@
       if (legal) {
         event.preventDefault();                                // 不跳走，也不顺手把勾选框勾上
         openLegal(legal.getAttribute('data-acct-legal'), body.__acct.opts.lang === 'en' ? 'en' : 'zh', legal);
-        return;
-      }
-      var eye = event.target.closest('[data-acct-eye]');
-      if (eye) {
-        var text = COPY[body.__acct.opts.lang === 'en' ? 'en' : 'zh'];
-        var input = eye.parentNode.querySelector('input');
-        var reveal = input.type === 'password';
-        input.type = reveal ? 'text' : 'password';
-        eye.setAttribute('aria-pressed', reveal ? 'true' : 'false');
-        eye.setAttribute('aria-label', reveal ? text.hide : text.show);
       }
     });
     body.addEventListener('change', function (event) {
@@ -414,29 +365,28 @@
   };
 
   root.MakkieAccountAuth = {
-    parseIdentifier: parseIdentifier,
-    // 「我的」里的一行：还没设密码的账号显示「完善资料」入口，设过的显示登录账号。
+    parsePhone: parsePhone,
+    // 「我的」里的一行：手机号和邮箱都没有的账号显示「完善资料」入口，留过的显示联系方式。
     entryHtml: function (user, lang) {
       var text = COPY[lang === 'en' ? 'en' : 'zh'];
       if (!user) return '';
-      if (user.has_password) {
-        return user.login_identifier
-          ? '<div class="portal-sub" style="margin:.2rem 0 .4rem;text-align:left">' + esc(text.loginAccount) + '：'
-            + esc(user.login_identifier) + '</div>'
-          : '';
+      var contact = [user.phone, user.email].filter(Boolean).join(' · ');
+      if (contact) {
+        return '<div class="portal-sub" style="margin:.2rem 0 .4rem;text-align:left">' + esc(text.phoneOnFile) + '：'
+          + esc(contact) + '</div>';
       }
       return '<button class="profile-history-entry" type="button" data-profile-action="complete"><span>'
         + esc(text.completeEntry) + '</span><span class="profile-history-arrow">›</span></button>';
     },
-    // opts: { lang, wechat, nickname, nicknameOnly, clientId, request, onAuth, renderGoogle, copy }
+    // opts: { lang, wechat, nickname, nicknameOnly, mode, hideEmail, clientId, request, onAuth, onBack, renderGoogle, copy }
     render: function (body, opts) {
       injectStyle();
       var previous = body.__acct;
       body.__acct = {
         opts: opts,
-        // 每次打开都从「登录」开始（完善资料、改昵称各有自己的入口）；填过的内容留着
-        tab: opts.mode === 'complete' ? 'complete' : (opts.nicknameOnly ? 'nickname' : 'login'),
-        values: previous ? previous.values : { identifier: '', nickname: opts.nickname || '', password: '', confirm: '', consent: false },
+        // 每次打开都从留联系方式开始（完善资料、改昵称各有自己的入口）；填过的内容留着
+        view: opts.mode === 'complete' ? 'complete' : (opts.nicknameOnly ? 'nickname' : 'main'),
+        values: previous ? previous.values : { phone: '', nickname: opts.nickname || '', email: '', consent: false },
         busy: false
       };
       bind(body);
