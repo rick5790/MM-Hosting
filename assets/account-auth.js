@@ -17,7 +17,8 @@
     zh: {
       phoneLabel: '手机号', phonePlaceholder: '例如 626-555-0100',
       emailLabel: '邮箱', emailPlaceholder: 'name@example.com',
-      phoneNote: '手机号和邮箱至少填一个。仅用于识别你的订单，以及订单和取货联系。',
+      eitherLead: '手机号和邮箱，填一个就可以', eitherOr: '或',
+      phoneNote: '仅用于识别你的订单，以及订单和取货联系。',
       submit: '继续', save: '保存', back: '返回',
       nicknameOnly: '都不留，只用昵称下单', backToAccount: '留手机号或邮箱',
       errPhone: '请输入有效的手机号', errEmail: '邮箱格式不对', errNeedOne: '手机号和邮箱至少填一个', errNick: '请填写昵称',
@@ -30,7 +31,8 @@
     en: {
       phoneLabel: 'Phone number', phonePlaceholder: 'e.g. 626-555-0100',
       emailLabel: 'Email', emailPlaceholder: 'name@example.com',
-      phoneNote: 'Enter a phone number or an email, at least one. Used only to recognize your orders and to contact you about orders and pickup.',
+      eitherLead: 'Phone number or email, either one is fine', eitherOr: 'or',
+      phoneNote: 'Used only to recognize your orders and to contact you about orders and pickup.',
       submit: 'Continue', save: 'Save', back: 'Back',
       nicknameOnly: 'Skip both and order with a nickname', backToAccount: 'Add a phone number or email',
       errPhone: 'Enter a valid phone number', errEmail: 'That email doesn’t look right.',
@@ -97,7 +99,13 @@
       '.acct-legal-body p{margin:0 0 .9rem;}',
       '.acct-legal-body ul{list-style:disc;padding-left:1.3rem;margin:0 0 .9rem;}',
       '.acct-legal-body a{color:#7c6561;text-decoration:underline;}',
-      '.acct-note{font-size:12.5px;line-height:1.5;color:#8a7467;}',
+      '.acct-either{display:flex;flex-direction:column;gap:.6rem;padding:.9rem .9rem 1rem;border-radius:20px;',
+      'border:1px solid rgba(124,101,97,.14);background:rgba(124,101,97,.04);}',
+      '.acct-either-lead{margin:0 0 .1rem;text-align:center;font-size:14px;font-weight:700;color:#2d1f0f;}',
+      '.acct-either-or{display:flex;align-items:center;gap:.8rem;color:#9a7d65;font-size:13px;font-weight:700;letter-spacing:.08em;}',
+      '.acct-either-or::before,.acct-either-or::after{content:"";flex:1;height:1px;background:rgba(45,31,15,.14);}',
+      '.acct-either-or span{padding:.1rem .7rem;border-radius:999px;background:#f1e4d7;color:#5f4c3d;}',
+      '.acct-either-note{margin:.1rem 0 0;text-align:center;font-size:12.5px;line-height:1.6;color:#8a7467;}',
       '.acct-consent{display:flex;flex-direction:column;gap:.3rem;margin-top:.2rem;text-align:left;}',
       '.acct-consent-row{display:flex;align-items:flex-start;gap:.6rem;font-size:13px;line-height:1.6;color:#6f5a4d;cursor:pointer;}',
       '.acct-consent-row input{flex:none;width:18px;height:18px;margin:.12rem 0 0;accent-color:#2d1f0f;}',
@@ -107,19 +115,26 @@
     document.head.appendChild(style);
   };
 
-  var field = function (name, label, inputHtml, note) {
+  var field = function (name, label, inputHtml) {
     return '<label class="acct-field" data-acct-field="' + name + '"><span class="portal-label">' + esc(label) + '</span>'
-      + inputHtml + (note ? '<span class="acct-note">' + esc(note) + '</span>' : '')
+      + inputHtml
       + '<span class="acct-error" data-acct-error="' + name + '" role="alert"></span></label>';
-  };
-  var phoneField = function (text, values) {
-    return field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
-      + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">', text.phoneNote);
   };
   var emailField = function (text, values) {
     return field('email', text.emailLabel, '<input class="portal-input" type="email" inputmode="email" data-acct-input="email" '
       + 'autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="' + esc(text.emailPlaceholder) + '" value="'
       + esc(values.email) + '">');
+  };
+  // 手机号和邮箱是「二选一」：上面一句居中的说明，两栏之间一条「或」，下面一句居中的用途。
+  // onlyPhone：Google 账号补资料时没有邮箱栏，只剩手机号。
+  var contactGroup = function (text, values, onlyPhone) {
+    var phone = field('phone', text.phoneLabel, '<input class="portal-input" type="tel" inputmode="tel" data-acct-input="phone" '
+      + 'autocomplete="tel" placeholder="' + esc(text.phonePlaceholder) + '" value="' + esc(values.phone) + '">');
+    if (onlyPhone) return phone + '<p class="acct-either-note">' + esc(text.phoneNote) + '</p>';
+    return '<div class="acct-either"><p class="acct-either-lead">' + esc(text.eitherLead) + '</p>' + phone
+      + '<div class="acct-either-or" aria-hidden="true"><span>' + esc(text.eitherOr) + '</span></div>'
+      + emailField(text, values)
+      + '<p class="acct-either-note">' + esc(text.phoneNote) + '</p></div>';
   };
   // 收集手机号 / 邮箱：必须本人勾选同意才能提交，默认不勾。两个链接在当前页弹出小窗看全文，点窗外就回到表单。
   var consentBlock = function (text, values) {
@@ -139,7 +154,7 @@
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">' + esc(text.completeTitle) + '</div>'
         + '<div class="portal-sub">' + esc(text.completeSub) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + phoneField(text, values) + (opts.hideEmail ? '' : emailField(text, values)) + '</div>'
+        + contactGroup(text, values, opts.hideEmail) + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
@@ -173,7 +188,7 @@
       : '<div class="portal-google-block" id="googleSignInButton"></div><div class="portal-or"><span>' + esc(host.or) + '</span></div>';
     body.innerHTML = head + google
       + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-      + phoneField(text, values) + emailField(text, values)
+      + contactGroup(text, values, false)
       + field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
         + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">')
       + '</div>'
