@@ -36,15 +36,7 @@
       '.tb-card .menu-dessert-media{position:relative;overflow:visible;}',
       '.tb-card .menu-dessert-image{border-radius:16px 16px 0 0;}',
       '.tb-card .menu-dessert-name{padding:.6rem .55rem .7rem;}',
-      // 首次品尝的年月：盖在图片右下角的一枚小饼干章。画风跟 Makkie 小人一样：花边饼干形、蜡笔手绘的深棕描边、饼干色的底。
-      '.tb-stamp{position:absolute;right:.15rem;bottom:-.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;',
-      'width:54px;height:54px;color:#6b3a26;transform:rotate(-10deg);line-height:1;font-weight:800;pointer-events:none;',
-      'filter:drop-shadow(0 2px 3px rgba(45,31,15,.16));}',
-      '.tb-stamp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}',
-      '.tb-stamp small,.tb-stamp b{position:relative;}',
-      '.tb-stamp small{font-size:9px;letter-spacing:.04em;opacity:.8;}',
-      '.tb-stamp b{margin-top:1px;font-size:14px;}',
-      '.tb-stamp.is-en b{font-size:12px;letter-spacing:.06em;}',
+      // 首次品尝的年月：盖在图片右下角，用的就是图鉴里「热销产品」那枚花边章（样式在 collection-redesign.css 的 .mc-stamp.tb-stamp）。
       '.tb-diary-title{margin:1.4rem .15rem .6rem;font-size:15px;font-weight:800;color:#2d1f0f;}',
       '.tb-day{display:grid;grid-template-columns:5.2rem minmax(0,1fr);gap:.75rem;padding:.6rem .15rem;border-top:1px dashed rgba(124,101,97,.18);',
       'font-size:13px;line-height:1.6;color:#4f423b;}',
@@ -128,19 +120,13 @@
       var done = data.flat.filter(function (e) { return e.times > 0; }).length, total = data.flat.length;
 
       // 小圆章：只写首次品尝的年份和月份。
-      // 花边饼干的轮廓；feTurbulence + feDisplacementMap 让描边像蜡笔那样微微抖。
-      var COOKIE = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="tbCrayon" x="-10%" y="-10%" width="120%" height="120%">'
-        + '<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>'
-        + '<feDisplacementMap in="SourceGraphic" in2="n" scale="3.2"/></filter></defs>'
-        + '<g filter="url(#tbCrayon)"><path d="M50.0 10.0A12.8 12.8 0 0 1 70.0 15.4A12.8 12.8 0 0 1 84.6 30.0A12.8 12.8 0 0 1 90.0 50.0A12.8 12.8 0 0 1 84.6 70.0A12.8 12.8 0 0 1 70.0 84.6A12.8 12.8 0 0 1 50.0 90.0A12.8 12.8 0 0 1 30.0 84.6A12.8 12.8 0 0 1 15.4 70.0A12.8 12.8 0 0 1 10.0 50.0A12.8 12.8 0 0 1 15.4 30.0A12.8 12.8 0 0 1 30.0 15.4A12.8 12.8 0 0 1 50.0 10.0Z" fill="#f6dba9" stroke="#6b3a26" stroke-width="3.2" stroke-linejoin="round"/>'
-        + '<path d="M50.0 10.0A12.8 12.8 0 0 1 70.0 15.4A12.8 12.8 0 0 1 84.6 30.0A12.8 12.8 0 0 1 90.0 50.0A12.8 12.8 0 0 1 84.6 70.0A12.8 12.8 0 0 1 70.0 84.6A12.8 12.8 0 0 1 50.0 90.0A12.8 12.8 0 0 1 30.0 84.6A12.8 12.8 0 0 1 15.4 70.0A12.8 12.8 0 0 1 10.0 50.0A12.8 12.8 0 0 1 15.4 30.0A12.8 12.8 0 0 1 30.0 15.4A12.8 12.8 0 0 1 50.0 10.0Z" fill="none" stroke="#fff7e6" stroke-width="2" opacity=".7" transform="translate(50 50) scale(.86) translate(-50 -50)"/></g></svg>';
       var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
       var stamp = function (raw) {
         var parts = String(helpers.formatOrderDate(raw) || '').split('/');
         var year = parts[0], month = Number(parts[1]);
         if (!year || !month) return '';
         var title = text.first + ' ' + year + '/' + month;
-        return '<span class="tb-stamp' + (lang === 'en' ? ' is-en' : '') + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' + COOKIE + '<small>'
+        return '<span class="mc-stamp tb-stamp' + (lang === 'en' ? ' is-en' : '') + '" style="color:#5a3626" title="' + esc(title) + '" aria-label="' + esc(title) + '"><small>'
           + esc(year) + '</small><b>' + esc(lang === 'en' ? MONTHS[month - 1] : month + '月') + '</b></span>';
       };
 
