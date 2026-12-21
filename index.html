@@ -1134,6 +1134,8 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
 /* Venmo 的图是方形画布里一条很矮的字标，按 24px 显示几乎看不清：放大到撑满色块宽度，上下用负边距收回，不撑高这一行 */
 .cake-pay-brand--venmo img{width:52px;height:52px;max-width:100%;margin:-14px 0;}
+/* Zelle 用完整字标（白色透明底），宽度和 Venmo 字标看齐 */
+.cake-pay-brand--zelle img{width:46px;height:auto;max-width:100%;}
 .cake-pay-item--unavailable{cursor:default;opacity:.88;}
 .cake-pay-item--unavailable .cake-pay-value{color:#765f52;}
 .cake-pay-value{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;overflow-wrap:anywhere;}
@@ -6688,7 +6690,7 @@ function renderCakeReview() {
 // 付款方式区块（Venmo / Zelle 可复制 + 人民币实时汇率），询单确认页与订单卡共用。
 function cakePayLogoHtml(type) {
   const logos = {
-    zelle: '<span class="cake-pay-logo cake-pay-brand--zelle" role="img" aria-label="Zelle"><img src="assets/images/payment/zelle.svg" alt="" aria-hidden="true"></span>',
+    zelle: '<span class="cake-pay-logo cake-pay-brand--zelle" role="img" aria-label="Zelle"><img src="assets/images/payment/zelle-wordmark.png" alt="" aria-hidden="true" width="377" height="156"></span>',
     venmo: '<span class="cake-pay-logo cake-pay-brand--venmo" role="img" aria-label="Venmo"><img src="assets/images/payment/venmo.svg" alt="" aria-hidden="true"></span>',
     alipay: '<span class="cake-pay-logo cake-pay-brand--rmb" role="img" aria-label="Alipay"><img src="assets/images/payment/alipay.svg" alt="" aria-hidden="true"></span>',
     wechat: '<span class="cake-pay-logo cake-pay-brand--wechat" role="img" aria-label="WeChat Pay"><img src="assets/images/payment/wechat.svg" alt="" aria-hidden="true"></span>'
