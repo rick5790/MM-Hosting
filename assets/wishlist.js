@@ -7,6 +7,7 @@
   let poll, timer, busy=false, login=false, request=0;
   let showingInvitation = false;
   let lockedScrollY = null;
+  let slotCleanup = null;
 
   // 这台设备的匿名编号：只用来让后台数「多少人看过」，不含任何个人信息
   function deviceId(){
@@ -58,7 +59,7 @@
 
   dialog.addEventListener('close', restoreWishScroll);
   dialog.addEventListener('touchmove', event => {
-    if(!event.target.closest('.wish-list,.wish-head') && event.cancelable) event.preventDefault();
+    if(!event.target.closest('.wish-list,.wish-head,.slot-stage') && event.cancelable) event.preventDefault();
   }, {passive:false});
 
   function blocked() {
@@ -73,8 +74,9 @@
     }
     const title=poll?.title?.[getUiLang()]||'';
     // 首页入口是一条横幅：左边小标签 + 标题，右边动作；点开还是原来的弹窗
-    const kicker=notice?t('公告','Notice'):t('投票','Poll');
-    const action=notice?t('查看','Read'):t('投一票','Vote');
+    const slot=poll?.type==='slot';
+    const kicker=notice?t('公告','Notice'):slot?t('盲盒','Blind box'):t('投票','Poll');
+    const action=notice?t('查看','Read'):slot?t('抽一次','Spin'):t('投一票','Vote');
     entry.innerHTML=`<span class="wish-banner-copy"><small>${escapeHtml(kicker)}</small><strong>${escapeHtml(title||kicker)}</strong></span>
       <span class="wish-banner-cta">${escapeHtml(action)}<span aria-hidden="true">→</span></span>`;
     entry.setAttribute('aria-label',[kicker,title,action].filter(Boolean).join('，'));
@@ -115,6 +117,16 @@
     const close=`<button type="button" class="wish-close" data-close aria-label="${t('关闭','Close')}">×</button>`;
     const copy=`<h2 id="wishTitle" tabindex="-1">${escapeHtml(poll.title?.[lang]||'')}</h2>
       <p>${escapeHtml(poll.note?.[lang]||'')}</p>`;
+    // 老虎机盲盒：弹窗内容交给 slot-machine.js，这里只给它标题、关闭按钮和「去登录」的入口
+    if(slotCleanup){slotCleanup();slotCleanup=null;}
+    if(poll.type==='slot' && window.MakkieSlot){
+      dialog.classList.remove('wish-announcement','wish-invitation');
+      slotCleanup=window.MakkieSlot.render(dialog,poll,{closeButton:close,copy,login(){
+        login=true;
+        closeWishDialog();
+        renderProfileOverlay();
+      }});
+    } else
     if(notice){
       dialog.innerHTML=`${close}<div class="wish-head">${copy}</div>
         <div class="wish-acknowledge"><button type="button" data-close>${t('知道了','Got it')}</button></div>`;
@@ -158,7 +170,7 @@
       load(false,true);
     },Math.min(2147483647,deadline-now+50));
     entry.hidden=pending || Boolean(poll?.endsAt && poll.endsAt<=now) ||
-      (poll?.type!=='announcement' && !poll?.items?.length);
+      (poll?.type==='poll' && !poll?.items?.length) || (poll?.type==='slot' && !window.MakkieSlot);
     if(entry.hidden){closeWishDialog();return;}
     label();
     if(entry.hidden||blocked()||busy)return;
