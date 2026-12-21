@@ -53,6 +53,11 @@
   }
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
+  // 每行的数字本来就是所有人的合计；只有自己投过时看上去像「我的票」，所以把总数写明
+  function totalText(){
+    const total=(poll?.items||[]).reduce((sum,item)=>sum+(Number(item.votes)||0),0);
+    return t(`大家一共投了 ${total} 票`,`${total} ${total===1?'vote':'votes'} from everyone so far`);
+  }
   function render(){
     const lang=getUiLang();
     const groups=new Map();
@@ -92,7 +97,8 @@
         </div>`;
     } else {
       dialog.innerHTML=`<div class="wish-head">${close}${copy}</div>
-        <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
+        <div class="wish-list">${list}</div><p class="wish-total" data-wish-total>${totalText()}</p>
+        <p role="status" class="wish-status"></p>`;
     }
     for(const [field,selector] of [['title','#wishTitle'],['note','.wish-head p']]){
       const node=dialog.querySelector(selector);
@@ -177,6 +183,8 @@
         const label=`${item.voted?t('撤回','Undo'):t('投票','Vote')} ${item[lang]||''} ${item.votes}`;
         if(control.getAttribute('aria-label')!==label) control.setAttribute('aria-label',label);
       }
+      const totalNode=dialog.querySelector('[data-wish-total]');
+      if(totalNode) totalNode.textContent=totalText();
       if(voted)button.classList.add('wish-pop');
       status.textContent=voted?t('已投票','Vote saved'):t('已撤回','Vote removed');
     } catch {

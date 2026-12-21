@@ -323,6 +323,8 @@ want assets/wishlist.css 'html.wish-scroll-locked body' \
   '投票弹窗在手机浏览器打开时失去固定背景样式'
 want assets/wishlist.js "dialog.addEventListener('close', restoreWishScroll)" \
   '通过系统关闭投票弹窗后无法恢复页面位置'
+want assets/wishlist.css '.wish-head { flex-shrink:0;' \
+  '投票弹窗标题区又能被长列表压扁，副标题会被截掉'
 
 if [ "$fail" = 0 ]; then
   echo '✓ 承重代码检查通过'

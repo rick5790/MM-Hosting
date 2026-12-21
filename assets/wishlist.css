@@ -22,7 +22,7 @@ html.wish-scroll-locked body {
 .wish-close {position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;background:#f3e9dc;color:inherit;font-size:23px}
 .wish-head h2 {font-size:clamp(23px,6vw,29px);line-height:1.25;margin:9px 0}
 .wish-head p,.wish-status {color:#785d48;font-size:13px;line-height:1.5}
-.wish-list {overflow:auto;overscroll-behavior:contain;padding:0 20px 8px}
+.wish-list {flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px 8px}
 .wish-list h3 {font-size:15px;margin:20px 0 3px;color:#865333}
 .wish-row {display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #efe6db}
 .wish-row img {width:60px;height:60px;object-fit:cover;border-radius:16px}
@@ -33,6 +33,7 @@ html.wish-scroll-locked body {
 .wish-row [aria-pressed=true] {background:#442718;color:#fff5dc}
 .wish-row [aria-pressed=true] svg {color:#ffbf43;fill:currentColor}
 .wish-status {flex-shrink:0;min-height:32px;margin:0;padding:4px 16px;text-align:center}
+.wish-total {flex-shrink:0;margin:0;padding:10px 16px 0;text-align:center;color:#63482e;font-size:13px;font-weight:600;border-top:1px solid #efe6db}
 @media (prefers-reduced-motion:no-preference) {
   .wish-pop svg {animation:wish-pop 320ms ease-in-out}
   @media (hover:hover) and (pointer:fine) {
@@ -43,7 +44,8 @@ html.wish-scroll-locked body {
 @keyframes wish-pop {45% {transform:translateY(-5px) scale(1.3) rotate(-10deg)}}
 
 #wishEntry { max-width:100%; overflow-wrap:anywhere; }
-.wish-head { text-align:left; max-height:45dvh; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding-right:58px; }
+/* 标题区是滚动容器，在弹性列里默认可被压到 0：列表一长副标题就被截掉，所以不许收缩 */
+.wish-head { flex-shrink:0; text-align:left; max-height:45dvh; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding-right:58px; }
 .wish-head .wish-centered { text-align:center; padding-left:36px; }
 .wish-head p { margin:0; white-space:pre-wrap; font-size:15px; }
 .wish-head h2:empty,.wish-head p:empty,.wish-list:empty { display:none; }
