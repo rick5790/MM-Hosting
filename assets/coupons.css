@@ -11,7 +11,7 @@
 .coupon-row.is-spent { border-style:solid; border-color:rgba(124,101,97,.16); opacity:.6; }
 .coupon-empty { margin:.6rem 0 0; font-size:13px; color:#8a6f5b; }
 .coupon-redeem { margin-top:.9rem; }
-.coupon-redeem-toggle { display:inline-block; margin:.5rem 0 0 -6px; padding:6px; border:0; background:none; color:#8a7168; font:inherit; font-size:12px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.coupon-redeem-toggle { display:block; margin:.5rem auto 0; padding:6px; border:0; background:none; color:#8a7168; font:inherit; font-size:12px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .coupon-redeem-row { display:flex; gap:8px; }
 .coupon-redeem-row input { flex:1 1 auto; min-width:0; min-height:44px; box-sizing:border-box; padding:0 12px; border:1px solid rgba(124,101,97,.3); border-radius:12px; background:#fff; color:#2d1f0f; font:600 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-transform:uppercase; }
 .coupon-redeem-row input::placeholder { color:#b9a79b; font-weight:500; }
@@ -30,3 +30,7 @@
 .coupon-pick-title { font-weight:650; min-width:0; overflow-wrap:anywhere; }
 .coupon-pick-detail { font-weight:700; color:#3f8a54; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .my-order-coupon strong { color:#3f8a54; }
+.wallet-entry-name { display:inline-flex; align-items:center; gap:.55rem; }
+.wallet-entry-icon { display:block; flex:none; }
+.wallet-balance { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.9rem; padding:.85rem 1rem; border-radius:16px; border:1px solid rgba(92,56,32,.28); background:linear-gradient(135deg,rgba(249,240,230,.98),rgba(255,250,246,.98)); color:#5c3820; font-size:14px; font-weight:700; }
+.wallet-balance strong { font-size:1.25rem; font-weight:900; color:#2d1f0f; }

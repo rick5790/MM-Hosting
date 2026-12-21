@@ -1341,6 +1341,19 @@
       return;
     }
 
+    // 钱包：账户余额和优惠券（assets/coupons.js），从主界面的钱包入口进来。
+    if (state.profileView === 'wallet' && window.MakkieCoupons) {
+      profileOverlayBody.innerHTML = `
+        <div class="profile-history-head">
+          <button class="profile-history-back" type="button" data-profile-view="main" aria-label="${escapeHtml(c.backToOrders)}">‹</button>
+          <div class="profile-history-title">${escapeHtml(window.MakkieCoupons.walletTitle())}</div>
+        </div>
+        <div class="portal-divider"></div>
+        ${window.MakkieCoupons.walletHtml(formatMoney(getDepositBalance()))}
+      `;
+      return;
+    }
+
     // 上下结构：昵称 → 查看历史订单 → 本周订单列表（从上到下堆叠）。
     profileOverlayBody.innerHTML = `
       <div class="profile-stack">
@@ -1353,8 +1366,7 @@
           </div>
           ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getLang() === 'en' ? 'en' : 'zh') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
         </div>
-        ${renderBalanceReminder()}
-        <div data-coupon-slot>${window.MakkieCoupons ? window.MakkieCoupons.profileHtml() : ''}</div>
+        ${window.MakkieCoupons ? window.MakkieCoupons.walletEntryHtml(getDepositBalance() > 0 ? formatMoney(getDepositBalance()) : '') : renderBalanceReminder()}
         <div class="portal-divider"></div>
         <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
         <div id="myOrdersSection">${renderMyOrdersSection()}</div>
@@ -2313,7 +2325,7 @@
       }
     }
     if (profileView) {
-      state.profileView = profileView.dataset.profileView === 'history' ? 'history' : 'main';
+      state.profileView = ['history', 'wallet'].includes(profileView.dataset.profileView) ? profileView.dataset.profileView : 'main';
       state.cancelPromptId = null;
       renderProfileLoggedIn();
     }

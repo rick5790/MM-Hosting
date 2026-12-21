@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="assets/wishlist.css?v=20261221-wish-banner2">
 <link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot1">
-<link rel="stylesheet" href="assets/coupons.css?v=20261221-slot2">
+<link rel="stylesheet" href="assets/coupons.css?v=20261221-slot3">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
@@ -4693,6 +4693,19 @@ function renderProfileLoggedIn() {
     return;
   }
 
+  // 钱包：账户余额和优惠券（assets/coupons.js），从主界面的钱包入口进来。
+  if (siteState.profileView === 'wallet' && window.MakkieCoupons) {
+    profileOverlayBody.innerHTML = `
+      <div class="profile-history-head">
+        <button class="profile-history-back" type="button" data-profile-view="main" aria-label="${escapeHtml(c.backToOrders)}">‹</button>
+        <div class="profile-history-title">${escapeHtml(window.MakkieCoupons.walletTitle())}</div>
+      </div>
+      <div class="portal-divider"></div>
+      ${window.MakkieCoupons.walletHtml(formatMoney(getDepositBalance()))}
+    `;
+    return;
+  }
+
   // 品鉴手册：买过的甜品对到图鉴上（assets/tasting-book.js）。
   if (siteState.profileView === 'tasting' && window.MakkieTastingBook) {
     profileOverlayBody.innerHTML = `
@@ -4719,8 +4732,7 @@ function renderProfileLoggedIn() {
         </div>
         ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getUiLang() === 'zh' ? 'zh' : 'en') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
       </div>
-      ${renderBalanceReminder()}
-      <div data-coupon-slot>${window.MakkieCoupons ? window.MakkieCoupons.profileHtml() : ''}</div>
+      ${window.MakkieCoupons ? window.MakkieCoupons.walletEntryHtml(getDepositBalance() > 0 ? formatMoney(getDepositBalance()) : '') : renderBalanceReminder()}
       ${renderTastingBookEntry()}
       <div class="portal-divider"></div>
       <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
@@ -5751,7 +5763,7 @@ document.addEventListener('click', async (event) => {
     }
   }
   if (profileView) {
-    siteState.profileView = ['history', 'tasting'].includes(profileView.dataset.profileView) ? profileView.dataset.profileView : 'main';
+    siteState.profileView = ['history', 'tasting', 'wallet'].includes(profileView.dataset.profileView) ? profileView.dataset.profileView : 'main';
     siteState.cancelPromptId = null;
     renderProfileLoggedIn();
   }
@@ -7803,7 +7815,7 @@ document.addEventListener('makkie:collectionready', () => {
 });
 applyBilingualLanguage(bilingualLanguage);
 </script>
-<script src="assets/coupons.js?v=20261221-slot2"></script>
+<script src="assets/coupons.js?v=20261221-slot3"></script>
 <script src="assets/slot-machine.js?v=20261221-slot1"></script>
 <script src="assets/wishlist.js?v=20261221-slot1"></script>
 </body>

@@ -1,4 +1,4 @@
-// 优惠券：「我的」里的券列表和兑换码输入、结算页的选券。首页和甜品预定页共用。
+// 优惠券：「我的」里的钱包入口、钱包页（余额 + 券列表 + 兑换码输入）、结算页的选券。首页和甜品预定页共用。
 // 券只来自后台（/api/slot/coupons），这里不自己生成、不自己判断能不能用；金额以后台下单时算的为准。
 (() => {
   let coupons = null;
@@ -80,6 +80,33 @@
       </section>`;
   }
 
+  // 「我的」主界面只放一个钱包入口，余额和优惠券点进去才看。
+  const WALLET_ICON = '<svg class="wallet-entry-icon" viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><rect x="4" y="9" width="26" height="19" rx="5" fill="#7c6561"/><path d="M8 9l13.5-4.2a2 2 0 0 1 2.6 1.9V9z" fill="#b89a86"/><rect x="20" y="15.5" width="11" height="7" rx="3.5" fill="#f6e7d4"/><circle cx="24.2" cy="19" r="1.5" fill="#7c6561"/></svg>';
+  function walletMeta(balanceText) {
+    const count = usable().length;
+    const parts = [];
+    if (balanceText) parts.push(balanceText);
+    if (count) parts.push(t(`${count} 张券`, `${count} coupon${count > 1 ? 's' : ''}`));
+    return parts.join(' · ');
+  }
+  function walletEntryHtml(balanceText) {
+    if (!loggedIn()) return '';
+    return `
+      <button class="profile-history-entry wallet-entry" type="button" data-profile-view="wallet">
+        <span class="wallet-entry-name">${WALLET_ICON}${esc(t('钱包', 'Wallet'))}</span>
+        <span class="profile-history-arrow"><span data-wallet-meta data-balance="${esc(balanceText || '')}">${esc(walletMeta(balanceText))}</span> ›</span>
+      </button>`;
+  }
+  function walletHtml(balanceText) {
+    return `
+      <div class="wallet-balance">
+        <span>${esc(t('账户余额', 'Account balance'))}</span>
+        <strong>${esc(balanceText)}</strong>
+      </div>
+      <div data-coupon-slot>${profileHtml()}</div>`;
+  }
+  const walletTitle = () => t('钱包', 'Wallet');
+
   // 结算页的选券。没有可用的券就什么都不显示。
   function checkoutHtml(selectedId, items, total) {
     const list = usable();
@@ -140,10 +167,11 @@
   // 「我的」开着的时候，券有变化就原地重画这一栏
   document.addEventListener('makkie:coupons', () => {
     document.querySelectorAll('[data-coupon-slot]').forEach((slot) => { slot.innerHTML = profileHtml(); });
+    document.querySelectorAll('[data-wallet-meta]').forEach((meta) => { meta.textContent = walletMeta(meta.dataset.balance || ''); });
   });
 
   window.MakkieCoupons = {
-    load, usable, find, discountFor, profileHtml, checkoutHtml,
+    load, usable, find, discountFor, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
     configure(options) { Object.assign(env, options); },
     reset() { coupons = null; redeemMessage = ''; redeemOk = false; redeemOpen = false; },
     clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; }
