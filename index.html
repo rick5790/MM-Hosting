@@ -1132,6 +1132,8 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-brand--wechat{background:#07c160;}
 .cake-pay-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;min-height:34px;padding:.3rem .45rem;border-radius:9px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em;text-align:center;}
 .cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
+/* Venmo 的图是方形画布里一条很矮的字标，按 24px 显示几乎看不清：放大到撑满色块宽度，上下用负边距收回，不撑高这一行 */
+.cake-pay-brand--venmo img{width:52px;height:52px;max-width:100%;margin:-14px 0;}
 .cake-pay-item--unavailable{cursor:default;opacity:.88;}
 .cake-pay-item--unavailable .cake-pay-value{color:#765f52;}
 .cake-pay-value{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;overflow-wrap:anywhere;}
@@ -6711,7 +6713,7 @@ function cakePayBlockHtml(price, head, includeHead = true) {
         </button>
         <div class="cake-pay-item cake-pay-item--rmb">
           ${cakePayLogoHtml('alipay')}
-          <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥— · ${copy.rmbMethods}</span>
+          <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥—</span>
           <span class="cake-pay-rate-wrap"><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
         </div>
         <div class="cake-pay-item cake-pay-item--unavailable">
@@ -6757,7 +6759,7 @@ function refreshCakeRmb() {
     if (!rate) throw new Error('no rate');
     document.querySelectorAll('[data-cake-rmb-price]').forEach((el) => {
       const price = Number(el.getAttribute('data-cake-rmb-price')) || 0;
-      el.textContent = `≈ ¥${Math.round(price * rate)} · ${getCakeCopy().rmbMethods}`;
+      el.textContent = `≈ ¥${Math.round(price * rate)}`;
       const rateEl = el.parentElement && el.parentElement.querySelector('[data-cake-rmb-rate]');
       if (rateEl) rateEl.textContent = `${getCakeCopy().rate} ${rate.toFixed(2)}`;
     });
