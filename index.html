@@ -6717,7 +6717,7 @@ function cakePayBlockHtml(price, head, includeHead = true) {
         <div class="cake-pay-item cake-pay-item--rmb">
           ${cakePayLogoHtml('alipay')}
           <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥—</span>
-          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">• ${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
+          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
         </div>
         <div class="cake-pay-item cake-pay-item--unavailable">
           ${cakePayLogoHtml('wechat')}
