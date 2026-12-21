@@ -36,3 +36,9 @@ body:has(.wish-dialog[open]) { overflow:hidden; }
   }
 }
 @keyframes wish-pop {45% {transform:translateY(-5px) scale(1.3) rotate(-10deg)}}
+
+#wishEntry { max-width:100%; overflow-wrap:anywhere; }
+.wish-head { max-height:45dvh; overflow:auto; overflow-wrap:anywhere; padding-right:58px; }
+.wish-head p { white-space:pre-wrap; font-size:15px; }
+.wish-head h2:empty,.wish-head p:empty,.wish-list:empty,.wish-status:empty { display:none; }
+.wish-head:has(+ .wish-list:empty) { max-height:80dvh; padding-bottom:28px; }

@@ -5,13 +5,19 @@
   dialog.setAttribute('aria-labelledby','wishTitle');
   document.body.append(dialog);
   const t = (zh,en) => getUiLang()==='en' ? en : zh;
-  let poll, busy=false, login=false, request=0;
+  let poll, timer, busy=false, login=false, request=0;
   function blocked() {
     return Boolean(document.querySelector('.portal-overlay:not([hidden]),.menu-overlay:not([hidden]),.qr-overlay:not([hidden]),#mobileDrawer.is-open,dialog[open],[aria-modal="true"]:not([hidden]):not([hidden] *)')) ||
       document.body.style.overflow==='hidden';
   }
   function label(){
-    entry.textContent=t('下周想吃什么？  投一票 →','What should we bake next?  Vote →');
+    const notice=poll?.type==='announcement';
+    if(notice){
+      entry.hidden=!(poll.title?.[getUiLang()] || poll.note?.[getUiLang()]) || Boolean(poll.endsAt && Date.now()>=poll.endsAt);
+      if(entry.hidden)dialog.close();
+    }
+    const title=poll?.title?.[getUiLang()]||'';
+    entry.textContent=[title,notice?t('查看公告 →','Read notice →'):t('投一票 →','Vote →')].filter(Boolean).join('  ');
   }
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
@@ -34,9 +40,11 @@
             ${icon}<span>${i.votes}</span></button></div>`;
       }).join('')}</section>`;
     }).join('');
+    dialog.setAttribute('aria-labelledby',poll.title?.[lang]?'wishTitle':'wishBrand');
     dialog.innerHTML=`<div class="wish-head"><button type="button" data-close aria-label="${t('关闭','Close')}">×</button>
-      <small>MAKKIE WISHLIST</small><h2 id="wishTitle">${t('下周想吃什么？','What should we bake next?')}</h2>
-      <p>${t('点星星投票，可多选，再点一次撤回。','Tap a star to vote for any dessert. Tap again to undo.')}</p></div>
+      <small id="wishBrand">MAKKIE ${poll.type==='announcement'?'NOTICE':'WISHLIST'}</small>
+      <h2 id="wishTitle">${escapeHtml(poll.title?.[lang]||'')}</h2>
+      <p>${escapeHtml(poll.note?.[lang]||'')}</p></div>
       <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
   }
   async function load(open=false,auto=false){
@@ -49,10 +57,22 @@
     }
     if(seq!==request)return;
     poll=data;
-    entry.hidden=!poll?.items?.length;
+    clearTimeout(timer);
+    const now=Date.now();
+    const pending=poll?.startsAt>now;
+    const deadline=pending?poll.startsAt:poll?.endsAt;
+    if(deadline>now) timer=setTimeout(()=>{
+      if(poll?.endsAt && Date.now()>=poll.endsAt){
+        entry.hidden=true;
+        dialog.close();
+      }
+      load(false,true);
+    },Math.min(2147483647,deadline-now+50));
+    entry.hidden=pending || Boolean(poll?.endsAt && poll.endsAt<=now) ||
+      (poll?.type!=='announcement' && !poll?.items?.length);
     if(entry.hidden){dialog.close();return;}
     label();
-    if(blocked()||busy)return;
+    if(entry.hidden||blocked()||busy)return;
     const key='makkie.wish.shown.'+poll.round;
     if(auto){
       try{if(localStorage.getItem(key)||poll.items.some(i=>i.voted))return;}catch{return;}
@@ -86,7 +106,7 @@
       if(voted)updated?.classList.add('wish-pop');
       dialog.querySelector('[role=status]').textContent=voted?t('已投票','Vote saved'):t('已撤回','Vote removed');
     } catch {
-      dialog.querySelector('[role=status]').textContent=t('投票未保存，请重新打开活动或登录后再试。','Vote not saved. Reopen the poll or sign in again.');
+      dialog.querySelector('[role=status]').textContent=t('投票未保存，请重新打开投票或登录后再试。','Vote not saved. Reopen the poll or sign in again.');
     } finally {busy=false;button.removeAttribute('aria-busy');}
   });
   window.MakkieWish={
