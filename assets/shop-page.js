@@ -1838,7 +1838,7 @@
     const noteInput = document.getElementById('shopOrderNoteInput');
     if (noteInput) state.note = noteInput.value;
     const note = (state.note || '').trim();
-    orderConfirmBody.innerHTML = `
+    const html = `
       <div class="portal-title">${escapeHtml(c.confirmSubmitTitle)}</div>
       <div class="confirm-scroll">
         <div class="confirm-section">
@@ -1882,6 +1882,9 @@
         <button class="confirm-back-btn" type="button" data-order-confirm-close>${escapeHtml(c.backToEdit)}</button>
       </div>
     `;
+    // 内容没变就不重写：打开结算时优惠券取回来会再触发一次重画，重写会把付款图标整批重建、闪一下。
+    if (orderConfirmBody.__html !== html || !orderConfirmBody.firstChild) orderConfirmBody.innerHTML = html;
+    orderConfirmBody.__html = html;
     openOverlay(orderConfirmOverlay);
     // 打开即拉取实时汇率，到达后只刷新支付宝卡片。
     if (amountDue > 0) loadExchangeRate().then((rate) => { if (rate) refreshFxSlots(); });
@@ -2030,6 +2033,7 @@
     const c = copy();
     const stock = isStockError(error);
     const detail = String(error?.message || '').trim();
+    orderConfirmBody.__html = '';
     orderConfirmBody.innerHTML = `
       <div class="shop-order-error" role="alert">
         <div class="shop-order-error-icon" aria-hidden="true">${stock ? '!' : '·'}</div>
@@ -2469,6 +2473,8 @@
 
   if (holidayEntry) renderShop();
   checkLocalAuth().finally(() => {
+    // 先把优惠券取好：打开结算时第一次就带着券画出来，不用等取回来再整窗重画一遍。
+    if (window.MakkieCoupons) window.MakkieCoupons.load();
     loadShopData();
     refreshNavUnread();
   });
