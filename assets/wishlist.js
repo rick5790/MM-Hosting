@@ -5,6 +5,39 @@
   document.body.append(dialog);
   const t = (zh,en) => getUiLang()==='en' ? en : zh;
   let poll, timer, busy=false, login=false, request=0;
+  let showingInvitation = false;
+  let lockedScrollY = null;
+
+  function showWishDialog() {
+    const root = document.documentElement;
+    const scrollY = window.scrollY;
+    dialog.showModal();
+    lockedScrollY = scrollY;
+    root.style.setProperty('--wish-scroll-top', `-${scrollY}px`);
+    root.classList.add('wish-scroll-locked');
+    if(showingInvitation) dialog.querySelector('[data-wish-enter]').focus({preventScroll:true});
+  }
+
+  function restoreWishScroll() {
+    if(lockedScrollY === null || dialog.open) return;
+    const root = document.documentElement;
+    const scrollY = lockedScrollY;
+    lockedScrollY = null;
+    root.classList.remove('wish-scroll-locked');
+    root.style.removeProperty('--wish-scroll-top');
+    window.scrollTo({top:scrollY,behavior:'instant'});
+  }
+
+  function closeWishDialog() {
+    dialog.close();
+    restoreWishScroll();
+  }
+
+  dialog.addEventListener('close', restoreWishScroll);
+  dialog.addEventListener('touchmove', event => {
+    if(!event.target.closest('.wish-list,.wish-head') && event.cancelable) event.preventDefault();
+  }, {passive:false});
+
   function blocked() {
     return Boolean(document.querySelector('.portal-overlay:not([hidden]),.menu-overlay:not([hidden]),.qr-overlay:not([hidden]),#mobileDrawer.is-open,dialog[open],[aria-modal="true"]:not([hidden]):not([hidden] *)')) ||
       document.body.style.overflow==='hidden';
@@ -13,7 +46,7 @@
     const notice=poll?.type==='announcement';
     if(notice){
       entry.hidden=!(poll.title?.[getUiLang()] || poll.note?.[getUiLang()]) || Boolean(poll.endsAt && Date.now()>=poll.endsAt);
-      if(entry.hidden)dialog.close();
+      if(entry.hidden)closeWishDialog();
     }
     const title=poll?.title?.[getUiLang()]||'';
     entry.textContent=[title,notice?t('查看公告 →','Read notice →'):t('投一票 →','Vote →')].filter(Boolean).join('  ');
@@ -23,7 +56,7 @@
   function render(){
     const lang=getUiLang();
     const groups=new Map();
-    for(const item of poll.items){
+    for(const item of showingInvitation ? [] : poll.items){
       if(!groups.has(item.category)) groups.set(item.category,[]);
       groups.get(item.category).push(item);
     }
@@ -36,16 +69,31 @@
           ${i.image?`<img alt="" loading="lazy" src="${escapeHtml(i.image)}">`:'<span></span>'}
           <div><small>${escapeHtml(i.code)}</small><strong>${name}</strong></div>
           <button type="button" data-vote="${i.id}" aria-pressed="${i.voted}" aria-label="${i.voted?t('撤回','Undo'):t('投票','Vote')} ${name} ${i.votes}">
-            ${icon}<span>${i.votes}</span></button></div>`;
+            ${icon}<span data-vote-count>${i.votes}</span></button></div>`;
       }).join('')}</section>`;
     }).join('');
     const style=poll.typography||{};
     dialog.setAttribute('aria-label',poll.title?.[lang]||
       (poll.type==='announcement'?t('公告','Notice'):t('投票','Poll')));
-    dialog.innerHTML=`<div class="wish-head"><button type="button" data-close aria-label="${t('关闭','Close')}">×</button>
-      <h2 id="wishTitle">${escapeHtml(poll.title?.[lang]||'')}</h2>
-      <p>${escapeHtml(poll.note?.[lang]||'')}</p></div>
-      <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
+    const notice=poll.type==='announcement';
+    dialog.classList.toggle('wish-announcement',notice);
+    dialog.classList.toggle('wish-invitation',showingInvitation);
+    const close=`<button type="button" class="wish-close" data-close aria-label="${t('关闭','Close')}">×</button>`;
+    const copy=`<h2 id="wishTitle" tabindex="-1">${escapeHtml(poll.title?.[lang]||'')}</h2>
+      <p>${escapeHtml(poll.note?.[lang]||'')}</p>`;
+    if(notice){
+      dialog.innerHTML=`${close}<div class="wish-head">${copy}</div>
+        <div class="wish-acknowledge"><button type="button" data-close>${t('知道了','Got it')}</button></div>`;
+    } else if(showingInvitation){
+      dialog.innerHTML=`<div class="wish-head">${close}${copy}</div>
+        <div class="wish-invitation-actions">
+          <button type="button" data-close>${t('先逛逛','Maybe later')}</button>
+          <button type="button" data-wish-enter>${t('投一票','Vote')}</button>
+        </div>`;
+    } else {
+      dialog.innerHTML=`<div class="wish-head">${close}${copy}</div>
+        <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
+    }
     for(const [field,selector] of [['title','#wishTitle'],['note','.wish-head p']]){
       const node=dialog.querySelector(selector);
       const size=style[field+'Size'];
@@ -70,49 +118,69 @@
     if(deadline>now) timer=setTimeout(()=>{
       if(poll?.endsAt && Date.now()>=poll.endsAt){
         entry.hidden=true;
-        dialog.close();
+        closeWishDialog();
       }
       load(false,true);
     },Math.min(2147483647,deadline-now+50));
     entry.hidden=pending || Boolean(poll?.endsAt && poll.endsAt<=now) ||
       (poll?.type!=='announcement' && !poll?.items?.length);
-    if(entry.hidden){dialog.close();return;}
+    if(entry.hidden){closeWishDialog();return;}
     label();
     if(entry.hidden||blocked()||busy)return;
     const key='makkie.wish.shown.'+poll.round;
     if(auto){
       try{if(localStorage.getItem(key)||poll.items.some(i=>i.voted))return;}catch{return;}
     } else if(!open)return;
+    showingInvitation = auto && poll.type === 'poll';
     render();
-    dialog.showModal();
+    showWishDialog();
     try{localStorage.setItem(key,'1');}catch{}
   }
   entry.addEventListener('click',()=>load(true));
   dialog.addEventListener('click',async e=>{
-    if(e.target===dialog||e.target.closest('[data-close]')){dialog.close();return;}
+    if(e.target===dialog||e.target.closest('[data-close]')){closeWishDialog();return;}
+    if(e.target.closest('[data-wish-enter]')){
+      showingInvitation = false;
+      render();
+      dialog.querySelector('#wishTitle').focus({preventScroll:true});
+      return;
+    }
     const button=e.target.closest('[data-vote]');
     if(!button||busy)return;
     if(!siteState.auth?.user){
       login=true;
-      dialog.close();
+      closeWishDialog();
       renderProfileOverlay();
       return;
     }
     busy=true;
     const id=Number(button.dataset.vote);
+    const round=poll.round;
     const voted=button.getAttribute('aria-pressed')!=='true';
+    const status=dialog.querySelector('[role=status]');
+    button.classList.remove('wish-pop');
     button.setAttribute('aria-busy','true');
     try {
-      poll=await siteApiRequest('/api/wishlist/vote',{method:'POST',body:{round:poll.round,id,voted}});
-      const top=dialog.querySelector('.wish-list').scrollTop;
-      render();
-      dialog.querySelector('.wish-list').scrollTop=top;
-      const updated=dialog.querySelector('[data-vote="'+id+'"]');
-      if(dialog.open) updated?.focus({preventScroll:true});
-      if(voted)updated?.classList.add('wish-pop');
-      dialog.querySelector('[role=status]').textContent=voted?t('已投票','Vote saved'):t('已撤回','Vote removed');
+      const result=await siteApiRequest('/api/wishlist/vote',{method:'POST',body:{round,id,voted}});
+      if(poll?.round!==round || !dialog.contains(button)) return;
+      poll=result;
+      const byId=new Map(result.items.map(item=>[item.id,item]));
+      const lang=getUiLang();
+      for(const control of dialog.querySelectorAll('[data-vote]')){
+        const item=byId.get(Number(control.dataset.vote));
+        if(!item) continue;
+        const count=control.querySelector('[data-vote-count]');
+        const value=String(item.votes);
+        if(count.textContent!==value) count.textContent=value;
+        const pressed=String(item.voted);
+        if(control.getAttribute('aria-pressed')!==pressed) control.setAttribute('aria-pressed',pressed);
+        const label=`${item.voted?t('撤回','Undo'):t('投票','Vote')} ${item[lang]||''} ${item.votes}`;
+        if(control.getAttribute('aria-label')!==label) control.setAttribute('aria-label',label);
+      }
+      if(voted)button.classList.add('wish-pop');
+      status.textContent=voted?t('已投票','Vote saved'):t('已撤回','Vote removed');
     } catch {
-      dialog.querySelector('[role=status]').textContent=t('投票未保存，请重新打开投票或登录后再试。','Vote not saved. Reopen the poll or sign in again.');
+      if(dialog.contains(button)) status.textContent=t('投票未保存，请重新打开投票或登录后再试。','Vote not saved. Reopen the poll or sign in again.');
     } finally {busy=false;button.removeAttribute('aria-busy');}
   });
   window.MakkieWish={

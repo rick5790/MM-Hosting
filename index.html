@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261220-preview">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261220-wish-vote">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
@@ -5440,8 +5440,8 @@ async function logoutSite() {
 function getWeeklyDeadlineMs() {
   const weekly = siteState.weeklyOrder;
   if (!weekly) return 0;
-  const extraMs = parseUtcTimestamp(weekly.extra_order_until || '');
-  if (Number.isFinite(extraMs) && extraMs > Date.now()) return extraMs;
+  const extraMs = activeExtraWindowUntil();
+  if (extraMs) return extraMs;
   const raw = weekly.order_deadline_at || weekly.end_at || weekly.close_at || '';
   const ms = parseLaWallClock(raw);
   return Number.isFinite(ms) ? ms : 0;
@@ -5489,8 +5489,7 @@ function isGroupBuyActive() {
   const weekly = siteState.weeklyOrder;
   if (!weekly || !siteState.products.length) return false;
   const nowMs = Date.now();
-  const extraMs = parseUtcTimestamp(weekly.extra_order_until || '');
-  if (Number.isFinite(extraMs) && extraMs > nowMs) return true;
+  if (activeExtraWindowUntil()) return true;
   if (!weekly.is_open) return false;
   if (weekly.start_at) {
     const startMs = parseLaWallClock(weekly.start_at);
@@ -5536,6 +5535,11 @@ function updateHolidayEntry() {
 }
 
 function updateShopEntryCountdown() {
+  const popup = document.getElementById('groupBuyOverlay');
+  if (popup && !popup.hidden && !siteState.loading) {
+    if (isGroupBuyActive()) renderGroupBuyPopup();
+    else closeOverlay(popup);
+  }
   updateHolidayEntry();
   const subEl = document.getElementById('shopEntrySub');
   const widget = document.getElementById('shopEntryCountdown');
@@ -5581,8 +5585,7 @@ function updateShopEntryCountdown() {
   };
 
   const title = document.getElementById('shopEntryCountdownTitle');
-  const extraMs = parseUtcTimestamp(siteState.weeklyOrder && siteState.weeklyOrder.extra_order_until);
-  const isExtraWindow = Number.isFinite(extraMs) && extraMs > Date.now();
+  const isExtraWindow = Boolean(activeExtraWindowUntil());
   if (title) title.textContent = isExtraWindow
     ? (lang === 'en' ? 'Extra ordering closes in' : '加单窗口结束还有')
     : labels.title;
@@ -5606,22 +5609,39 @@ function maybeShowGroupBuyPopup() {
   if (!isGroupBuyActive()) return;
   const groupId = String((siteState.weeklyOrder && (siteState.weeklyOrder.active_group_id || siteState.weeklyOrder.group_no)) || '');
   if (!groupId) return;
+  const extraUntil = activeExtraWindowUntil();
+  const key = extraUntil ? groupBuyPopupStorageKey + '.extra' : groupBuyPopupStorageKey;
+  const windowId = extraUntil ? groupId + ':' + extraUntil : groupId;
   let shownFor = '';
-  try { shownFor = localStorage.getItem(groupBuyPopupStorageKey) || ''; } catch (error) {}
-  if (shownFor === groupId) return;
+  try { shownFor = localStorage.getItem(key) || ''; } catch (error) {}
+  if (shownFor === windowId) return;
   const overlay = document.getElementById('groupBuyOverlay');
   if (!overlay) return;
-  try { localStorage.setItem(groupBuyPopupStorageKey, groupId); } catch (error) {}
+  try { localStorage.setItem(key, windowId); } catch (error) {}
+  renderGroupBuyPopup();
+  openOverlay(overlay);
+}
+
+function activeExtraWindowUntil() {
+  const until = parseUtcTimestamp(siteState.weeklyOrder?.extra_order_until || '');
+  return until > Date.now() ? until : 0;
+}
+
+function renderGroupBuyPopup() {
   const lang = getUiLang();
   const title = document.getElementById('groupBuyOverlayTitle');
   const sub = document.getElementById('groupBuyOverlaySub');
   const later = document.getElementById('groupBuyOverlayLater');
   const go = document.getElementById('groupBuyOverlayGo');
-  if (title) title.textContent = lang === 'en' ? 'Weekly Order is live' : '本周团购正在进行中';
+  const heading = activeExtraWindowUntil()
+    ? (lang === 'en' ? 'Extra orders are open' : '临时加单进行中')
+    : (lang === 'en' ? 'Weekly Order is live' : '本周团购正在进行中');
+  if (title && title.textContent !== heading) title.textContent = heading;
+  if (go && go.dataset.popupLang === lang) return;
+  if (go) go.dataset.popupLang = lang;
   if (sub) sub.textContent = '';
   if (later) later.textContent = lang === 'en' ? 'Maybe later' : '先逛逛';
   if (go) go.textContent = lang === 'en' ? 'Order now' : '去下单';
-  openOverlay(overlay);
 }
 
 function resetShopCountdown() {
@@ -7753,6 +7773,6 @@ document.addEventListener('makkie:collectionready', () => {
 });
 applyBilingualLanguage(bilingualLanguage);
 </script>
-<script src="assets/wishlist.js?v=20261220-preview"></script>
+<script src="assets/wishlist.js?v=20261220-wish-vote"></script>
 </body>
 </html>

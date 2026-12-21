@@ -318,6 +318,12 @@ want assets/subpages.css '.story-page{padding:2.2rem 1.5rem 6.2rem;background:va
 want assets/subpages.css '.contact-page{padding:1.5rem 1.5rem 5rem;background:var(--bg);position:relative;}' \
   '联系我们少了 position:relative，彩蛋会飞到整页右下角'
 
+# ---------- 官网投票弹窗背景滚动 ----------
+want assets/wishlist.css 'html.wish-scroll-locked body' \
+  '投票弹窗在手机浏览器打开时失去固定背景样式'
+want assets/wishlist.js "dialog.addEventListener('close', restoreWishScroll)" \
+  '通过系统关闭投票弹窗后无法恢复页面位置'
+
 if [ "$fail" = 0 ]; then
   echo '✓ 承重代码检查通过'
 fi
