@@ -53,10 +53,11 @@
   }
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
-  // 每行的数字本来就是所有人的合计；只有自己投过时看上去像「我的票」，所以把总数写明
+  // 参加人数由后台按账号去重后给出；后台没给时整行不显示，不拿票数冒充人数
   function totalText(){
-    const total=(poll?.items||[]).reduce((sum,item)=>sum+(Number(item.votes)||0),0);
-    return t(`大家一共投了 ${total} 票`,`${total} ${total===1?'vote':'votes'} from everyone so far`);
+    const voters=Number(poll?.voters);
+    if(!Number.isFinite(voters)) return '';
+    return t(`已有 ${voters} 人参加投票`,voters===1?'1 person has voted':`${voters} people have voted`);
   }
   function render(){
     const lang=getUiLang();

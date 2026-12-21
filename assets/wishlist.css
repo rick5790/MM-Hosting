@@ -48,7 +48,7 @@ html.wish-scroll-locked body {
 .wish-head { flex-shrink:0; text-align:left; max-height:45dvh; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding-right:58px; }
 .wish-head .wish-centered { text-align:center; padding-left:36px; }
 .wish-head p { margin:0; white-space:pre-wrap; font-size:15px; }
-.wish-head h2:empty,.wish-head p:empty,.wish-list:empty { display:none; }
+.wish-head h2:empty,.wish-head p:empty,.wish-list:empty,.wish-total:empty { display:none; }
 
 .wish-dialog.wish-announcement {
   min-height: min(182px, 80dvh);
