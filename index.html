@@ -1124,8 +1124,10 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-item{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
 .cake-pay-item:not(.cake-pay-item--rmb):hover{border-color:rgba(196,153,106,.5);background:#fffdfa;}
 .cake-pay-item.is-copied{border-color:rgba(74,140,88,.55);background:rgba(74,140,88,.08);}
-/* Venmo 行整行是跳转链接，右侧按钮写「打开」 */
-.cake-pay-item--open{color:inherit;text-decoration:none;box-sizing:border-box;}
+/* Venmo 行：右侧「打开」是跳转链接，这一行其余地方点了是复制 */
+.cake-pay-item--open .cake-pay-copy{text-decoration:none;}
+.cake-pay-item.cake-pay-item--open.is-copied .cake-pay-copy{background:#806c67;}
+.cake-pay-item--open.is-copied .cake-pay-value{color:#3f8a54;}
 .cake-pay-item--rmb{cursor:default;grid-template-columns:66px auto minmax(0,1fr);}
 .cake-pay-brand{flex:0 0 auto;min-width:66px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:.28rem .55rem;border-radius:8px;text-align:center;color:#fff;}
 .cake-pay-brand--venmo{background:#3d95ce;}
@@ -6706,11 +6708,11 @@ function cakePayBlockHtml(price, head, includeHead = true) {
     <div class="cake-pay">
       ${includeHead ? `<div class="cake-pay-head">${escapeHtml(head || copy.payment)}</div>` : ''}
       <div class="cake-pay-list">
-        <a class="cake-pay-item cake-pay-item--open" href="https://venmo.com/u/makkiemua" target="_blank" rel="noopener" aria-label="${copy.openVenmo}">
+        <div class="cake-pay-item cake-pay-item--open" data-cake-copy="makkiemua">
           ${cakePayLogoHtml('venmo')}
-          <span class="cake-pay-value">makkiemua</span>
-          <span class="cake-pay-copy">${copy.open}</span>
-        </a>
+          <span class="cake-pay-value" data-cake-copy-badge>makkiemua</span>
+          <a class="cake-pay-copy" data-cake-open href="https://venmo.com/u/makkiemua" target="_blank" rel="noopener" aria-label="${copy.openVenmo}">${copy.open}</a>
+        </div>
         <button class="cake-pay-item" type="button" data-cake-copy="makkiemua@gmail.com">
           ${cakePayLogoHtml('zelle')}
           <span class="cake-pay-value">makkiemua@gmail.com</span>
@@ -7032,12 +7034,15 @@ document.addEventListener('click', (event) => {
   }
 
   // 付款方式「复制」——委托到 document，询单确认页与「我的订单」蛋糕卡都能用。
-  const copyEl = event.target.closest('[data-cake-copy]');
+  // Venmo 那行：点「打开」交给浏览器跳转，点这一行的其他地方才是复制。
+  const copyEl = event.target.closest('[data-cake-open]') ? null : event.target.closest('[data-cake-copy]');
   if (copyEl) {
     const text = copyEl.getAttribute('data-cake-copy');
-    const badge = copyEl.querySelector('.cake-pay-copy');
+    // 「已复制」默认写在右侧按钮上；Venmo 行右侧是「打开」，改写在账号上
+    const badge = copyEl.querySelector('[data-cake-copy-badge]') || copyEl.querySelector('.cake-pay-copy');
     const done = () => {
-      if (!badge) return;
+      // 还在显示「已复制」时再点一次不重复处理，否则会把「已复制」当成原文字存回去
+      if (!badge || copyEl.classList.contains('is-copied')) return;
       const prev = badge.textContent;
       badge.textContent = getCakeCopy().copied;
       copyEl.classList.add('is-copied');
