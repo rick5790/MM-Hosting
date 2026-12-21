@@ -1,0 +1,139 @@
+// 优惠券：「我的」里的券列表和兑换码输入、结算页的选券。首页和甜品预定页共用。
+// 券只来自后台（/api/slot/coupons），这里不自己生成、不自己判断能不能用；金额以后台下单时算的为准。
+(() => {
+  let coupons = null;
+  let loading = null;
+  let redeemMessage = '';
+  let redeemOk = false;
+
+  // 首页的登录状态、语言、请求函数是全局的；甜品预定页的在它自己的闭包里，由它调 configure 传进来。
+  const env = {
+    request: (...args) => siteApiRequest(...args),
+    lang: () => (typeof getUiLang === 'function' && getUiLang() === 'en' ? 'en' : 'zh'),
+    loggedIn: () => Boolean(typeof siteState !== 'undefined' && siteState.auth && siteState.auth.user)
+  };
+  const lang = () => env.lang();
+  const t = (zh, en) => (lang() === 'en' ? en : zh);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const loggedIn = () => env.loggedIn();
+  const money = (value) => '$' + (Math.round(Number(value) * 100) / 100).toFixed(2).replace(/\.00$/, '');
+  const label = (coupon) => (coupon.label && (coupon.label[lang()] || coupon.label.zh)) || '';
+  const day = (ms) => {
+    if (!ms) return '';
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const STATUS = {
+    used: () => t('已使用', 'Used'), expired: () => t('已过期', 'Expired'), void: () => t('已作废', 'Void')
+  };
+  const changed = () => document.dispatchEvent(new CustomEvent('makkie:coupons'));
+
+  function load(force = false) {
+    if (!loggedIn()) { coupons = null; return Promise.resolve([]); }
+    if (loading) return loading;
+    if (coupons && !force) return Promise.resolve(coupons);
+    loading = env.request('/api/slot/coupons')
+      .then((data) => { coupons = Array.isArray(data.coupons) ? data.coupons : []; })
+      .catch(() => { coupons = coupons || []; })
+      .then(() => { loading = null; changed(); return coupons; });
+    return loading;
+  }
+
+  const usable = () => (coupons || []).filter((coupon) => coupon.status === 'active');
+
+  // 这张券在这一单能抵多少：折扣券按面值（不超过商品合计），免费甜品抵最贵的一个，试吃不抵钱。
+  function discountFor(coupon, items, total) {
+    if (!coupon) return 0;
+    if (coupon.type === 'amount') return Math.min(Number(coupon.amount) || 0, total);
+    if (coupon.type === 'free') return Math.min(Math.max(0, ...items.map((item) => Number(item.unitPrice) || 0)), total);
+    return 0;
+  }
+  const find = (id) => usable().find((coupon) => Number(coupon.id) === Number(id)) || null;
+
+  // 「我的」里的优惠券一栏
+  function profileHtml() {
+    if (!loggedIn()) return '';
+    const list = coupons || [];
+    const rows = list.map((coupon) => {
+      const active = coupon.status === 'active';
+      return `
+        <li class="coupon-row ${active ? '' : 'is-spent'}">
+          <div class="coupon-row-main"><strong>${esc(label(coupon))}</strong><span>${esc(coupon.code || '')}</span></div>
+          <small>${active ? `${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}` : esc((STATUS[coupon.status] || (() => coupon.status))())}</small>
+        </li>`;
+    }).join('');
+    return `
+      <section class="coupon-box" data-coupon-box>
+        <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
+        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? `<ul class="coupon-list">${rows}</ul>` : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
+        <form class="coupon-redeem" data-coupon-redeem novalidate>
+          <label class="coupon-redeem-label" for="couponCodeInput">${esc(t('有兑换码？', 'Have a code?'))}</label>
+          <div class="coupon-redeem-row">
+            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="MK-XXXX-XXXX">
+            <button type="submit">${esc(t('兑换', 'Redeem'))}</button>
+          </div>
+          <p class="coupon-redeem-message ${redeemOk ? 'is-ok' : ''}" role="status" aria-live="polite">${esc(redeemMessage)}</p>
+        </form>
+      </section>`;
+  }
+
+  // 结算页的选券。没有可用的券就什么都不显示。
+  function checkoutHtml(selectedId, items, total) {
+    const list = usable();
+    if (!loggedIn() || !list.length) return '';
+    const option = (id, title, detail) => `
+      <button type="button" class="coupon-pick ${Number(selectedId || 0) === Number(id) ? 'is-active' : ''}" data-coupon-pick="${esc(id)}" aria-pressed="${Number(selectedId || 0) === Number(id)}">
+        <span class="coupon-pick-dot" aria-hidden="true"></span><span class="coupon-pick-title">${esc(title)}</span><span class="coupon-pick-detail">${esc(detail)}</span>
+      </button>`;
+    return `
+      <div class="coupon-checkout">
+        <div class="coupon-checkout-head">${esc(t('优惠券', 'Coupon'))}</div>
+        ${list.map((coupon) => {
+          const off = discountFor(coupon, items, total);
+          return option(coupon.id, label(coupon), coupon.type === 'taste' ? t('自提时领试吃', 'Tasting at pickup') : `−${money(off)}`);
+        }).join('')}
+        ${option(0, t('这次不用', 'Not this time'), '')}
+      </div>`;
+  }
+
+  async function redeem(form) {
+    const input = form.querySelector('input[name="code"]');
+    const button = form.querySelector('button[type="submit"]');
+    const code = (input.value || '').trim();
+    if (!code || button.disabled) return;
+    button.disabled = true;
+    try {
+      const data = await env.request('/api/slot/claim', { method: 'POST', body: { code } });
+      coupons = Array.isArray(data.coupons) ? data.coupons : coupons;
+      redeemOk = true;
+      redeemMessage = t(`已领取：${label(data.coupon)}`, `Added: ${label(data.coupon)}`);
+    } catch (error) {
+      redeemOk = false;
+      redeemMessage = error.message || t('兑换失败，请再试一次。', 'Could not redeem. Please try again.');
+    }
+    changed();
+  }
+
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest && event.target.closest('[data-coupon-redeem]');
+    if (!form) return;
+    event.preventDefault();
+    redeem(form);
+  });
+  document.addEventListener('click', (event) => {
+    const pick = event.target.closest && event.target.closest('[data-coupon-pick]');
+    if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(pick.dataset.couponPick) || null } }));
+  });
+
+  // 「我的」开着的时候，券有变化就原地重画这一栏
+  document.addEventListener('makkie:coupons', () => {
+    document.querySelectorAll('[data-coupon-slot]').forEach((slot) => { slot.innerHTML = profileHtml(); });
+  });
+
+  window.MakkieCoupons = {
+    load, usable, find, discountFor, profileHtml, checkoutHtml,
+    configure(options) { Object.assign(env, options); },
+    reset() { coupons = null; redeemMessage = ''; redeemOk = false; },
+    clearMessage() { redeemMessage = ''; redeemOk = false; }
+  };
+})();

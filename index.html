@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="stylesheet" href="assets/wishlist.css?v=20261221-wish-banner2">
 <link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot1">
+<link rel="stylesheet" href="assets/coupons.css?v=20261221-slot1">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
 <meta name="description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
@@ -4550,9 +4551,12 @@ function renderProfileOverlay() {
   siteState.cancelBusyId = null;
   const nickname = getSavedNickname();
   if (nickname && !siteState.profileEditMode) {
+    if (window.MakkieCoupons) window.MakkieCoupons.clearMessage();
     renderProfileLoggedIn();
     openOverlay(profileOverlay);
     loadMyOrders();
+    // 优惠券每次打开「我的」都重新取一遍，取到后只重画那一栏
+    if (window.MakkieCoupons) window.MakkieCoupons.load(true);
     return;
   }
   renderProfileLoginForm();
@@ -4716,6 +4720,7 @@ function renderProfileLoggedIn() {
         ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getUiLang() === 'zh' ? 'zh' : 'en') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
       </div>
       ${renderBalanceReminder()}
+      <div data-coupon-slot>${window.MakkieCoupons ? window.MakkieCoupons.profileHtml() : ''}</div>
       ${renderTastingBookEntry()}
       <div class="portal-divider"></div>
       <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
@@ -4954,6 +4959,10 @@ function renderOrderCard(order, allowCancel) {
       ${pickupChangeHtml}
     </div>` : '';
 
+  const couponHtml = order.coupon_id ? `
+    <div class="my-order-deposit my-order-coupon">
+      <div class="my-order-deposit-row"><span>${escapeHtml(getUiLang() === 'en' ? 'Coupon' : '优惠券')} · ${escapeHtml(order.coupon_label || '')}</span><strong>${Number(order.coupon_discount) > 0 ? `−${escapeHtml(formatMoney(order.coupon_discount))}` : ''}</strong></div>
+    </div>` : '';
   const depositHtml = depositApplied > 0 ? `
     <div class="my-order-deposit">
       <div class="my-order-deposit-row"><span>${escapeHtml(c.subtotal)}</span><strong>${escapeHtml(formatMoney(grossAmount))}</strong></div>
@@ -4991,6 +5000,7 @@ function renderOrderCard(order, allowCancel) {
       </div>
       <div class="my-order-lines">${itemsHtml}</div>
       ${pickupHtml}
+      ${couponHtml}
       ${depositHtml}
       ${payTimerHtml}
       ${payMethodsHtml}
@@ -7793,6 +7803,7 @@ document.addEventListener('makkie:collectionready', () => {
 });
 applyBilingualLanguage(bilingualLanguage);
 </script>
+<script src="assets/coupons.js?v=20261221-slot1"></script>
 <script src="assets/slot-machine.js?v=20261221-slot1"></script>
 <script src="assets/wishlist.js?v=20261221-slot1"></script>
 </body>
