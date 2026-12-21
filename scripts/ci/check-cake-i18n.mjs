@@ -120,7 +120,7 @@ assert(overlayBody.innerHTML.includes('WeChat Pay currently unavailable'));
 assert(overlayBody.innerHTML.includes('cake-pay-brand--wechat'));
 assert(overlayBody.innerHTML.includes('cake-pay-brand--rmb'));
 assert(overlayBody.innerHTML.includes('data-cake-copy="makkiemua@gmail.com"'));
-assert(overlayBody.innerHTML.includes('data-cake-copy="makkiemua"'));
+assert(overlayBody.innerHTML.includes('href="https://venmo.com/u/makkiemua"'));
 assert(overlayBody.innerHTML.includes('id="cakeOverlayTitle"'));
 console.log('PASS cake calendar/review: localized dates, availability, inquiry warning and unchanged booking restrictions');
 
