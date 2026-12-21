@@ -1124,7 +1124,7 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-item{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
 .cake-pay-item:not(.cake-pay-item--rmb):hover{border-color:rgba(196,153,106,.5);background:#fffdfa;}
 .cake-pay-item.is-copied{border-color:rgba(74,140,88,.55);background:rgba(74,140,88,.08);}
-.cake-pay-item--rmb{cursor:default;align-items:start;grid-template-columns:66px minmax(0,1fr);}
+.cake-pay-item--rmb{cursor:default;}
 .cake-pay-brand{flex:0 0 auto;min-width:66px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:.28rem .55rem;border-radius:8px;text-align:center;color:#fff;}
 .cake-pay-brand--venmo{background:#3d95ce;}
 .cake-pay-brand--zelle{background:#6d1ed4;}
@@ -1138,10 +1138,9 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-copy,.cake-pay-live{display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;min-height:32px;padding:0 .55rem;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;}
 .cake-pay-copy{background:#806c67;color:#fff;}
 .cake-pay-item.is-copied .cake-pay-copy{background:#3f8a54;color:#fff;}
-.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;align-self:center;}
-.cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;grid-column:2;min-width:0;width:100%;}
+.cake-pay-rate-wrap{display:flex;align-items:center;justify-content:flex-end;min-width:0;max-width:9.5em;text-align:right;}
 .cake-pay-live{background:#e3e4de;color:#426451;}
-.cake-pay-rate{font-size:11.5px;color:#8a6f5b;}
+.cake-pay-rate{font-size:12px;font-weight:600;line-height:1.35;color:#8a6f5b;font-variant-numeric:tabular-nums;}
 .cake-pay-item--unavailable{grid-template-columns:66px minmax(0,1fr);}
 /* 询单成功界面 */
 .cake-success{text-align:center;padding:1.2rem 0 .4rem;}
@@ -1179,11 +1178,10 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
   .cake-pick-grid{grid-template-columns:1fr;}
   .cake-actions{flex-wrap:wrap;}
   .cake-pay-item{grid-template-columns:60px minmax(0,1fr) auto;gap:.55rem;padding:.65rem .7rem;}
-  .cake-pay-item--rmb,.cake-pay-item--unavailable{grid-template-columns:60px minmax(0,1fr);}
+  .cake-pay-item--unavailable{grid-template-columns:60px minmax(0,1fr);}
   .cake-pay-logo{width:60px;min-width:60px;min-height:32px;padding:.25rem .35rem;}
   .cake-pay-copy,.cake-pay-live{flex-basis:58px;min-width:58px;font-size:11.5px;}
   .cake-pay-value{font-size:13px;}
-  .cake-pay-rate-wrap{gap:.4rem;}
   .cake-pay-rate{font-size:11px;white-space:nowrap;}
 }
 .qr-overlay[hidden]{display:none;}
@@ -6714,7 +6712,7 @@ function cakePayBlockHtml(price, head, includeHead = true) {
         <div class="cake-pay-item cake-pay-item--rmb">
           ${cakePayLogoHtml('alipay')}
           <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥— · ${copy.rmbMethods}</span>
-          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">• ${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
+          <span class="cake-pay-rate-wrap"><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
         </div>
         <div class="cake-pay-item cake-pay-item--unavailable">
           ${cakePayLogoHtml('wechat')}
@@ -6761,7 +6759,7 @@ function refreshCakeRmb() {
       const price = Number(el.getAttribute('data-cake-rmb-price')) || 0;
       el.textContent = `≈ ¥${Math.round(price * rate)} · ${getCakeCopy().rmbMethods}`;
       const rateEl = el.parentElement && el.parentElement.querySelector('[data-cake-rmb-rate]');
-      if (rateEl) rateEl.textContent = `1 USD ≈ ${rate.toFixed(2)} CNY`;
+      if (rateEl) rateEl.textContent = `${getCakeCopy().rate} ${rate.toFixed(2)}`;
     });
   }).catch(() => {
     document.querySelectorAll('[data-cake-rmb-rate]').forEach((el) => { el.textContent = getCakeCopy().rateFailed; });
