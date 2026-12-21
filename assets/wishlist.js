@@ -39,14 +39,19 @@
             ${icon}<span>${i.votes}</span></button></div>`;
       }).join('')}</section>`;
     }).join('');
-    const kicker=poll.kicker?.[lang]||'';
-    dialog.setAttribute('aria-label',poll.title?.[lang]||kicker||
+    const style=poll.typography||{};
+    dialog.setAttribute('aria-label',poll.title?.[lang]||
       (poll.type==='announcement'?t('公告','Notice'):t('投票','Poll')));
     dialog.innerHTML=`<div class="wish-head"><button type="button" data-close aria-label="${t('关闭','Close')}">×</button>
-      ${kicker?`<small id="wishBrand">${escapeHtml(kicker)}</small>`:""}
       <h2 id="wishTitle">${escapeHtml(poll.title?.[lang]||'')}</h2>
       <p>${escapeHtml(poll.note?.[lang]||'')}</p></div>
       <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
+    for(const [field,selector] of [['title','#wishTitle'],['note','.wish-head p']]){
+      const node=dialog.querySelector(selector);
+      const size=style[field+'Size'];
+      if(size)node.style.fontSize=size+'px';
+      node.classList.toggle('wish-centered',style[field+'Align']==='center');
+    }
   }
   async function load(open=false,auto=false){
     const seq=++request;
