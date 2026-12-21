@@ -1124,7 +1124,14 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-item{display:grid;grid-template-columns:66px minmax(0,1fr) auto;align-items:center;gap:.7rem;width:100%;min-height:62px;text-align:left;padding:.7rem .9rem;border-radius:14px;border:1px solid rgba(124,101,97,.2);background:rgba(255,249,243,.9);cursor:pointer;transition:border-color .15s ease,background .15s ease;}
 .cake-pay-item:not(.cake-pay-item--rmb):hover{border-color:rgba(196,153,106,.5);background:#fffdfa;}
 .cake-pay-item.is-copied{border-color:rgba(74,140,88,.55);background:rgba(74,140,88,.08);}
-.cake-pay-item--rmb{cursor:default;align-items:start;grid-template-columns:66px minmax(0,1fr);}
+.cake-pay-ask{display:none;grid-column:2 / span 2;min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;}
+.cake-pay-item--rmb.is-asking .cake-pay-value,.cake-pay-item--rmb.is-asking .cake-pay-rate-wrap{display:none;}
+.cake-pay-item--rmb.is-asking .cake-pay-ask{display:block;}
+/* Venmo 行：右侧「打开」是跳转链接，这一行其余地方点了是复制 */
+.cake-pay-item--open .cake-pay-copy{text-decoration:none;}
+.cake-pay-item.cake-pay-item--open.is-copied .cake-pay-copy{background:#806c67;}
+.cake-pay-item--open.is-copied .cake-pay-value{color:#3f8a54;}
+.cake-pay-item--rmb{cursor:pointer;grid-template-columns:66px auto minmax(0,1fr);}
 .cake-pay-brand{flex:0 0 auto;min-width:66px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:.28rem .55rem;border-radius:8px;text-align:center;color:#fff;}
 .cake-pay-brand--venmo{background:#3d95ce;}
 .cake-pay-brand--zelle{background:#6d1ed4;}
@@ -1132,18 +1139,20 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-brand--wechat{background:#07c160;}
 .cake-pay-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;min-height:34px;padding:.3rem .45rem;border-radius:9px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em;text-align:center;}
 .cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
+/* Venmo 的图是方形画布里一条很矮的字标，按 24px 显示几乎看不清：放大到撑满色块宽度，上下用负边距收回，不撑高这一行 */
+.cake-pay-brand--venmo img{width:52px;height:52px;max-width:100%;margin:-14px 0;}
+/* Zelle 用完整字标（白色透明底），宽度和 Venmo 字标看齐 */
+.cake-pay-brand--zelle img{width:46px;height:auto;max-width:100%;}
 .cake-pay-item--unavailable{cursor:default;opacity:.88;}
-.cake-pay-item--unavailable .cake-pay-value{color:#765f52;text-align:center;}
+.cake-pay-item--unavailable .cake-pay-value{color:#765f52;}
 .cake-pay-value{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;overflow-wrap:anywhere;}
 .cake-pay-copy,.cake-pay-live{display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;min-height:32px;padding:0 .55rem;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;}
 .cake-pay-copy{background:#806c67;color:#fff;}
 .cake-pay-item.is-copied .cake-pay-copy{background:#3f8a54;color:#fff;}
-.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;align-self:start;}
-.cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;grid-column:2;min-width:0;width:100%;}
+.cake-pay-rate-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:.25rem .45rem;min-width:0;text-align:right;}
 .cake-pay-live{background:#e3e4de;color:#426451;}
-.cake-pay-rate{font-size:11.5px;color:#8a6f5b;}
+.cake-pay-rate{font-size:12px;font-weight:600;line-height:1.35;color:#8a6f5b;font-variant-numeric:tabular-nums;}
 .cake-pay-item--unavailable{grid-template-columns:66px minmax(0,1fr);}
-.cake-pay-item--unavailable .cake-pay-value{text-align:center;}
 /* 询单成功界面 */
 .cake-success{text-align:center;padding:1.2rem 0 .4rem;}
 .cake-success-icon{display:flex;align-items:center;justify-content:center;width:66px;height:66px;margin:.4rem auto 1.2rem;border-radius:999px;background:#5a7c61;color:#fff;font-size:2rem;font-weight:800;box-shadow:0 12px 26px rgba(90,124,97,.28);}
@@ -1180,11 +1189,11 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
   .cake-pick-grid{grid-template-columns:1fr;}
   .cake-actions{flex-wrap:wrap;}
   .cake-pay-item{grid-template-columns:60px minmax(0,1fr) auto;gap:.55rem;padding:.65rem .7rem;}
-  .cake-pay-item--rmb,.cake-pay-item--unavailable{grid-template-columns:60px minmax(0,1fr);}
+  .cake-pay-item--unavailable{grid-template-columns:60px minmax(0,1fr);}
+  .cake-pay-item--rmb{grid-template-columns:60px auto minmax(0,1fr);}
   .cake-pay-logo{width:60px;min-width:60px;min-height:32px;padding:.25rem .35rem;}
   .cake-pay-copy,.cake-pay-live{flex-basis:58px;min-width:58px;font-size:11.5px;}
-  .cake-pay-value{font-size:13px;}
-  .cake-pay-rate-wrap{gap:.4rem;}
+  .cake-pay-value,.cake-pay-ask{font-size:13px;}
   .cake-pay-rate{font-size:11px;white-space:nowrap;}
 }
 .qr-overlay[hidden]{display:none;}
@@ -6353,7 +6362,7 @@ const CAKE_COPY = {
     warningTitle: '⚠️ 此处为「询单」，不是最终下单',
     warning: '提交后请<strong>微信联系店家</strong>确认口味 / 自提时间与付款，<strong>确认后才会开始制作</strong>。',
     payment: '付款方式（确认后支付）', copy: '复制', copied: '已复制 ✓',
-    rmb: '人民币', rmbMethods: '支付宝', wechatPayUnavailable: '暂不支持微信支付', rateLoading: '汇率加载中…',
+    open: '打开', alipayAsk: '请咨询 Makkie 客服支付宝账户', openVenmo: '在 Venmo 打开 makkiemua', rmb: '人民币', rmbMethods: '支付宝', wechatPayUnavailable: '暂不支持微信支付', rateLoading: '汇率加载中…',
     rate: '实时汇率', rateFailed: '汇率获取失败，请询问店家',
     submit: '提交询单', submitting: '提交中…', submitFailed: '提交失败，请稍后再试',
     successTitle: '询单已提交！',
@@ -6381,7 +6390,7 @@ const CAKE_COPY = {
     warningTitle: '⚠️ This is an inquiry, not a confirmed order',
     warning: 'After submitting, <strong>contact us on WeChat</strong> to confirm the flavor, pickup time and payment. <strong>We only start making your cake after confirmation.</strong>',
     payment: 'Payment options (pay after confirmation)', copy: 'Copy', copied: 'Copied ✓',
-    rmb: 'CNY', rmbMethods: 'Alipay', wechatPayUnavailable: 'WeChat Pay currently unavailable', rateLoading: 'Loading exchange rate…',
+    open: 'Open', alipayAsk: 'Ask Makkie WeChat for the Alipay account', openVenmo: 'Open makkiemua in Venmo', rmb: 'CNY', rmbMethods: 'Alipay', wechatPayUnavailable: 'WeChat Pay currently unavailable', rateLoading: 'Loading exchange rate…',
     rate: 'Live rate', rateFailed: 'Exchange rate unavailable. Please ask us.',
     submit: 'Submit inquiry', submitting: 'Submitting…', submitFailed: 'Unable to submit. Please try again later.',
     successTitle: 'Inquiry submitted!',
@@ -6689,7 +6698,7 @@ function renderCakeReview() {
 // 付款方式区块（Venmo / Zelle 可复制 + 人民币实时汇率），询单确认页与订单卡共用。
 function cakePayLogoHtml(type) {
   const logos = {
-    zelle: '<span class="cake-pay-logo cake-pay-brand--zelle" role="img" aria-label="Zelle"><img src="assets/images/payment/zelle.svg" alt="" aria-hidden="true"></span>',
+    zelle: '<span class="cake-pay-logo cake-pay-brand--zelle" role="img" aria-label="Zelle"><img src="assets/images/payment/zelle-wordmark.png" alt="" aria-hidden="true" width="377" height="156"></span>',
     venmo: '<span class="cake-pay-logo cake-pay-brand--venmo" role="img" aria-label="Venmo"><img src="assets/images/payment/venmo.svg" alt="" aria-hidden="true"></span>',
     alipay: '<span class="cake-pay-logo cake-pay-brand--rmb" role="img" aria-label="Alipay"><img src="assets/images/payment/alipay.svg" alt="" aria-hidden="true"></span>',
     wechat: '<span class="cake-pay-logo cake-pay-brand--wechat" role="img" aria-label="WeChat Pay"><img src="assets/images/payment/wechat.svg" alt="" aria-hidden="true"></span>'
@@ -6702,20 +6711,21 @@ function cakePayBlockHtml(price, head, includeHead = true) {
     <div class="cake-pay">
       ${includeHead ? `<div class="cake-pay-head">${escapeHtml(head || copy.payment)}</div>` : ''}
       <div class="cake-pay-list">
-        <button class="cake-pay-item" type="button" data-cake-copy="makkiemua">
+        <div class="cake-pay-item cake-pay-item--open" data-cake-copy="makkiemua">
           ${cakePayLogoHtml('venmo')}
-          <span class="cake-pay-value">makkiemua</span>
-          <span class="cake-pay-copy">${copy.copy}</span>
-        </button>
+          <span class="cake-pay-value" data-cake-copy-badge>makkiemua</span>
+          <a class="cake-pay-copy" data-cake-open href="https://venmo.com/u/makkiemua" target="_blank" rel="noopener" aria-label="${copy.openVenmo}">${copy.open}</a>
+        </div>
         <button class="cake-pay-item" type="button" data-cake-copy="makkiemua@gmail.com">
           ${cakePayLogoHtml('zelle')}
           <span class="cake-pay-value">makkiemua@gmail.com</span>
           <span class="cake-pay-copy">${copy.copy}</span>
         </button>
-        <div class="cake-pay-item cake-pay-item--rmb">
+        <div class="cake-pay-item cake-pay-item--rmb" data-cake-alipay>
           ${cakePayLogoHtml('alipay')}
-          <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥— · ${copy.rmbMethods}</span>
-          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">• ${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
+          <span class="cake-pay-value" data-cake-rmb-price="${Number(price) || 0}">≈ ¥—</span>
+          <span class="cake-pay-rate-wrap"><span class="cake-pay-live">${copy.rate}</span><span class="cake-pay-rate" data-cake-rmb-rate>${copy.rateLoading}</span></span>
+          <span class="cake-pay-ask" aria-live="polite">${copy.alipayAsk}</span>
         </div>
         <div class="cake-pay-item cake-pay-item--unavailable">
           ${cakePayLogoHtml('wechat')}
@@ -6760,9 +6770,9 @@ function refreshCakeRmb() {
     if (!rate) throw new Error('no rate');
     document.querySelectorAll('[data-cake-rmb-price]').forEach((el) => {
       const price = Number(el.getAttribute('data-cake-rmb-price')) || 0;
-      el.textContent = `≈ ¥${Math.round(price * rate)} · ${getCakeCopy().rmbMethods}`;
+      el.textContent = `≈ ¥${Math.round(price * rate)}`;
       const rateEl = el.parentElement && el.parentElement.querySelector('[data-cake-rmb-rate]');
-      if (rateEl) rateEl.textContent = `${getCakeCopy().rate} 1 USD ≈ ${rate.toFixed(2)} CNY`;
+      if (rateEl) rateEl.textContent = `1 USD = ${rate.toFixed(2)} CNY`;
     });
   }).catch(() => {
     document.querySelectorAll('[data-cake-rmb-rate]').forEach((el) => { el.textContent = getCakeCopy().rateFailed; });
@@ -7028,16 +7038,25 @@ document.addEventListener('click', (event) => {
   }
 
   // 付款方式「复制」——委托到 document，询单确认页与「我的订单」蛋糕卡都能用。
-  const copyEl = event.target.closest('[data-cake-copy]');
+  // 支付宝那行：点一下，金额和汇率暂时换成「请咨询客服要账号」，2 秒后换回来。
+  const alipayEl = event.target.closest('[data-cake-alipay]');
+  if (alipayEl && !alipayEl.classList.contains('is-asking')) {
+    alipayEl.classList.add('is-asking');
+    setTimeout(() => alipayEl.classList.remove('is-asking'), 2000);
+  }
+  // Venmo 那行：点「打开」交给浏览器跳转，点这一行的其他地方才是复制。
+  const copyEl = event.target.closest('[data-cake-open]') ? null : event.target.closest('[data-cake-copy]');
   if (copyEl) {
     const text = copyEl.getAttribute('data-cake-copy');
-    const badge = copyEl.querySelector('.cake-pay-copy');
+    // 「已复制」默认写在右侧按钮上；Venmo 行右侧是「打开」，改写在账号上
+    const badge = copyEl.querySelector('[data-cake-copy-badge]') || copyEl.querySelector('.cake-pay-copy');
     const done = () => {
-      if (!badge) return;
+      // 还在显示「已复制」时再点一次不重复处理，否则会把「已复制」当成原文字存回去
+      if (!badge || copyEl.classList.contains('is-copied')) return;
       const prev = badge.textContent;
       badge.textContent = getCakeCopy().copied;
       copyEl.classList.add('is-copied');
-      setTimeout(() => { badge.textContent = prev; copyEl.classList.remove('is-copied'); }, 1600);
+      setTimeout(() => { badge.textContent = prev; copyEl.classList.remove('is-copied'); }, 2000);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(() => {});
