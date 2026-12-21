@@ -5,6 +5,8 @@
   let loading = null;
   let redeemMessage = '';
   let redeemOk = false;
+  // 兑换码输入平时收成一行小字，点了才展开
+  let redeemOpen = false;
 
   // 首页的登录状态、语言、请求函数是全局的；甜品预定页的在它自己的闭包里，由它调 configure 传进来。
   const env = {
@@ -66,14 +68,15 @@
       <section class="coupon-box" data-coupon-box>
         <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
         ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? `<ul class="coupon-list">${rows}</ul>` : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
+        ${redeemOpen ? `
         <form class="coupon-redeem" data-coupon-redeem novalidate>
-          <label class="coupon-redeem-label" for="couponCodeInput">${esc(t('有兑换码？', 'Have a code?'))}</label>
           <div class="coupon-redeem-row">
-            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="MK-XXXX-XXXX">
+            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="MK-XXXX-XXXX" aria-label="${esc(t('兑换码', 'Coupon code'))}">
             <button type="submit">${esc(t('兑换', 'Redeem'))}</button>
           </div>
           <p class="coupon-redeem-message ${redeemOk ? 'is-ok' : ''}" role="status" aria-live="polite">${esc(redeemMessage)}</p>
-        </form>
+        </form>` : `
+        <button type="button" class="coupon-redeem-toggle" data-coupon-redeem-open>${esc(t('有兑换码？', 'Have a code?'))}</button>`}
       </section>`;
   }
 
@@ -121,6 +124,15 @@
     redeem(form);
   });
   document.addEventListener('click', (event) => {
+    const open = event.target.closest && event.target.closest('[data-coupon-redeem-open]');
+    if (open) {
+      redeemOpen = true;
+      const slot = open.closest('[data-coupon-slot]');
+      changed();
+      const input = (slot || document).querySelector('#couponCodeInput');
+      if (input) input.focus();
+      return;
+    }
     const pick = event.target.closest && event.target.closest('[data-coupon-pick]');
     if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(pick.dataset.couponPick) || null } }));
   });
@@ -133,7 +145,7 @@
   window.MakkieCoupons = {
     load, usable, find, discountFor, profileHtml, checkoutHtml,
     configure(options) { Object.assign(env, options); },
-    reset() { coupons = null; redeemMessage = ''; redeemOk = false; },
-    clearMessage() { redeemMessage = ''; redeemOk = false; }
+    reset() { coupons = null; redeemMessage = ''; redeemOk = false; redeemOpen = false; },
+    clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; }
   };
 })();
