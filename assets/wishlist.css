@@ -1,0 +1,44 @@
+#wishEntry:not([hidden]) {
+  display:block; margin:0 auto 1.3rem; padding:.9rem 1.5rem;
+  font-family:inherit; font-weight:600; font-size:15px; line-height:1.4; color:#fff4da; background:#45291c; border:1px solid #97643e;
+  border-radius:40px; cursor:pointer;
+}
+body:has(.wish-dialog[open]) { overflow:hidden; }
+.wish-dialog {
+  margin:auto; padding:0; width:min(440px,94vw); max-width:94vw;
+  max-height:86vh; max-height:86dvh; background:#fffbf4; color:#392416;
+  border:1px solid #fff5dd; border-radius:28px; box-shadow:0 20px 80px #24120842;
+}
+.wish-dialog[open] {display:flex; flex-direction:column;}
+.wish-dialog::backdrop {background:#21120788; backdrop-filter:blur(6px)}
+.wish-head {padding:20px 22px 17px; background:linear-gradient(130deg,#faedd8,#fffbf4);border-bottom:1px solid #ede1cf}
+.wish-dialog button {font:inherit;cursor:pointer;border:0}
+.wish-head button {position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;background:#f3e9dc;color:inherit;font-size:23px}
+.wish-head h2 {font-size:clamp(23px,6vw,29px);line-height:1.25;margin:9px 0}
+.wish-head p,.wish-status {color:#785d48;font-size:13px;line-height:1.5}
+.wish-list {overflow:auto;overscroll-behavior:contain;padding:0 20px 8px}
+.wish-list h3 {font-size:15px;margin:20px 0 3px;color:#865333}
+.wish-row {display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #efe6db}
+.wish-row img {width:60px;height:60px;object-fit:cover;border-radius:16px}
+.wish-row small {color:#856548;font-size:11px;letter-spacing:.08em}
+.wish-row strong {display:block;line-height:1.45;font-size:15px;overflow-wrap:anywhere}
+.wish-row button {min-height:46px;min-width:68px;display:flex;justify-content:center;align-items:center;gap:6px;padding:0 10px;background:#f3ebdf;color:#63482e;border-radius:24px;font-weight:700}
+.wish-row svg {width:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.wish-row [aria-pressed=true] {background:#442718;color:#fff5dc}
+.wish-row [aria-pressed=true] svg {color:#ffbf43;fill:currentColor}
+.wish-status {min-height:32px;padding:4px 16px;text-align:center}
+@media (prefers-reduced-motion:no-preference) {
+  .wish-pop svg {animation:wish-pop 320ms ease-in-out}
+  @media (hover:hover) and (pointer:fine) {
+    .wish-row svg {transition:transform 180ms ease-out}
+    .wish-row button:hover svg {transform:translateY(-4px) scale(1.15)}
+  }
+}
+@keyframes wish-pop {45% {transform:translateY(-5px) scale(1.3) rotate(-10deg)}}
+
+#wishEntry { max-width:100%; overflow-wrap:anywhere; }
+.wish-head { text-align:left; max-height:45dvh; overflow:auto; overflow-wrap:anywhere; padding-right:58px; }
+.wish-head .wish-centered { text-align:center; padding-left:36px; }
+.wish-head p { margin:0; white-space:pre-wrap; font-size:15px; }
+.wish-head h2:empty,.wish-head p:empty,.wish-list:empty,.wish-status:empty { display:none; }
+.wish-head:has(+ .wish-list:empty) { max-height:80dvh; padding-bottom:24px; }
