@@ -21,7 +21,8 @@
 @media (hover:hover) and (pointer:fine) { #wishEntry:hover .wish-banner-cta { background:#fff1cf; } }
 @media (max-width:420px) {
   #wishEntry:not([hidden]) { padding:12px 12px 12px 16px; gap:10px; border-radius:22px; }
-  #wishEntry .wish-banner-copy { flex-direction:column; align-items:flex-start; gap:6px; }
+  #wishEntry .wish-banner-copy { gap:9px; }
+  #wishEntry small { padding:.22rem .65rem; }
   #wishEntry strong { font-size:16px; }
   #wishEntry .wish-banner-cta { padding:0 14px; }
 }
