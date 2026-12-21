@@ -682,7 +682,9 @@
   function refreshFxSlots() {
     document.querySelectorAll('[data-fx-slot]').forEach((slot) => {
       const total = Number(slot.getAttribute('data-fx-total')) || 0;
-      slot.innerHTML = renderAlipayCard(total);
+      // 已有内容就只改变了的地方，支付宝图标不重建。
+      if (slot.firstChild) patchChildren(slot, renderAlipayCard(total));
+      else slot.innerHTML = renderAlipayCard(total);
     });
   }
 
@@ -1808,6 +1810,40 @@
 
   // 提交前的最终确认页：订单内容、总额、付款方式（Zelle/Venmo/支付宝）、截单规则，
   // 与小程序 order-notice-panel 保持一致。点“确认提交订单”才真正下单。
+  // 把容器里现有的节点改成新内容的样子，能留的节点都留着（图片、输入框不重建）。
+  // 按位置逐个对：同一种标签就改属性、往里对；不是同一种才换掉。
+  // 积雪条（season-snow.js 后加的 .season-snowcap 和 data-season-cap 标记）不算在内，原样保留。
+  function patchChildren(parent, html) {
+    const holder = document.createElement(parent.tagName === 'TBODY' ? 'tbody' : 'div');
+    holder.innerHTML = html;
+    patchNode(parent, holder);
+  }
+  function patchNode(live, next) {
+    const isCap = (node) => node.nodeType === 1 && node.classList.contains('season-snowcap');
+    const liveKids = [...live.childNodes].filter((node) => !isCap(node));
+    const nextKids = [...next.childNodes];
+    nextKids.forEach((want, index) => {
+      const have = liveKids[index];
+      if (!have) { live.appendChild(want); return; }
+      if (have.nodeType !== want.nodeType || have.nodeName !== want.nodeName) { live.replaceChild(want, have); return; }
+      if (want.nodeType !== 1) {
+        if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue;
+        return;
+      }
+      for (const attr of [...have.attributes]) {
+        if (attr.name === 'data-season-cap' || (attr.name === 'style' && have.hasAttribute('data-season-cap'))) continue;
+        if (!want.hasAttribute(attr.name)) have.removeAttribute(attr.name);
+      }
+      for (const attr of [...want.attributes]) {
+        if (have.getAttribute(attr.name) !== attr.value) have.setAttribute(attr.name, attr.value);
+      }
+      // 正在填的输入框不碰内容，顾客打到一半的字不会丢。
+      if (have.tagName === 'TEXTAREA' || have.tagName === 'INPUT') return;
+      patchNode(have, want);
+    });
+    liveKids.slice(nextKids.length).forEach((extra) => extra.remove());
+  }
+
   function renderOrderConfirmOverlay(resetDeposit = false) {
     const c = copy();
     const items = getSelectedItems();
@@ -1882,8 +1918,10 @@
         <button class="confirm-back-btn" type="button" data-order-confirm-close>${escapeHtml(c.backToEdit)}</button>
       </div>
     `;
-    // 内容没变就不重写：打开结算时优惠券取回来会再触发一次重画，重写会把付款图标整批重建、闪一下。
-    if (orderConfirmBody.__html !== html || !orderConfirmBody.firstChild) orderConfirmBody.innerHTML = html;
+    // 内容没变就不动；弹窗开着时只改变了的地方（选券、切余额抵扣、换自提地点），
+    // 不整窗重写：重写会把付款图标整批重建、闪一下。第一次打开才整段写入。
+    if (!orderConfirmBody.firstChild || orderConfirmOverlay.hidden) orderConfirmBody.innerHTML = html;
+    else if (orderConfirmBody.__html !== html) patchChildren(orderConfirmBody, html);
     orderConfirmBody.__html = html;
     openOverlay(orderConfirmOverlay);
     // 打开即拉取实时汇率，到达后只刷新支付宝卡片。
