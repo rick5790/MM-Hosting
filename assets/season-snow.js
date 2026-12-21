@@ -319,7 +319,13 @@
     caps();
     if (!window.MutationObserver) return;
     var timer = 0;
-    new MutationObserver(function () {
+    new MutationObserver(function (records) {
+      // 有新节点（弹窗内容、订单卡被重画）就当场补雪：这个回调在下一次绘制之前跑，
+      // 重画后的卡片不会先光着显示一下再冒出雪来（FIX-20261221-05）。
+      // 还没排好版、量不出尺寸的，留给后面延时那一次。
+      for (var i = 0; i < records.length; i += 1) {
+        if (records[i].addedNodes.length) { caps(); break; }
+      }
       window.clearTimeout(timer);
       timer = window.setTimeout(caps, 180);
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
