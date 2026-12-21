@@ -1133,17 +1133,16 @@ body[data-lang="en"] .mid-autumn-egg__bubble-en{display:inline;}
 .cake-pay-logo{display:inline-flex;align-items:center;justify-content:center;flex:0 0 66px;min-height:34px;padding:.3rem .45rem;border-radius:9px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em;text-align:center;}
 .cake-pay-logo img{width:24px;height:24px;display:block;filter:brightness(0) invert(1);}
 .cake-pay-item--unavailable{cursor:default;opacity:.88;}
-.cake-pay-item--unavailable .cake-pay-value{color:#765f52;text-align:center;}
+.cake-pay-item--unavailable .cake-pay-value{color:#765f52;}
 .cake-pay-value{min-width:0;font-size:14px;font-weight:600;line-height:1.35;color:#2d1f0f;overflow-wrap:anywhere;}
 .cake-pay-copy,.cake-pay-live{display:inline-flex;align-items:center;justify-content:center;flex:0 0 64px;min-height:32px;padding:0 .55rem;border-radius:999px;font-size:12px;font-weight:700;line-height:1;white-space:nowrap;}
 .cake-pay-copy{background:#806c67;color:#fff;}
 .cake-pay-item.is-copied .cake-pay-copy{background:#3f8a54;color:#fff;}
-.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;align-self:start;}
+.cake-pay-item--rmb .cake-pay-logo{grid-row:1 / span 2;align-self:center;}
 .cake-pay-rate-wrap{display:flex;align-items:center;gap:.55rem;grid-column:2;min-width:0;width:100%;}
 .cake-pay-live{background:#e3e4de;color:#426451;}
 .cake-pay-rate{font-size:11.5px;color:#8a6f5b;}
 .cake-pay-item--unavailable{grid-template-columns:66px minmax(0,1fr);}
-.cake-pay-item--unavailable .cake-pay-value{text-align:center;}
 /* 询单成功界面 */
 .cake-success{text-align:center;padding:1.2rem 0 .4rem;}
 .cake-success-icon{display:flex;align-items:center;justify-content:center;width:66px;height:66px;margin:.4rem auto 1.2rem;border-radius:999px;background:#5a7c61;color:#fff;font-size:2rem;font-weight:800;box-shadow:0 12px 26px rgba(90,124,97,.28);}
@@ -6762,7 +6761,7 @@ function refreshCakeRmb() {
       const price = Number(el.getAttribute('data-cake-rmb-price')) || 0;
       el.textContent = `≈ ¥${Math.round(price * rate)} · ${getCakeCopy().rmbMethods}`;
       const rateEl = el.parentElement && el.parentElement.querySelector('[data-cake-rmb-rate]');
-      if (rateEl) rateEl.textContent = `${getCakeCopy().rate} 1 USD ≈ ${rate.toFixed(2)} CNY`;
+      if (rateEl) rateEl.textContent = `1 USD ≈ ${rate.toFixed(2)} CNY`;
     });
   }).catch(() => {
     document.querySelectorAll('[data-cake-rmb-rate]').forEach((el) => { el.textContent = getCakeCopy().rateFailed; });
