@@ -8,6 +8,28 @@
   let showingInvitation = false;
   let lockedScrollY = null;
 
+  // 这台设备的匿名编号：只用来让后台数「多少人看过」，不含任何个人信息
+  function deviceId(){
+    try{
+      let id=localStorage.getItem('makkie.device');
+      if(!/^[A-Za-z0-9_-]{16,64}$/.test(id||'')){
+        id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem('makkie.device',id);
+      }
+      return id;
+    }catch{return '';}
+  }
+  // 弹窗打开时告诉后台「看过了」，每期每台设备只报一次；失败不影响弹窗
+  function reportSeen(){
+    const round=poll?.round;
+    if(!round) return;
+    const key='makkie.wish.seen.'+round+(siteState.auth?.user?'.u':'');
+    try{ if(localStorage.getItem(key)) return; }catch{ return; }
+    const device=deviceId();
+    if(!device) return;
+    siteApiRequest('/api/wishlist/seen',{method:'POST',body:{round,device}})
+      .then(()=>{ try{localStorage.setItem(key,'1');}catch{} }).catch(()=>{});
+  }
   function showWishDialog() {
     const root = document.documentElement;
     const scrollY = window.scrollY;
@@ -16,6 +38,7 @@
     root.style.setProperty('--wish-scroll-top', `-${scrollY}px`);
     root.classList.add('wish-scroll-locked');
     if(showingInvitation) dialog.querySelector('[data-wish-enter]').focus({preventScroll:true});
+    reportSeen();
   }
 
   function restoreWishScroll() {
@@ -49,7 +72,12 @@
       if(entry.hidden)closeWishDialog();
     }
     const title=poll?.title?.[getUiLang()]||'';
-    entry.textContent=[title,notice?t('查看公告 →','Read notice →'):t('投一票 →','Vote →')].filter(Boolean).join('  ');
+    // 首页入口是一条横幅：左边小标签 + 标题，右边动作；点开还是原来的弹窗
+    const kicker=notice?t('公告','Notice'):t('投票','Poll');
+    const action=notice?t('查看','Read'):t('投一票','Vote');
+    entry.innerHTML=`<span class="wish-banner-copy"><small>${escapeHtml(kicker)}</small><strong>${escapeHtml(title||kicker)}</strong></span>
+      <span class="wish-banner-cta">${escapeHtml(action)}<span aria-hidden="true">→</span></span>`;
+    entry.setAttribute('aria-label',[kicker,title,action].filter(Boolean).join('，'));
   }
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});

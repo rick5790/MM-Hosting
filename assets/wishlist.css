@@ -1,7 +1,30 @@
+/* 首页活动横幅：配色、描边、圆角跟下面的预定卡片一套；点开是弹窗 */
 #wishEntry:not([hidden]) {
-  display:block; margin:0 auto 1.3rem; padding:.9rem 1.5rem;
-  font-family:inherit; font-weight:600; font-size:15px; line-height:1.4; color:#fff4da; background:#45291c; border:1px solid #97643e;
-  border-radius:40px; cursor:pointer;
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  box-sizing:border-box; width:100%; max-width:1080px; margin:0 auto 1.1rem; padding:14px 16px 14px 20px;
+  font-family:inherit; text-align:left; color:#ffe5ae; cursor:pointer;
+  border:2px solid #cba567; border-radius:24px;
+  background:radial-gradient(ellipse at 92% 0%,#57401c,transparent 60%),linear-gradient(150deg,#301b10,#271907 72%,#402912);
+  box-shadow:inset 0 0 0 4px #ffffff0a,0 8px 24px #52350e17;
+}
+#wishEntry .wish-banner-copy { display:flex; align-items:center; gap:12px; min-width:0; }
+#wishEntry small {
+  flex:none; padding:.28rem .8rem; border:1px solid #a8834d; border-radius:2rem;
+  font:600 .7rem/1.4 Inter,sans-serif; letter-spacing:.11em; color:#f1d095; white-space:nowrap;
+}
+#wishEntry strong { min-width:0; font-size:17px; font-weight:700; line-height:1.35; color:#ffe9bd; overflow-wrap:anywhere; }
+#wishEntry .wish-banner-cta {
+  flex:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 16px;
+  border-radius:999px; background:#ffe5ae; color:#3a2210; font-size:14px; font-weight:700; white-space:nowrap;
+}
+#wishEntry:focus-visible { outline:3px solid #ffe5ae; outline-offset:3px; }
+@media (hover:hover) and (pointer:fine) { #wishEntry:hover .wish-banner-cta { background:#fff1cf; } }
+@media (max-width:420px) {
+  #wishEntry:not([hidden]) { padding:12px 12px 12px 16px; gap:10px; border-radius:22px; }
+  #wishEntry .wish-banner-copy { gap:9px; }
+  #wishEntry small { padding:.22rem .65rem; }
+  #wishEntry strong { font-size:16px; }
+  #wishEntry .wish-banner-cta { padding:0 14px; }
 }
 html.wish-scroll-locked { overflow:hidden; overscroll-behavior:none; }
 html.wish-scroll-locked body {
