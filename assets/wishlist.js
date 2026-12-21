@@ -2,7 +2,6 @@
   const entry = document.getElementById('wishEntry');
   const dialog = document.createElement('dialog');
   dialog.className = 'wish-dialog';
-  dialog.setAttribute('aria-labelledby','wishTitle');
   document.body.append(dialog);
   const t = (zh,en) => getUiLang()==='en' ? en : zh;
   let poll, timer, busy=false, login=false, request=0;
@@ -40,9 +39,11 @@
             ${icon}<span>${i.votes}</span></button></div>`;
       }).join('')}</section>`;
     }).join('');
-    dialog.setAttribute('aria-labelledby',poll.title?.[lang]?'wishTitle':'wishBrand');
+    const kicker=poll.kicker?.[lang]||'';
+    dialog.setAttribute('aria-label',poll.title?.[lang]||kicker||
+      (poll.type==='announcement'?t('公告','Notice'):t('投票','Poll')));
     dialog.innerHTML=`<div class="wish-head"><button type="button" data-close aria-label="${t('关闭','Close')}">×</button>
-      <small id="wishBrand">MAKKIE ${poll.type==='announcement'?'NOTICE':'WISHLIST'}</small>
+      ${kicker?`<small id="wishBrand">${escapeHtml(kicker)}</small>`:""}
       <h2 id="wishTitle">${escapeHtml(poll.title?.[lang]||'')}</h2>
       <p>${escapeHtml(poll.note?.[lang]||'')}</p></div>
       <div class="wish-list">${list}</div><p role="status" class="wish-status"></p>`;
