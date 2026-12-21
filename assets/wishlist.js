@@ -49,7 +49,12 @@
       if(entry.hidden)closeWishDialog();
     }
     const title=poll?.title?.[getUiLang()]||'';
-    entry.textContent=[title,notice?t('查看公告 →','Read notice →'):t('投一票 →','Vote →')].filter(Boolean).join('  ');
+    // 首页入口是一条横幅：左边小标签 + 标题，右边动作；点开还是原来的弹窗
+    const kicker=notice?t('公告','Notice'):t('投票','Poll');
+    const action=notice?t('查看','Read'):t('投一票','Vote');
+    entry.innerHTML=`<span class="wish-banner-copy"><small>${escapeHtml(kicker)}</small><strong>${escapeHtml(title||kicker)}</strong></span>
+      <span class="wish-banner-cta">${escapeHtml(action)}<span aria-hidden="true">→</span></span>`;
+    entry.setAttribute('aria-label',[kicker,title,action].filter(Boolean).join('，'));
   }
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
