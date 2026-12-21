@@ -32,5 +32,6 @@
 .my-order-coupon strong { color:#3f8a54; }
 .wallet-entry-name { display:inline-flex; align-items:center; gap:.55rem; }
 .wallet-entry-icon { display:block; flex:none; }
-.wallet-balance { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:.9rem; padding:.85rem 1rem; border-radius:16px; border:1px solid rgba(92,56,32,.28); background:linear-gradient(135deg,rgba(249,240,230,.98),rgba(255,250,246,.98)); color:#5c3820; font-size:14px; font-weight:700; }
-.wallet-balance strong { font-size:1.25rem; font-weight:900; color:#2d1f0f; }
+/* 钱包页两张卡片同一套：边框、圆角、内距、标题字号字重颜色都跟 .coupon-box 一致 */
+.wallet-balance { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:1rem; border-radius:18px; border:1px solid rgba(124,101,97,.16); background:linear-gradient(135deg,rgba(249,240,230,.92),rgba(255,251,246,.96)); color:#2d1f0f; font-size:15px; font-weight:700; text-align:left; }
+.wallet-balance strong { font-size:15px; font-weight:700; color:#2d1f0f; font-variant-numeric:tabular-nums; }
