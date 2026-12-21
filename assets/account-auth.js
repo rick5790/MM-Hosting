@@ -456,6 +456,21 @@
       });
   };
 
+  // 切「手机号 / 邮箱」只换这一个框。整张表重画会把 Google 登录按钮（一个 iframe）也重建一遍，
+  // 按钮先消失再加载出来，下面的内容跟着跳一下，看着就是整屏闪（FIX-20261221-04）。
+  var redrawContact = function (body) {
+    var state = body.__acct, either = body.querySelector('.acct-either');
+    if (!either || state.view === 'edit' || state.view === 'nickname') return false;
+    var text = COPY[state.opts.lang === 'en' ? 'en' : 'zh'];
+    var holder = document.createElement('div');
+    holder.innerHTML = contactGroup(text, state.values, state.view === 'complete' ? onlyKind(state.opts) : false);
+    if (!holder.firstChild) return false;
+    either.parentNode.replaceChild(holder.firstChild, either);
+    var formError = body.querySelector('[data-acct-form-error]');
+    if (formError) formError.textContent = '';
+    return true;
+  };
+
   var bind = function (body) {
     if (body.__acctBound) return;
     body.__acctBound = true;
@@ -464,7 +479,7 @@
       var kindButton = event.target.closest('[data-acct-kind]');
       if (kindButton) {
         body.__acct.values.kind = kindButton.getAttribute('data-acct-kind');
-        draw(body);
+        if (!redrawContact(body)) draw(body);
         var chosen = body.querySelector('[data-acct-input="' + body.__acct.values.kind + '"]');
         if (chosen) chosen.focus();
         return;

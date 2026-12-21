@@ -300,8 +300,12 @@
       cap.className = 'season-snowcap';
       cap.setAttribute('aria-hidden', 'true');
       // 外层铺满组件、继承圆角来裁切；雪只画在最上面一条。
+      // 承重 · 勿删：mask-image 这两条。雪条带 drop-shadow 滤镜，在可滚动的弹窗里会被单独合成，
+      // 真机上只靠 overflow:hidden + 圆角裁不住，雪条的方角会露在弹窗圆角外面（FIX-20261221-03）。
+      // 无头 Chrome 复现不了，删掉后本地看不出区别。
       cap.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:block;border-radius:inherit;'
-        + 'overflow:hidden;z-index:3;pointer-events:none;';
+        + 'overflow:hidden;z-index:3;pointer-events:none;'
+        + '-webkit-mask-image:radial-gradient(white,black);mask-image:radial-gradient(white,black);';
       cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;position:absolute;'
         + 'left:0;top:0;width:100%;height:' + thick + 'px;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));'
         + (n % 2 ? 'transform:scaleX(-1);' : '') + '">'
@@ -315,7 +319,13 @@
     caps();
     if (!window.MutationObserver) return;
     var timer = 0;
-    new MutationObserver(function () {
+    new MutationObserver(function (records) {
+      // 有新节点（弹窗内容、订单卡被重画）就当场补雪：这个回调在下一次绘制之前跑，
+      // 重画后的卡片不会先光着显示一下再冒出雪来（FIX-20261221-05）。
+      // 还没排好版、量不出尺寸的，留给后面延时那一次。
+      for (var i = 0; i < records.length; i += 1) {
+        if (records[i].addedNodes.length) { caps(); break; }
+      }
       window.clearTimeout(timer);
       timer = window.setTimeout(caps, 180);
     }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-hidden'] });
