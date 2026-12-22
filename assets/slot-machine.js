@@ -194,7 +194,7 @@
   }
   // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
-  function cardHtml(coupon, claimed, note) {
+  function cardHtml(coupon, claimed, note, again) {
     return `
       <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
         <div class="slot-ticket">
@@ -214,6 +214,7 @@
           : t('请截图保存兑换码。登录后会自动放进「我的」，也可以以后在「我的」里输入。', 'Screenshot this code. Sign in and it is added to your account, or enter it later under My account.')))}</p>
         <div class="slot-card-actions">
           ${claimed ? '' : `<button type="button" class="slot-button slot-button--primary" data-slot-login>${escapeHtml(t('登录领取', 'Sign in to claim'))}</button>`}
+          ${again ? `<button type="button" class="slot-button slot-button--primary" data-slot-again>${escapeHtml(t('再摇一次', 'Spin again'))}</button>` : ''}
           <button type="button" class="slot-button" data-close>${escapeHtml(t('知道了', 'Got it'))}</button>
         </div>
       </div>`;
@@ -233,6 +234,8 @@
     let busy = false;
     let disposed = false;
     // 测试模式的活动：后台要看到测试密码才给名额、才让抽
+    // 测试模式的活动可以一直摇：不恢复上次的结果，抽完出「再摇一次」；次数由后台放开，盒子里的数量照扣
+    const testing = Boolean(poll.test);
     const testQuery = ctx.testCode ? `&test=${encodeURIComponent(ctx.testCode)}` : '';
 
     dialog.classList.add('wish-slot');
@@ -263,7 +266,7 @@
     const setSpinEnabled = (enabled) => dialog.querySelectorAll('[data-slot-spin]').forEach((button) => { button.disabled = !enabled; });
 
     function showCard(coupon, claimed, note) {
-      result.innerHTML = cardHtml(coupon, claimed, note);
+      result.innerHTML = cardHtml(coupon, claimed, note, testing);
       result.hidden = false;
       machine.classList.add('is-done');
       main.hidden = true;
@@ -283,8 +286,8 @@
 
     async function init() {
       setSpinEnabled(false);
-      const saved = store.get(resultKey(round));
-      if (loggedIn()) {
+      const saved = testing ? null : store.get(resultKey(round));
+      if (testing) { /* 直接看还能不能抽 */ } else if (loggedIn()) {
         if (saved && !saved.claimed) return claimPending(saved);
         try {
           const data = await siteApiRequest('/api/slot/coupons');
@@ -351,6 +354,20 @@
       delete machine.dataset.tier;
     }
 
+    // 测试模式：收起券，机器回到没摇之前的样子，再问一次后台还能不能抽
+    function again() {
+      result.hidden = true;
+      result.innerHTML = '';
+      machine.classList.remove('is-done', 'is-won');
+      box.hidden = true;
+      box.classList.remove('is-open');
+      delete box.dataset.coupon;
+      box._slot = null;
+      resetReels();
+      main.hidden = false;
+      init();
+    }
+
     async function spin() {
       if (busy) return;
       // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
@@ -364,7 +381,7 @@
       try {
         const data = await siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
         if (disposed) return;
-        store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
+        if (!testing) store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
         // 知道抽到什么了：把每个转轮最后一格换成这种奖对应的甜品，停稳时再亮出稀有度的颜色
         const look = lookOf(data.coupon);
         strips.forEach((strip) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(look.symbol); });
@@ -400,6 +417,7 @@
         setTimeout(() => { if (!disposed) showCard(data.coupon, Boolean(data.claimed)); }, reduced() ? 0 : 380);
         return;
       }
+      if (testing && event.target.closest('[data-slot-again]')) { again(); return; }
       if (event.target.closest('[data-slot-login]')) ctx.login();
     }
 
