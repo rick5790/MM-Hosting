@@ -5,16 +5,47 @@
 (() => {
   const t = (zh, en) => (getUiLang() === 'en' ? en : zh);
   const SYMBOLS = ['cookie', 'heart', 'star', 'gift', 'berry', 'crown'];
+  // 图案和盲盒按老虎机那张图的画法来：没有描边，靠上亮下暗的渐变、底下一层厚度、一块高光做出软陶的立体感；
+  // 颜色只用机器上已有的奶油、粉、金、按钮红。渐变定义放在弹窗里的一份 SLOT_DEFS，全部图案共用。
+  const SLOT_DEFS = `<svg class="slot-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="slotGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a1"/><stop offset=".55" stop-color="#f4c366"/><stop offset="1" stop-color="#d99a3c"/></linearGradient>
+    <linearGradient id="slotGoldDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a35"/><stop offset="1" stop-color="#a86d24"/></linearGradient>
+    <linearGradient id="slotPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdfe2"/><stop offset=".55" stop-color="#f6b3bb"/><stop offset="1" stop-color="#e58f9b"/></linearGradient>
+    <linearGradient id="slotPinkDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d27f8c"/><stop offset="1" stop-color="#b9636f"/></linearGradient>
+    <linearGradient id="slotCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6ea"/><stop offset=".6" stop-color="#f5e1cd"/><stop offset="1" stop-color="#e3c6ab"/></linearGradient>
+    <linearGradient id="slotCreamDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b796"/><stop offset="1" stop-color="#c29c79"/></linearGradient>
+    <linearGradient id="slotRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08079"/><stop offset=".5" stop-color="#d9534b"/><stop offset="1" stop-color="#b3372f"/></linearGradient>
+    <linearGradient id="slotRedDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a32e27"/><stop offset="1" stop-color="#87221c"/></linearGradient>
+    <linearGradient id="slotLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3e0a8"/><stop offset="1" stop-color="#8fbf7a"/></linearGradient>
+    <linearGradient id="slotBerry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa9a4"/><stop offset=".55" stop-color="#ee7074"/><stop offset="1" stop-color="#cf4a55"/></linearGradient>
+    <radialGradient id="slotShine" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs></svg>`;
   const ICONS = {
-    cookie: '<path d="M5 6.5 6.5 5h11L19 6.5v11L17.5 19h-11L5 17.5Z" fill="#f2c46d" stroke="#b9772e" stroke-width="1.3" stroke-linejoin="round"/><circle cx="9.3" cy="10" r="1" fill="#6b3d1e"/><circle cx="14.7" cy="10" r="1" fill="#6b3d1e"/><path d="M9.4 13.6c1.6 1.5 3.6 1.5 5.2 0" fill="none" stroke="#6b3d1e" stroke-width="1.2" stroke-linecap="round"/>',
-    heart: '<path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6C19.500 15 12 19.5 12 19.5Z" fill="#f4a9b4" stroke="#c9687a" stroke-width="1.3" stroke-linejoin="round"/>',
-    star: '<path d="m12 4 2.4 5 5.4.7-4 3.800 1 5.400L12 16.300 7.200 18.900l1-5.400-4-3.800 5.400-.7Z" fill="#ffd36b" stroke="#c9922e" stroke-width="1.3" stroke-linejoin="round"/>',
-    gift: '<rect x="5" y="10" width="14" height="9" rx="1.5" fill="#f6d9c9" stroke="#9a5b3c" stroke-width="1.3"/><rect x="4" y="7.500" width="16" height="3.200" rx="1" fill="#e9b9a3" stroke="#9a5b3c" stroke-width="1.3"/><path d="M12 7.500v11.500M12 7.500c-1.500-3-5-3-4.500-.800.300 1.200 2.500 1 4.500.800Zm0 0c1.500-3 5-3 4.500-.800-.300 1.200-2.500 1-4.500.800Z" fill="none" stroke="#9a5b3c" stroke-width="1.3" stroke-linejoin="round"/>',
-    berry: '<path d="M12 8c3.600 0 6 2.300 6 5.300 0 3.400-3 5.700-6 5.700s-6-2.300-6-5.700C6 10.300 8.400 8 12 8Z" fill="#ef7f86" stroke="#b54a55" stroke-width="1.3"/><path d="M9 7.200 12 8l3-.8L13.800 5h-3.600Z" fill="#8fbf7a" stroke="#4f8a45" stroke-width="1.1" stroke-linejoin="round"/><circle cx="10" cy="12.500" r=".7" fill="#fff3d6"/><circle cx="14" cy="12.500" r=".7" fill="#fff3d6"/><circle cx="12" cy="15.500" r=".7" fill="#fff3d6"/>',
-    crown: '<path d="M5 17.500 4 8.500l4.500 3.500L12 6l3.500 6L20 8.500l-1 9Z" fill="#ffd36b" stroke="#c9922e" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 19.500h12" stroke="#c9922e" stroke-width="1.5" stroke-linecap="round"/>'
+    // 曲奇：机器底下那只 Makkie 的简化版——圆角方饼、两颗眼睛、腮红、微笑
+    cookie: '<path d="M6 6.900C6 5.800 6.800 5 7.900 5h8.200c1.100 0 1.900.800 1.900 1.900v9.800c0 1.100-.800 1.900-1.900 1.900H7.900c-1.100 0-1.900-.800-1.900-1.900Z" transform="translate(0 1)" fill="url(#slotGoldDeep)"/><path d="M6 6.900C6 5.800 6.800 5 7.900 5h8.200c1.100 0 1.900.800 1.900 1.900v9.200c0 1.100-.800 1.900-1.900 1.900H7.900C6.800 18 6 17.200 6 16.100Z" fill="url(#slotGold)"/><ellipse cx="9.700" cy="8" rx="3" ry="1.700" fill="url(#slotShine)"/><circle cx="9.700" cy="10.600" r=".95" fill="#6b3d1e"/><circle cx="14.300" cy="10.600" r=".95" fill="#6b3d1e"/><circle cx="8.300" cy="12.900" r="1.050" fill="#f6a3a3" opacity=".8"/><circle cx="15.700" cy="12.900" r="1.050" fill="#f6a3a3" opacity=".8"/><path d="M10.300 13.200c1 .9 2.400.9 3.400 0" fill="none" stroke="#6b3d1e" stroke-width="1.050" stroke-linecap="round"/>',
+    heart: '<path d="M12 19.800S4.800 15.400 4.800 10.200A3.800 3.800 0 0 1 12 8.600a3.800 3.800 0 0 1 7.200 1.600C19.200 15.400 12 19.800 12 19.800Z" transform="translate(0 .9)" fill="url(#slotPinkDeep)"/><path d="M12 19.300S4.800 15 4.800 9.800A3.800 3.800 0 0 1 12 8.200a3.800 3.800 0 0 1 7.200 1.600C19.200 15 12 19.300 12 19.300Z" fill="url(#slotPink)"/><ellipse cx="8.800" cy="9.300" rx="2.300" ry="1.500" transform="rotate(-28 8.800 9.300)" fill="url(#slotShine)"/>',
+    star: '<path d="m12 4.300 2.300 4.800 5.200.7-3.800 3.700.9 5.200L12 16.200l-4.600 2.500.9-5.200-3.800-3.700 5.200-.7Z" transform="translate(0 .9)" fill="url(#slotGoldDeep)" stroke="url(#slotGoldDeep)" stroke-width="1.600" stroke-linejoin="round"/><path d="m12 4.300 2.300 4.800 5.200.7-3.800 3.700.9 5.200L12 16.200l-4.600 2.500.9-5.200-3.800-3.700 5.200-.7Z" fill="url(#slotGold)" stroke="url(#slotGold)" stroke-width="1.600" stroke-linejoin="round"/><ellipse cx="10.300" cy="9.200" rx="2.400" ry="1.500" transform="rotate(-25 10.300 9.200)" fill="url(#slotShine)"/>',
+    gift: '<rect x="5.200" y="10.600" width="13.600" height="9" rx="1.900" fill="url(#slotCreamDeep)"/><rect x="5.200" y="10" width="13.600" height="8.800" rx="1.900" fill="url(#slotCream)"/><rect x="4.200" y="7.600" width="15.600" height="4" rx="1.600" fill="url(#slotCreamDeep)"/><rect x="4.200" y="7" width="15.600" height="3.800" rx="1.600" fill="url(#slotCream)"/><rect x="10.700" y="7" width="2.600" height="11.800" fill="url(#slotRed)"/><path d="M12 7.100c-1.300-2.900-4.700-3.100-4.500-1 .150 1.300 2.500 1.300 4.500 1Zm0 0c1.300-2.900 4.700-3.100 4.500-1-.150 1.300-2.500 1.300-4.500 1Z" fill="url(#slotRed)"/><ellipse cx="7.900" cy="8.200" rx="2.300" ry=".8" fill="url(#slotShine)"/>',
+    berry: '<path d="M12 8.300c3.500 0 5.900 2.300 5.900 5.200 0 3.400-3 5.700-5.900 5.700s-5.900-2.300-5.900-5.700c0-2.900 2.400-5.200 5.900-5.200Z" transform="translate(0 .8)" fill="#b23a47"/><path d="M12 8.300c3.500 0 5.900 2.300 5.900 5.200 0 3.400-3 5.600-5.900 5.600s-5.900-2.200-5.900-5.600c0-2.900 2.400-5.200 5.900-5.200Z" fill="url(#slotBerry)"/><path d="M8.600 7.700 12 8.800l3.400-1.100-1.500-2.300h-3.800Z" fill="url(#slotLeaf)"/><ellipse cx="9.500" cy="11" rx="2.200" ry="1.400" transform="rotate(-25 9.500 11)" fill="url(#slotShine)"/><circle cx="10" cy="14" r=".65" fill="#fff1d6"/><circle cx="14" cy="13.300" r=".65" fill="#fff1d6"/><circle cx="12.300" cy="16.300" r=".65" fill="#fff1d6"/>',
+    crown: '<path d="M5.300 17.400 4.300 8.700l4.400 3.400L12 6.200l3.300 5.900 4.400-3.400-1 8.700Z" transform="translate(0 .9)" fill="url(#slotGoldDeep)" stroke="url(#slotGoldDeep)" stroke-width="1.400" stroke-linejoin="round"/><path d="M5.300 17.400 4.300 8.700l4.400 3.400L12 6.200l3.300 5.900 4.400-3.400-1 8.700Z" fill="url(#slotGold)" stroke="url(#slotGold)" stroke-width="1.400" stroke-linejoin="round"/><circle cx="12" cy="14.600" r="1.150" fill="url(#slotPink)"/><circle cx="8.300" cy="14.900" r=".8" fill="#fff6ea" opacity=".9"/><circle cx="15.700" cy="14.900" r=".8" fill="#fff6ea" opacity=".9"/><ellipse cx="9.300" cy="11.200" rx="2" ry="1.100" transform="rotate(-20 9.300 11.200)" fill="url(#slotShine)"/>'
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-  const BOX = '<svg viewBox="0 0 48 44" aria-hidden="true"><rect x="5" y="16" width="38" height="24" rx="4" fill="#f6d9c9" stroke="#9a5b3c" stroke-width="2"/><rect x="2" y="9" width="44" height="9" rx="3" fill="#e9b9a3" stroke="#9a5b3c" stroke-width="2"/><path d="M24 9v31" stroke="#c0392b" stroke-width="4"/><path d="M24 9c-4-8-13-7-11-2 1 3 6 3 11 2Zm0 0c4-8 13-7 11-2-1 3-6 3-11 2Z" fill="#e2574c" stroke="#9a2b22" stroke-width="2" stroke-linejoin="round"/></svg>';
+  // 盲盒：奶油色盒身和盒盖，按钮红的丝带和蝴蝶结，底下一圈软阴影
+  const BOX = `<svg viewBox="0 0 48 46" aria-hidden="true">
+    <ellipse cx="24" cy="42.500" rx="17" ry="2.600" fill="#3b1f14" opacity=".22"/>
+    <rect x="6" y="18" width="36" height="23.500" rx="5" fill="url(#slotCreamDeep)"/>
+    <rect x="6" y="17" width="36" height="22.500" rx="5" fill="url(#slotCream)"/>
+    <rect x="20" y="17" width="8" height="22.500" fill="url(#slotRed)"/>
+    <rect x="3" y="11" width="42" height="10.500" rx="4.200" fill="url(#slotCreamDeep)"/>
+    <rect x="3" y="10" width="42" height="9.800" rx="4.200" fill="url(#slotCream)"/>
+    <rect x="20" y="10" width="8" height="9.800" fill="url(#slotRed)"/>
+    <path d="M24 10.500c-3.800-8.200-13.200-8.200-12-2.600.7 3.300 6.400 3.300 12 2.600Zm0 0c3.800-8.200 13.200-8.200 12-2.600-.7 3.300-6.400 3.300-12 2.600Z" transform="translate(0 .9)" fill="url(#slotRedDeep)"/>
+    <path d="M24 10.500c-3.800-8.200-13.200-8.200-12-2.600.7 3.300 6.400 3.300 12 2.600Zm0 0c3.800-8.200 13.200-8.200 12-2.600-.7 3.300-6.400 3.300-12 2.600Z" fill="url(#slotRed)"/>
+    <rect x="21.300" y="7.600" width="5.400" height="4.600" rx="1.800" fill="url(#slotRed)"/>
+    <ellipse cx="12" cy="12.800" rx="6" ry="1.700" fill="url(#slotShine)"/>
+    <ellipse cx="16.500" cy="6" rx="2.600" ry="1.300" transform="rotate(-24 16.500 6)" fill="url(#slotShine)"/>
+    <ellipse cx="12.500" cy="23" rx="4" ry="2.200" fill="url(#slotShine)" opacity=".6"/>
+  </svg>`;
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -84,6 +115,7 @@
 
     dialog.classList.add('wish-slot');
     dialog.innerHTML = `
+      ${SLOT_DEFS}
       <div class="wish-head">${ctx.closeButton}${ctx.copy}</div>
       <div class="slot-stage">
         <div class="slot-machine" data-slot-machine>
