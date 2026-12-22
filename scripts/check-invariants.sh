@@ -76,6 +76,8 @@ want index.html 'mask-image:radial-gradient(white,black)' \
 
 want assets/season-snow.js "mask-image:radial-gradient(white,black);'" \
   '弹窗顶上的积雪条在真机上裁不住圆角，方角露在弹窗外面（FIX-20261221-03）'
+want assets/season-snow.js 'clip-path="url(#seasonCapClip' \
+  '积雪条不再自己按圆角画，只剩外层裁切，真机上方角会露出来（FIX-20261221-03）'
 
 want index.html 'border-radius:inherit' \
   '丝绸画布自身的圆角兜底没了，只剩 mask hack 单点支撑'

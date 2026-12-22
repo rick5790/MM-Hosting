@@ -2,6 +2,8 @@
 .wish-dialog.wish-slot { width:min(400px,94vw); background:#fffaf4; }
 .wish-slot .wish-head { background:none; border:0; padding-bottom:6px; text-align:center; padding-left:58px; }
 .wish-slot .wish-head h2 { margin:6px 0 4px; }
+/* 左右内距已经对称（各 58px 让开关闭按钮）；通用样式给居中标题另加的左内距在这里要去掉，否则标题会比老虎机偏右 */
+.wish-slot .wish-head h2, .wish-slot .wish-head p, .wish-slot .wish-head .wish-centered { text-align:center; padding-left:0; padding-right:0; }
 .slot-stage { position:relative; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 0; }
 .slot-machine { position:relative; width:min(250px,64vw); margin:0 auto; aspect-ratio:1045 / 1506; }
 .slot-machine-art { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; -webkit-user-drag:none; }
@@ -12,7 +14,7 @@
 /* 一长条 19 格，每格正好一个转轮高：停在最后一格时图案居中 */
 .slot-strip { position:absolute; left:0; right:0; top:0; height:1900%; display:flex; flex-direction:column; will-change:transform; }
 .slot-strip span { flex:1 1 0; min-height:0; display:grid; place-items:center; }
-.slot-strip svg { width:74%; max-height:82%; }
+.slot-strip svg, .slot-strip img { width:90%; height:auto; max-height:92%; object-fit:contain; }
 .slot-strip.is-rolling { animation:slot-roll 420ms linear infinite; }
 @keyframes slot-roll { to { transform:translateY(-31.58%); } }
 
@@ -40,7 +42,9 @@
 .slot-tray { position:absolute; left:23.1%; top:64.6%; width:51.7%; height:11.4%; display:grid; place-items:end center; pointer-events:none; }
 .slot-box { pointer-events:auto; width:46%; padding:0; border:0; background:none; cursor:pointer; transform-origin:50% 100%; animation:slot-drop 620ms cubic-bezier(.3,1.5,.5,1) both, slot-wiggle 1.4s ease-in-out 900ms infinite; -webkit-tap-highlight-color:transparent; }
 .slot-box[hidden] { display:none; }
-.slot-box svg { display:block; width:100%; height:auto; filter:drop-shadow(0 3px 3px #3b1f1455); }
+.slot-box svg { display:block; width:100%; height:auto; filter:drop-shadow(0 2px 2px #3b1f1440); }
+.slot-defs { position:absolute; width:0; height:0; overflow:hidden; }
+.slot-strip img { filter:drop-shadow(0 1.5px 1.5px #7a4a2340); user-select:none; -webkit-user-drag:none; }
 .slot-box.is-open { animation:slot-open 380ms ease-in forwards; }
 .slot-box:focus-visible { outline:3px solid #7c4a2a; outline-offset:4px; border-radius:8px; }
 @keyframes slot-drop { from { transform:translateY(-140%) scale(.6); opacity:0; } 60% { opacity:1; } }
@@ -51,17 +55,6 @@
 .slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:#fffaf4f2; animation:slot-card-in 320ms ease-out both; }
 .slot-result[hidden] { display:none; }
 @keyframes slot-card-in { from { opacity:0; transform:scale(.94); } }
-.slot-card { width:100%; box-sizing:border-box; padding:18px 16px 16px; text-align:center; color:#ffe5ae; border:2px solid #cba567; border-radius:22px; background:radial-gradient(ellipse at 88% 5%,#57401c,transparent 58%),linear-gradient(150deg,#301b10,#271907 72%,#402912); box-shadow:inset 0 0 0 4px #ffffff0a,0 8px 24px #52350e33; }
-.slot-card p { margin:0; }
-.slot-card-kicker { font:600 .7rem/1.4 Inter,sans-serif; letter-spacing:.11em; color:#f1d095; }
-.slot-card-prize { margin-top:6px !important; font-size:clamp(24px,7vw,30px); font-weight:800; line-height:1.2; color:#ffe9bd; }
-.slot-card-hint { margin-top:8px !important; font-size:13px; line-height:1.5; color:#e8d3ad; }
-.slot-card-code { margin:14px auto 0; padding:10px 12px; border:1px dashed #cba567; border-radius:14px; display:grid; gap:2px; }
-.slot-card-code small { font-size:11px; letter-spacing:.08em; color:#d9bd8a; }
-.slot-card-code strong { font:700 20px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.06em; color:#fff4da; user-select:all; -webkit-user-select:all; }
-.slot-card-expiry { margin-top:8px !important; font-size:12px; color:#d9bd8a; font-variant-numeric:tabular-nums; }
-.slot-card-note { margin-top:10px !important; font-size:13px; line-height:1.5; color:#ffe9bd; }
-.slot-card-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:14px; }
 
 .slot-status { flex-shrink:0; min-height:22px; margin:0; padding:8px 18px 0; text-align:center; font-size:14px; line-height:1.5; color:#785d48; }
 /* 按钮收起后这块高度不变，弹窗不会跟着跳 */
@@ -69,10 +62,117 @@
 .wish-dialog .slot-button { min-width:112px; min-height:46px; padding:8px 18px; border-radius:999px; background:#f3ebe7; color:#6c544e; font-size:14px; font-weight:650; }
 .wish-dialog .slot-button[hidden] { display:none; }
 .wish-dialog .slot-button--primary { background:#7c6561; color:#fffaf6; }
-.slot-card .slot-button { background:#ffffff1f; color:#ffe9bd; }
-.slot-card .slot-button--primary { background:#ffe5ae; color:#3a2210; }
 .wish-dialog .slot-button:disabled { opacity:.55; cursor:default; }
 
 @media (prefers-reduced-motion:reduce) {
   .slot-strip.is-rolling, .slot-press span, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
+}
+
+/* 稀有度的颜色，从最普通到最稀有七档：白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。
+   每种奖用哪一档由后台设置，转轮停稳后格子描上这个颜色，礼物盒带同色的光，券卡的边框也是它。 */
+.slot-machine[data-tier="white"], .slot-card[data-tier="white"] { --slot-tier:#e9eef5; --slot-tier-glow:#e9eef566; }
+.slot-machine[data-tier="blue"], .slot-card[data-tier="blue"] { --slot-tier:#4a9cf5; --slot-tier-glow:#4a9cf5a6; }
+.slot-machine[data-tier="purple"], .slot-card[data-tier="purple"] { --slot-tier:#a06be0; --slot-tier-glow:#a06be0b3; }
+.slot-machine[data-tier="orange"], .slot-card[data-tier="orange"] { --slot-tier:#f2994a; --slot-tier-glow:#f2994ab3; }
+.slot-machine[data-tier="red"], .slot-card[data-tier="red"] { --slot-tier:#e5484d; --slot-tier-glow:#e5484dbf; }
+/* 金、青两档另有一套金属质感，下面这几个变量给它用：深、中、亮三段颜色，格子的底色，券卡的深色底 */
+.slot-machine[data-tier="gold"], .slot-card[data-tier="gold"] { --slot-tier:#ffb800; --slot-tier-glow:#ffc93ce6;
+  --slot-m1:#a8740a; --slot-m2:#ffd24a; --slot-m3:#fff6c9; --slot-m4:#e2a211; --slot-cell1:#fff7d6; --slot-cell2:#ffe9a3; --slot-ink1:#3a2408; --slot-ink2:#2a1a05; --slot-ink3:#4a3010; --slot-spot:#6a4a12; }
+.slot-machine[data-tier="teal"], .slot-card[data-tier="teal"] { --slot-tier:#2fd6c3; --slot-tier-glow:#4fe8d6e6;
+  --slot-m1:#0b8f82; --slot-m2:#4fe8d6; --slot-m3:#e3fffb; --slot-m4:#18b9a8; --slot-cell1:#eafffb; --slot-cell2:#b8f5ec; --slot-ink1:#06302c; --slot-ink2:#04221f; --slot-ink3:#0b4039; --slot-spot:#0f5e55; }
+.slot-reel::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; box-shadow:inset 0 0 0 3px var(--slot-tier,transparent), inset 0 0 10px 1px var(--slot-tier-glow,transparent); transition:opacity .28s ease; }
+.slot-machine[data-tier] .slot-reel.is-landed::after { opacity:1; }
+/* 白色是最普通的一档：细线，不发光 */
+.slot-machine[data-tier="white"] .slot-reel::after { box-shadow:inset 0 0 0 2px #c9d3df; }
+.slot-machine[data-tier].is-won .slot-box svg { filter:drop-shadow(0 2px 2px #3b1f1440) drop-shadow(0 0 7px var(--slot-tier-glow)); }
+
+/* 最稀有的两档（金、青）要一眼看出不一样：
+   转轮格子是一圈厚的金属渐变边，格子里铺一层淡底、扫过一道高光，整块屏幕往外发光；
+   礼物盒的光更大。（券的样子见下面「票」那一段。） */
+.slot-machine:is([data-tier="gold"],[data-tier="teal"]) .slot-reel.is-landed { background:linear-gradient(var(--slot-cell1),var(--slot-cell2) 50%,var(--slot-cell1)); }
+.slot-machine:is([data-tier="gold"],[data-tier="teal"]) .slot-reel.is-landed::after {
+  inset:0; padding:5px; box-shadow:inset 0 0 12px 2px var(--slot-m3);
+  background:linear-gradient(135deg,var(--slot-m1),var(--slot-m2) 22%,var(--slot-m3) 40%,var(--slot-m4) 58%,var(--slot-m3) 78%,var(--slot-m1)) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.slot-reel::before { content:''; position:absolute; z-index:1; top:-20%; bottom:-20%; left:-60%; width:45%; pointer-events:none; opacity:0;
+  background:linear-gradient(100deg,transparent,#ffffffd9 50%,transparent); transform:skewX(-16deg); }
+.slot-machine:is([data-tier="gold"],[data-tier="teal"]).is-won .slot-screen { filter:drop-shadow(0 0 9px var(--slot-tier-glow)) drop-shadow(0 0 20px var(--slot-tier)); }
+.slot-machine:is([data-tier="gold"],[data-tier="teal"]).is-won .slot-box svg { filter:drop-shadow(0 2px 2px #3b1f1440) drop-shadow(0 0 10px var(--slot-tier-glow)) drop-shadow(0 0 22px var(--slot-tier)); }
+@media (prefers-reduced-motion:no-preference) {
+  .slot-machine:is([data-tier="gold"],[data-tier="teal"]) .slot-reel.is-landed::before { opacity:1; animation:slot-gold-sweep 1.7s ease-in-out .15s infinite; }
+  .slot-machine:is([data-tier="gold"],[data-tier="teal"]).is-won .slot-screen { animation:slot-gold-glow 1.4s ease-in-out infinite; }
+}
+@keyframes slot-gold-sweep { 0% { left:-60%; } 60%,100% { left:130%; } }
+@keyframes slot-gold-glow { 50% { filter:drop-shadow(0 0 14px var(--slot-m2)) drop-shadow(0 0 30px var(--slot-tier)); } }
+
+/* 烟花彩纸：垫在老虎机后面的一层画布，彩纸从机器轮廓外面冒出来；不挡点击 */
+.slot-confetti { position:absolute; left:0; top:0; width:100%; z-index:0; pointer-events:none; }
+.slot-machine { z-index:1; }
+/* 券盖在机器上面（机器为了压住烟花抬了一层，券要再高一层） */
+.slot-result { z-index:2; }
+
+/* 券：一张撕下来的票。左边票根（条码、竖排的面值），一道打孔线，右边是内容；两侧和打孔线上下各有一个缺口。
+   纸的颜色跟稀有度走：--slot-paper 纸色、--slot-paper2 纸的深一点的颜色（票根）、--slot-ink 字的颜色。 */
+.slot-card { width:100%; box-sizing:border-box; text-align:center; --slot-paper:#f3ede3; --slot-paper2:#e6dccb; --slot-ink:#3a2a20; --slot-hole:#fffaf4; }
+.slot-card p { margin:0; }
+.slot-card[data-tier="white"] { --slot-paper:#f4f1ea; --slot-paper2:#e3ded3; --slot-ink:#3a2a20; }
+.slot-card[data-tier="blue"] { --slot-paper:#d6e8ff; --slot-paper2:#b3d3fb; --slot-ink:#123a6b; }
+.slot-card[data-tier="purple"] { --slot-paper:#e6d8fc; --slot-paper2:#cfb8f5; --slot-ink:#3b1f6e; }
+.slot-card[data-tier="orange"] { --slot-paper:#ffe2c6; --slot-paper2:#ffc998; --slot-ink:#6b3410; }
+.slot-card[data-tier="red"] { --slot-paper:#ffd3d5; --slot-paper2:#fbaeb2; --slot-ink:#6e1418; }
+.slot-card[data-tier="gold"] { --slot-paper:#ffe89a; --slot-paper2:#ffcf4a; --slot-ink:#4a3005; }
+.slot-card[data-tier="teal"] { --slot-paper:#c4fbf3; --slot-paper2:#6fe9da; --slot-ink:#06302c; }
+.slot-ticket { position:relative; display:grid; grid-template-columns:62px minmax(0,1fr); min-height:176px; color:var(--slot-ink); border-radius:14px;
+  background:linear-gradient(90deg,var(--slot-paper2) 0 62px,var(--slot-paper) 62px); filter:drop-shadow(0 8px 14px #52350e40);
+  /* 缺口：左右两侧正中各一个，打孔线上下各一个。四层遮罩取交集 */
+  -webkit-mask-image:radial-gradient(circle 9px at 0 50%,transparent 98%,#000),radial-gradient(circle 9px at 100% 50%,transparent 98%,#000),radial-gradient(circle 7px at 62px 0,transparent 98%,#000),radial-gradient(circle 7px at 62px 100%,transparent 98%,#000);
+  -webkit-mask-composite:source-in;
+  mask-image:radial-gradient(circle 9px at 0 50%,transparent 98%,#000),radial-gradient(circle 9px at 100% 50%,transparent 98%,#000),radial-gradient(circle 7px at 62px 0,transparent 98%,#000),radial-gradient(circle 7px at 62px 100%,transparent 98%,#000);
+  mask-composite:intersect; }
+.slot-ticket-stub { display:flex; align-items:stretch; justify-content:center; gap:6px; padding:16px 8px 16px 10px; border-right:2px dashed color-mix(in srgb,var(--slot-ink) 55%,transparent); }
+.slot-ticket-bars { flex:none; width:12px; border-radius:1px; opacity:.8;
+  background:repeating-linear-gradient(180deg,var(--slot-ink) 0 2px,transparent 2px 4px,var(--slot-ink) 4px 5px,transparent 5px 8px,var(--slot-ink) 8px 11px,transparent 11px 13px); }
+/* 票根上的字竖着写：一个字一个字正着从上往下排（不是整行转过去），数字和 $ 也立着 */
+.slot-ticket-value { display:flex; align-items:center; justify-content:center; gap:8px; writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap; }
+.slot-ticket-value b { font-size:22px; font-weight:900; line-height:1; letter-spacing:.12em; }
+.slot-ticket-body { display:flex; flex-direction:column; justify-content:center; padding:14px 16px 14px 14px; min-width:0; }
+.slot-card-prize { margin-top:4px !important; font-size:clamp(21px,6.2vw,27px); font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
+.slot-card-hint { margin-top:6px !important; font-size:12.5px; line-height:1.45; opacity:.82; }
+.slot-card-code { margin:10px auto 0; padding:7px 10px; border:1px dashed color-mix(in srgb,var(--slot-ink) 55%,transparent); border-radius:10px; display:grid; gap:1px; background:#ffffff59; }
+.slot-card-code small { font-size:10px; letter-spacing:.1em; opacity:.7; }
+.slot-card-code strong { font:700 17px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; user-select:all; -webkit-user-select:all; }
+.slot-card-expiry { margin-top:6px !important; font-size:11.5px; opacity:.75; font-variant-numeric:tabular-nums; }
+.slot-card-note { margin-top:12px !important; font-size:13px; line-height:1.5; color:#5c4636; }
+.slot-card-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
+.slot-card .slot-button { background:#efe4d6; color:#3a2210; }
+.slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; }
+/* 最稀有的两档：纸是带光泽的渐变，一道高光扫过 */
+.slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { background:
+  linear-gradient(90deg,var(--slot-paper2) 0 62px,transparent 62px),
+  linear-gradient(115deg,var(--slot-paper) 0%,#ffffff 28%,var(--slot-paper) 46%,var(--slot-paper2) 78%,var(--slot-paper) 100%); background-size:auto,240% 100%;
+  filter:drop-shadow(0 8px 14px #52350e40) drop-shadow(0 0 14px var(--slot-paper2)); }
+@media (prefers-reduced-motion:no-preference) {
+  .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { animation:slot-ticket-shine 3s linear infinite; }
+}
+@keyframes slot-ticket-shine { to { background-position:0 0,-240% 0; } }
+
+/* 电脑上放大一号：弹窗更宽、老虎机更大。屏幕不够高时不放大，免得弹窗里要滚动 */
+@media (min-width:900px) and (min-height:820px) {
+  .wish-dialog.wish-slot { width:min(540px,94vw); }
+  .slot-machine { width:330px; }
+  .wish-slot .wish-head h2 { font-size:32px; }
+  .wish-slot .wish-head p { font-size:16px; }
+  .slot-card { max-width:440px; margin:0 auto; }
+  .slot-ticket { min-height:200px; grid-template-columns:72px minmax(0,1fr); background:linear-gradient(90deg,var(--slot-paper2) 0 72px,var(--slot-paper) 72px);
+    -webkit-mask-image:radial-gradient(circle 10px at 0 50%,transparent 98%,#000),radial-gradient(circle 10px at 100% 50%,transparent 98%,#000),radial-gradient(circle 8px at 72px 0,transparent 98%,#000),radial-gradient(circle 8px at 72px 100%,transparent 98%,#000);
+    mask-image:radial-gradient(circle 10px at 0 50%,transparent 98%,#000),radial-gradient(circle 10px at 100% 50%,transparent 98%,#000),radial-gradient(circle 8px at 72px 0,transparent 98%,#000),radial-gradient(circle 8px at 72px 100%,transparent 98%,#000); }
+  .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { background:
+    linear-gradient(90deg,var(--slot-paper2) 0 72px,transparent 72px),
+    linear-gradient(115deg,var(--slot-paper) 0%,#ffffff 28%,var(--slot-paper) 46%,var(--slot-paper2) 78%,var(--slot-paper) 100%); background-size:auto,240% 100%; }
+  .slot-ticket-value b { font-size:27px; }
+  .slot-card-prize { font-size:30px; }
+  .slot-card-hint { font-size:14px; }
+  .slot-card-code strong { font-size:20px; }
 }

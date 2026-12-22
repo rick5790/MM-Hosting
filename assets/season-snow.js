@@ -285,6 +285,28 @@
     'M0 0H480V10C450 18 424 7 392 12S340 22 306 15 258 5 222 11 168 21 132 14 86 6 54 12 20 19 0 10Z'
   ];
   var capCount = 0;
+  // 组件内沿的圆角半径（外圆角减去边框），雪条按它画自己的左右上角。
+  var capRadius = function (box) {
+    var style = getComputedStyle(box);
+    var raw = style.borderTopLeftRadius || '0';
+    var radius = parseFloat(raw) || 0;
+    if (raw.indexOf('%') >= 0) radius = box.getBoundingClientRect().width * radius / 100;
+    radius -= parseFloat(style.borderLeftWidth) || 0;
+    return Math.max(0, Math.round(radius * 10) / 10);
+  };
+  // 窗口变宽变窄时圆角可能跟着断点变，把已有雪条的圆角对一遍。
+  var syncCapRadius = function () {
+    var rects = document.querySelectorAll('[data-season-cap-round]');
+    for (var i = 0; i < rects.length; i += 1) {
+      var cap = rects[i].closest ? rects[i].closest('.season-snowcap') : null;
+      if (!cap || !cap.parentNode) continue;
+      var round = capRadius(cap.parentNode);
+      if (rects[i].getAttribute('rx') === String(round)) continue;
+      rects[i].setAttribute('rx', round);
+      rects[i].setAttribute('ry', round);
+      rects[i].setAttribute('height', round * 2 + 24);
+    }
+  };
   var caps = function () {
     var targets = document.querySelectorAll(CAP_TARGETS);
     for (var i = 0; i < targets.length; i += 1) {
@@ -300,23 +322,28 @@
       cap.className = 'season-snowcap';
       cap.setAttribute('aria-hidden', 'true');
       // 外层铺满组件、继承圆角来裁切；雪只画在最上面一条。
-      // 承重 · 勿删：mask-image 这两条。雪条带 drop-shadow 滤镜，在可滚动的弹窗里会被单独合成，
-      // 真机上只靠 overflow:hidden + 圆角裁不住，雪条的方角会露在弹窗圆角外面（FIX-20261221-03）。
-      // 无头 Chrome 复现不了，删掉后本地看不出区别。
+      // mask-image 是第二道保险（和下单卡同一个办法），主要靠下面雪条自己的 clipPath。
       cap.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;display:block;border-radius:inherit;'
         + 'overflow:hidden;z-index:3;pointer-events:none;'
         + '-webkit-mask-image:radial-gradient(white,black);mask-image:radial-gradient(white,black);';
-      cap.innerHTML = '<svg viewBox="0 0 480 26" preserveAspectRatio="none" style="display:block;position:absolute;'
+      // 承重 · 勿删：雪条自己按组件的圆角画（SVG 里的 clipPath），不指望外层的 overflow 裁切。
+      // 真机上外层裁不住带滤镜的雪条，方角会露在弹窗圆角外面（FIX-20261221-03）；无头 Chrome 复现不了。
+      var round = capRadius(box);
+      cap.innerHTML = '<svg style="display:block;position:absolute;'
         + 'left:0;top:0;width:100%;height:' + thick + 'px;filter:drop-shadow(0 2px 2px rgba(92,106,130,.28));'
         + (n % 2 ? 'transform:scaleX(-1);' : '') + '">'
         + '<defs><linearGradient id="seasonCapFill' + n + '" x1="0" y1="0" x2="0" y2="1">'
-        + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf5"/></linearGradient></defs>'
-        + '<path fill="url(#seasonCapFill' + n + ')" d="' + CAP_SHAPES[n % CAP_SHAPES.length] + '"/></svg>';
+        + '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6edf5"/></linearGradient>'
+        + '<clipPath id="seasonCapClip' + n + '"><rect data-season-cap-round x="0" y="0" width="100%" height="'
+        + (round * 2 + thick + 2) + '" rx="' + round + '" ry="' + round + '"/></clipPath></defs>'
+        + '<g clip-path="url(#seasonCapClip' + n + ')"><svg viewBox="0 0 480 26" preserveAspectRatio="none" width="100%" height="' + thick + '">'
+        + '<path fill="url(#seasonCapFill' + n + ')" d="' + CAP_SHAPES[n % CAP_SHAPES.length] + '"/></svg></g></svg>';
       box.appendChild(cap);
     }
   };
   var watchCaps = function () {
     caps();
+    window.addEventListener('resize', syncCapRadius);
     if (!window.MutationObserver) return;
     var timer = 0;
     new MutationObserver(function (records) {

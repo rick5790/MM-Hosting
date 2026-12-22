@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261221-wish-banner2">
-<link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot1">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261222-noline">
+<link rel="stylesheet" href="assets/slot-machine.css?v=20261222-category">
 <link rel="stylesheet" href="assets/coupons.css?v=20261221-slot4">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
@@ -2305,6 +2305,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
     </button>
   </div>
 </nav>
+<!-- 公告横条：每条进行中的公告一行，贴在导航条下面一直悬着（assets/wishlist.js / wishlist.css） -->
+<div class="wish-bar-dock" id="wishBarDock" hidden></div>
 
 <div class="mobile-drawer" id="mobileDrawer" hidden>
   <div class="mobile-drawer-backdrop" data-mobile-drawer-close></div>
@@ -2369,7 +2371,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <script src="assets/mascot-schedule.js?v=20261217-christmas-hat-only"></script>
-<script src="assets/season-snow.js?v=20261221-cap-clip2"></script>
+<script src="assets/season-snow.js?v=20261221-cap-clip3"></script>
 <div class="hero">
   <video class="hero-bg-video" autoplay muted loop playsinline preload="metadata" aria-hidden="true">
     <source src="assets/videos/backgrounds/bakery-hero-vertical.mp4" type="video/mp4" media="(orientation:portrait)">
@@ -2754,6 +2756,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
     <img class="hero-wordmark-art" src="assets/images/brand/Makkie_Mua_Text_Original.png" alt="Makkie Mua (MakkieMua)">
   </h1>
   <div class="hero-tagline">Butter Off With Makkie<sup class="hero-tagline-mark">®</sup></div>
+  <!-- 活动入口（公告 / 投票 / 盲盒）：悬在首屏字标和标语之间，样式和动效在 assets/wishlist.css -->
+  <div class="wish-entry-dock" id="wishEntryDock" hidden></div>
   <div class="hero-links">
     <a href="index.html" class="btn-chip">主页</a>
     <a href="collection.html" class="btn-chip">Makkie 图鉴</a>
@@ -2764,7 +2768,6 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <section class="shop-entry">
-  <button type="button" id="wishEntry" hidden aria-haspopup="dialog"></button>
   <div class="shop-entry-duo">
   <article class="holiday-entry" id="holidayEntry" hidden>
     <p class="holiday-kicker">✦ 2026 Holiday Limited ✦</p>
@@ -7816,7 +7819,7 @@ document.addEventListener('makkie:collectionready', () => {
 applyBilingualLanguage(bilingualLanguage);
 </script>
 <script src="assets/coupons.js?v=20261221-slot4"></script>
-<script src="assets/slot-machine.js?v=20261221-slot1"></script>
-<script src="assets/wishlist.js?v=20261221-slot1"></script>
+<script src="assets/slot-machine.js?v=20261222-category2"></script>
+<script src="assets/wishlist.js?v=20261222-rank"></script>
 </body>
 </html>

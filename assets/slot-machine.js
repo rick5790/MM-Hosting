@@ -4,17 +4,154 @@
 // 登录了：券直接进「我的」。没登录：给兑换码，登录后自动领取；也可以以后在「我的」里手动输入。
 (() => {
   const t = (zh, en) => (getUiLang() === 'en' ? en : zh);
-  const SYMBOLS = ['cookie', 'heart', 'star', 'gift', 'berry', 'crown'];
-  const ICONS = {
-    cookie: '<path d="M5 6.5 6.5 5h11L19 6.5v11L17.5 19h-11L5 17.5Z" fill="#f2c46d" stroke="#b9772e" stroke-width="1.3" stroke-linejoin="round"/><circle cx="9.3" cy="10" r="1" fill="#6b3d1e"/><circle cx="14.7" cy="10" r="1" fill="#6b3d1e"/><path d="M9.4 13.6c1.6 1.5 3.6 1.5 5.2 0" fill="none" stroke="#6b3d1e" stroke-width="1.2" stroke-linecap="round"/>',
-    heart: '<path d="M12 19.5S4.5 15 4.5 9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7.5 1.6C19.500 15 12 19.5 12 19.5Z" fill="#f4a9b4" stroke="#c9687a" stroke-width="1.3" stroke-linejoin="round"/>',
-    star: '<path d="m12 4 2.4 5 5.4.7-4 3.800 1 5.400L12 16.300 7.200 18.900l1-5.400-4-3.800 5.400-.7Z" fill="#ffd36b" stroke="#c9922e" stroke-width="1.3" stroke-linejoin="round"/>',
-    gift: '<rect x="5" y="10" width="14" height="9" rx="1.5" fill="#f6d9c9" stroke="#9a5b3c" stroke-width="1.3"/><rect x="4" y="7.500" width="16" height="3.200" rx="1" fill="#e9b9a3" stroke="#9a5b3c" stroke-width="1.3"/><path d="M12 7.500v11.500M12 7.500c-1.500-3-5-3-4.500-.800.300 1.200 2.500 1 4.500.800Zm0 0c1.500-3 5-3 4.500-.800-.300 1.200-2.500 1-4.500.800Z" fill="none" stroke="#9a5b3c" stroke-width="1.3" stroke-linejoin="round"/>',
-    berry: '<path d="M12 8c3.600 0 6 2.300 6 5.300 0 3.400-3 5.700-6 5.700s-6-2.300-6-5.700C6 10.300 8.400 8 12 8Z" fill="#ef7f86" stroke="#b54a55" stroke-width="1.3"/><path d="M9 7.200 12 8l3-.8L13.800 5h-3.600Z" fill="#8fbf7a" stroke="#4f8a45" stroke-width="1.1" stroke-linejoin="round"/><circle cx="10" cy="12.500" r=".7" fill="#fff3d6"/><circle cx="14" cy="12.500" r=".7" fill="#fff3d6"/><circle cx="12" cy="15.500" r=".7" fill="#fff3d6"/>',
-    crown: '<path d="M5 17.500 4 8.500l4.500 3.500L12 6l3.500 6L20 8.500l-1 9Z" fill="#ffd36b" stroke="#c9922e" stroke-width="1.3" stroke-linejoin="round"/><path d="M6 19.500h12" stroke="#c9922e" stroke-width="1.5" stroke-linecap="round"/>'
+  // 转轮上的图案是 Makkie 自己的甜品：从「层层夹心」页那七张分层立体图里把甜品本体裁出来的小图
+  // （assets/images/slot/sym-*.webp，160 像素，每张 6–8KB）。
+  const SYMBOLS = ['basque', 'chiffon', 'dubai', 'pudding', 'napoleon', 'rice', 'cookie'];
+  // 抽到什么奖，三个转轮就停在哪款甜品上；颜色分七档，从最普通到最稀有：
+  // 白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。每种奖用哪一档由后台这场活动的设置决定，下面是后台没给时的默认。
+  const PRIZE_LOOK = {
+    taste: { symbol: 'dubai', tier: 'white' },      // 试吃机会 → 迪拜糯曲奇
+    off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
+    off5: { symbol: 'pudding', tier: 'purple' },    // $5 折扣券 → 桂花柿子酒酿布丁奶糕
+    free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
+    off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
   };
-  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
-  const BOX = '<svg viewBox="0 0 48 44" aria-hidden="true"><rect x="5" y="16" width="38" height="24" rx="4" fill="#f6d9c9" stroke="#9a5b3c" stroke-width="2"/><rect x="2" y="9" width="44" height="9" rx="3" fill="#e9b9a3" stroke="#9a5b3c" stroke-width="2"/><path d="M24 9v31" stroke="#c0392b" stroke-width="4"/><path d="M24 9c-4-8-13-7-11-2 1 3 6 3 11 2Zm0 0c4-8 13-7 11-2-1 3-6 3-11 2Z" fill="#e2574c" stroke="#9a2b22" stroke-width="2" stroke-linejoin="round"/></svg>';
+  // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
+  const TIER_NAMES = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
+  let activeTiers = null;
+  const lookOf = (coupon) => {
+    const base = PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
+    const chosen = activeTiers && coupon ? activeTiers[coupon.kind] : '';
+    return TIER_NAMES.includes(chosen) ? { symbol: base.symbol, tier: chosen } : base;
+  };
+  const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
+  const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
+  const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
+  // 掉出来的盲盒是画的：没有描边，靠上亮下暗的渐变、底下一层厚度、一块高光做出立体感；
+  // 颜色只用机器上已有的奶油色和按钮红。渐变定义放在弹窗里的 SLOT_DEFS。
+  const SLOT_DEFS = `<svg class="slot-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="slotCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6ea"/><stop offset=".6" stop-color="#f5e1cd"/><stop offset="1" stop-color="#e3c6ab"/></linearGradient>
+    <linearGradient id="slotCreamDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b796"/><stop offset="1" stop-color="#c29c79"/></linearGradient>
+    <linearGradient id="slotRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08079"/><stop offset=".5" stop-color="#d9534b"/><stop offset="1" stop-color="#b3372f"/></linearGradient>
+    <linearGradient id="slotRedDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a32e27"/><stop offset="1" stop-color="#87221c"/></linearGradient>
+    <radialGradient id="slotShine" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs></svg>`;
+  // 盲盒：奶油色盒身和盒盖，按钮红的丝带和蝴蝶结，底下一圈软阴影
+  const BOX = `<svg viewBox="0 0 48 46" aria-hidden="true">
+    <ellipse cx="24" cy="42.500" rx="17" ry="2.600" fill="#3b1f14" opacity=".22"/>
+    <rect x="6" y="18" width="36" height="23.500" rx="5" fill="url(#slotCreamDeep)"/>
+    <rect x="6" y="17" width="36" height="22.500" rx="5" fill="url(#slotCream)"/>
+    <rect x="20" y="17" width="8" height="22.500" fill="url(#slotRed)"/>
+    <rect x="3" y="11" width="42" height="10.500" rx="4.200" fill="url(#slotCreamDeep)"/>
+    <rect x="3" y="10" width="42" height="9.800" rx="4.200" fill="url(#slotCream)"/>
+    <rect x="20" y="10" width="8" height="9.800" fill="url(#slotRed)"/>
+    <path d="M24 10.500c-3.800-8.200-13.200-8.200-12-2.600.7 3.300 6.400 3.300 12 2.600Zm0 0c3.800-8.200 13.200-8.200 12-2.600-.7 3.300-6.400 3.300-12 2.600Z" transform="translate(0 .9)" fill="url(#slotRedDeep)"/>
+    <path d="M24 10.500c-3.800-8.200-13.200-8.200-12-2.600.7 3.300 6.400 3.300 12 2.600Zm0 0c3.800-8.200 13.200-8.200 12-2.600-.7 3.300-6.400 3.300-12 2.600Z" fill="url(#slotRed)"/>
+    <rect x="21.300" y="7.600" width="5.400" height="4.600" rx="1.800" fill="url(#slotRed)"/>
+    <ellipse cx="12" cy="12.800" rx="6" ry="1.700" fill="url(#slotShine)"/>
+    <ellipse cx="16.500" cy="6" rx="2.600" ry="1.300" transform="rotate(-24 16.500 6)" fill="url(#slotShine)"/>
+    <ellipse cx="12.500" cy="23" rx="4" ry="2.200" fill="url(#slotShine)" opacity=".6"/>
+  </svg>`;
+
+  // 抽奖音效（assets/audio/slot-spin.m4a，约 6 秒）：按下去一声 → 转轮转动 → 三声停顿 → 中奖的一段。
+  // 画面跟着声音走：下面几个时刻是从音频里量出来的（毫秒，从开始播放算起），三个转轮依次在这三个点停稳，
+  // 盲盒在中奖那一段响起时掉出来。没有声音（被浏览器拦了、加载失败）时画面仍按同样的节奏演。
+  const SOUND_URL = 'assets/audio/slot-spin.m4a?v=20261222';
+  const REEL_STOP_MS = [2240, 3170, 3920];
+  const BOX_DROP_MS = 4490;
+  const REEL_SETTLE_MS = 720;   // 每个转轮从开始减速到停稳用的时间
+  // 整个页面只用一个播放器，弹窗重画时不重复下载
+  let sharedSound = null;
+  function slotSound() {
+    if (!sharedSound) { sharedSound = new Audio(SOUND_URL); sharedSound.preload = 'auto'; }
+    return sharedSound;
+  }
+
+  // 烟花：礼物盒掉出来的那一刻，从老虎机背后往上、往两边炸开，颜色跟稀有度走，越好的奖炸得越多。
+  // 画布垫在机器图的后面，所以彩纸是从机器轮廓外面冒出来的。最稀有的两档带星星，拆开礼物盒时再炸一轮。
+  // 系统开了减少动态效果时不放。
+  const CONFETTI = {
+    white: { count: 40, colors: ['#b9c4d1', '#dfe6ee', '#9aa7b6', '#f1e6d4'] },
+    blue: { count: 62, colors: ['#4a9cf5', '#9cc8ff', '#2f7fe0', '#cfe4ff'] },
+    purple: { count: 86, colors: ['#a06be0', '#d2b4ff', '#7c4ad0', '#f0e4ff'] },
+    orange: { count: 110, colors: ['#f2994a', '#ffc48a', '#e8742a', '#ffe0c2'] },
+    red: { count: 136, colors: ['#e5484d', '#ff9a9e', '#c22b33', '#ffd0d2'] },
+    gold: { count: 170, colors: ['#ffb800', '#ffd76a', '#d99a00', '#ffe082', '#fff2b0'], stars: true },
+    teal: { count: 210, colors: ['#2fd6c3', '#8ff3e6', '#12b3a2', '#c9fff7', '#ffd76a'], stars: true }
+  };
+  // 最稀有的两档（金、青）拆开礼物盒时再炸一轮
+  const TOP_TIERS = ['gold', 'teal'];
+  function fireConfetti(stage, anchor, tier) {
+    const spec = CONFETTI[tier];
+    if (!spec || !stage || !stage.isConnected || !anchor) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'slot-confetti';
+    canvas.setAttribute('aria-hidden', 'true');
+    stage.insertBefore(canvas, stage.firstChild);
+    const area = stage.getBoundingClientRect(), body = anchor.getBoundingClientRect();
+    const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.scrollHeight);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.style.height = height + 'px';
+    canvas.width = width * ratio; canvas.height = height * ratio;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+    ctx.scale(ratio, ratio);
+    // 炸点：机器背后、屏幕那个高度的正中
+    const originX = body.left - area.left + body.width / 2;
+    const originY = body.top - area.top + stage.scrollTop + body.height * 0.34;
+    const reach = Math.max(body.width * 0.62, 120);
+    const pieces = [];
+    for (let index = 0; index < spec.count; index += 1) {
+      // 朝上半圈散开，两侧多一点，这样从机器左右两边冒出来的更明显
+      const side = index % 2 ? 1 : -1;
+      const angle = -Math.PI / 2 + side * (0.25 + Math.random() * 1.2);
+      const speed = (reach / 15) * (0.6 + Math.random() * 0.85);
+      pieces.push({
+        x: originX + (Math.random() - 0.5) * body.width * 0.3, y: originY + (Math.random() - 0.5) * 20,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: 5 + Math.random() * 6, spin: (Math.random() - 0.5) * 0.5, turn: Math.random() * Math.PI,
+        color: spec.colors[index % spec.colors.length],
+        shape: spec.stars && index % 4 === 0 ? 'star' : index % 3 === 0 ? 'dot' : 'strip',
+        delay: Math.random() * 220, life: 1
+      });
+    }
+    const star = (size) => {
+      ctx.beginPath();
+      for (let point = 0; point < 10; point += 1) {
+        const radius = point % 2 ? size * 0.42 : size;
+        ctx.lineTo(Math.cos(point * Math.PI / 5 - Math.PI / 2) * radius, Math.sin(point * Math.PI / 5 - Math.PI / 2) * radius);
+      }
+      ctx.closePath(); ctx.fill();
+    };
+    const startedAt = performance.now();
+    let last = startedAt;
+    function frame(now) {
+      if (!canvas.isConnected) return;
+      const step = Math.min(2.2, (now - last) / 16.7); last = now;
+      const elapsed = now - startedAt;
+      ctx.clearRect(0, 0, width, height);
+      let alive = 0;
+      for (const piece of pieces) {
+        if (elapsed < piece.delay) { alive += 1; continue; }
+        piece.vy += 0.2 * step; piece.vx *= Math.pow(0.985, step); piece.vy *= Math.pow(0.992, step);
+        piece.x += piece.vx * step; piece.y += piece.vy * step; piece.turn += piece.spin * step;
+        if (elapsed > 1500) piece.life -= 0.02 * step;
+        if (piece.life <= 0 || piece.y > height + 30) continue;
+        alive += 1;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, piece.life));
+        ctx.translate(piece.x, piece.y); ctx.rotate(piece.turn);
+        ctx.fillStyle = piece.color;
+        if (piece.shape === 'star') star(piece.size * 0.95);
+        else if (piece.shape === 'dot') { ctx.beginPath(); ctx.arc(0, 0, piece.size * 0.42, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-piece.size / 2, -piece.size * 0.22 * Math.abs(Math.cos(piece.turn * 1.7)) - 1, piece.size, piece.size * 0.44 * Math.abs(Math.cos(piece.turn * 1.7)) + 2);
+        ctx.restore();
+      }
+      if (alive && elapsed < 4200) requestAnimationFrame(frame); else canvas.remove();
+    }
+    requestAnimationFrame(frame);
+  }
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -38,6 +175,9 @@
 
   function couponLabel(coupon) { return coupon.label?.[getUiLang()] || coupon.label?.zh || ''; }
   function couponHint(coupon) {
+    // 后台给这种奖写了说明就用后台的，没写用下面的默认
+    const custom = coupon.hint && (coupon.hint[getUiLang()] || coupon.hint.zh);
+    if (custom) return custom;
     if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
     if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
     return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
@@ -48,15 +188,27 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // 这张券的卡片：抽完当场看到的，和再次打开弹窗看到的是同一张。
+  // 票根上竖着写的类型：优惠券 / 抵用券。后台每种奖各选一个；老接口没给的算优惠券
+  function couponCategory(coupon) {
+    return coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON');
+  }
+  // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
+  // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
   function cardHtml(coupon, claimed, note) {
     return `
-      <div class="slot-card" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
-        <p class="slot-card-kicker">${escapeHtml(t('恭喜抽到', 'You got'))}</p>
-        <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
-        <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
-        <div class="slot-card-code"><small>${escapeHtml(t('兑换码', 'Code'))}</small><strong>${escapeHtml(coupon.code || '')}</strong></div>
-        <p class="slot-card-expiry">${escapeHtml(t('有效期至', 'Valid until'))} ${escapeHtml(formatDay(coupon.expiresAt))}</p>
+      <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
+        <div class="slot-ticket">
+          <div class="slot-ticket-stub" aria-hidden="true">
+            <span class="slot-ticket-bars"></span>
+            <span class="slot-ticket-value"><b>${escapeHtml(couponCategory(coupon))}</b></span>
+          </div>
+          <div class="slot-ticket-body">
+            <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
+            <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
+            <div class="slot-card-code"><small>${escapeHtml(t('兑换码', 'Code'))}</small><strong>${escapeHtml(coupon.code || '')}</strong></div>
+            <p class="slot-card-expiry">${escapeHtml(t('有效期至', 'Valid until'))} ${escapeHtml(formatDay(coupon.expiresAt))}</p>
+          </div>
+        </div>
         <p class="slot-card-note" data-slot-note>${escapeHtml(note || (claimed
           ? t('已经放进「我的」→ 优惠券。', 'Saved to My account → Coupons.')
           : t('请截图保存兑换码。登录后会自动放进「我的」，也可以以后在「我的」里输入。', 'Screenshot this code. Sign in and it is added to your account, or enter it later under My account.')))}</p>
@@ -70,18 +222,22 @@
   function reelHtml(index) {
     // 每个转轮一长条随机图案，最后一格固定是曲奇：三个转轮停下来正好对齐
     const cells = Array.from({ length: 18 }, (_, i) => SYMBOLS[(i * (index + 2) + index * 3) % SYMBOLS.length]);
-    cells.push('cookie');
+    cells.push(FINAL_SYMBOL);
     return `<div class="slot-reel"><div class="slot-strip" data-slot-strip>${cells.map((name) => `<span>${icon(name)}</span>`).join('')}</div></div>`;
   }
 
   function render(dialog, poll, ctx) {
     const round = poll.round;
+    activeTiers = poll.tiers && typeof poll.tiers === 'object' ? poll.tiers : null;
     const loggedIn = () => Boolean(siteState.auth?.user);
     let busy = false;
     let disposed = false;
+    // 测试模式的活动：后台要看到测试密码才给名额、才让抽
+    const testQuery = ctx.testCode ? `&test=${encodeURIComponent(ctx.testCode)}` : '';
 
     dialog.classList.add('wish-slot');
     dialog.innerHTML = `
+      ${SLOT_DEFS}
       <div class="wish-head">${ctx.closeButton}${ctx.copy}</div>
       <div class="slot-stage">
         <div class="slot-machine" data-slot-machine>
@@ -97,6 +253,7 @@
       <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button></div>`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
+    const stage = dialog.querySelector('.slot-stage');
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
     const result = dialog.querySelector('[data-slot-result]');
@@ -139,54 +296,83 @@
         return;
       }
       try {
-        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}`);
+        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`);
         if (disposed) return;
         if (!state.remaining) { main.hidden = true; return setStatus(t('这期盲盒已经抽完了，下次早点来。', 'This round is all gone. Come earlier next time.')); }
         if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
-        setStatus(t(`还剩 ${state.remaining} 个盲盒`, `${state.remaining} ${state.remaining === 1 ? 'box' : 'boxes'} left`));
+        // 还剩几个不告诉顾客（后台自己看得到）
+        setStatus('');
         setSpinEnabled(true);
       } catch (error) {
         if (!disposed) { main.hidden = true; setStatus(error.message); }
       }
     }
 
+    // 声音只在顾客按了按钮之后才播（浏览器不让自动出声）；关掉弹窗就停
+    function playSound() {
+      try { const sound = slotSound(); sound.currentTime = 0; const playing = sound.play(); if (playing && playing.catch) playing.catch(() => {}); } catch {}
+    }
+    function stopSound() { try { if (sharedSound) sharedSound.pause(); } catch {} }
+    // 弹窗一打开就先把音频取好，按下去的时候才不会慢半拍
+    try { slotSound(); } catch {}
+
     function startReels() {
       machine.classList.add('is-spinning');
       strips.forEach((strip) => { strip.style.transition = 'none'; strip.style.transform = ''; strip.classList.add('is-rolling'); });
     }
-    async function stopReels() {
-      const quick = reduced();
-      for (let index = 0; index < strips.length; index += 1) {
-        const strip = strips[index];
-        strip.classList.remove('is-rolling');
-        void strip.offsetWidth;
-        strip.style.transition = quick ? 'none' : `transform ${900 + index * 350}ms cubic-bezier(.12,.72,.18,1)`;
-        strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
+    // 第 index 个转轮减速停到最后一格（曲奇）
+    function settleReel(index, duration) {
+      const strip = strips[index];
+      strip.classList.remove('is-rolling');
+      void strip.offsetWidth;
+      strip.style.transition = duration ? `transform ${duration}ms cubic-bezier(.12,.72,.18,1)` : 'none';
+      strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
+    }
+    // 从按下按钮那一刻（startedAt）算起，三个转轮各自在音效里的那一声上停稳
+    async function stopReels(startedAt) {
+      if (reduced()) {
+        strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
+        await wait(60);
+      } else {
+        for (let index = 0; index < strips.length; index += 1) {
+          await wait(Math.max(0, startedAt + REEL_STOP_MS[index] - REEL_SETTLE_MS - performance.now()));
+          if (disposed) return;
+          settleReel(index, REEL_SETTLE_MS);
+          const reel = strips[index].parentElement;
+          setTimeout(() => { if (!disposed) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
+        }
+        await wait(Math.max(0, startedAt + BOX_DROP_MS - performance.now()));
       }
-      await wait(quick ? 60 : 900 + (strips.length - 1) * 350 + 120);
       machine.classList.remove('is-spinning');
     }
     function resetReels() {
-      strips.forEach((strip) => { strip.classList.remove('is-rolling'); strip.style.transition = 'none'; strip.style.transform = ''; });
+      strips.forEach((strip) => { strip.classList.remove('is-rolling'); strip.style.transition = 'none'; strip.style.transform = ''; strip.parentElement.classList.remove('is-landed'); });
       machine.classList.remove('is-spinning');
+      delete machine.dataset.tier;
     }
 
     async function spin() {
       if (busy) return;
+      // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
+      if (!loggedIn()) { ctx.login(); return; }
       busy = true;
       setSpinEnabled(false);
       setStatus(t('转起来了…', 'Spinning…'));
+      const startedAt = performance.now();
+      if (!reduced()) playSound();
       startReels();
       try {
-        const [data] = await Promise.all([
-          siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId() } }),
-          wait(reduced() ? 0 : 900)
-        ]);
+        const data = await siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
         if (disposed) return;
         store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
-        await stopReels();
+        // 知道抽到什么了：把每个转轮最后一格换成这种奖对应的甜品，停稳时再亮出稀有度的颜色
+        const look = lookOf(data.coupon);
+        strips.forEach((strip) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(look.symbol); });
+        machine.dataset.tier = look.tier;
+        await stopReels(startedAt);
         if (disposed) return;
         machine.classList.add('is-won');
+        fireConfetti(stage, machine, look.tier);
         box.hidden = false;
         box.dataset.coupon = '1';
         box._slot = data;
@@ -195,6 +381,7 @@
         box.focus({ preventScroll: true });
       } catch (error) {
         resetReels();
+        stopSound();
         if (!disposed) { main.hidden = true; setStatus(error.message); }
       } finally {
         busy = false;
@@ -209,15 +396,19 @@
         const data = box._slot;
         box._slot = null;
         box.classList.add('is-open');
+        if (TOP_TIERS.includes(lookOf(data.coupon).tier)) fireConfetti(stage, machine, lookOf(data.coupon).tier);
         setTimeout(() => { if (!disposed) showCard(data.coupon, Boolean(data.claimed)); }, reduced() ? 0 : 380);
         return;
       }
       if (event.target.closest('[data-slot-login]')) ctx.login();
     }
 
+    dialog.addEventListener('close', stopSound);
     init();
     return () => {
       disposed = true;
+      stopSound();
+      dialog.removeEventListener('close', stopSound);
       dialog.removeEventListener('click', onClick);
       dialog.classList.remove('wish-slot');
     };
