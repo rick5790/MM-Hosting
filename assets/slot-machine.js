@@ -27,29 +27,34 @@
   };
   const BLANK_SYMBOLS = ['chiffon', 'rice', 'cookie'];   // 没中奖时三个转轮各停一款，凑不成一排
   const isBlank = (coupon) => Boolean(coupon) && coupon.kind === 'none';
-  // 摇杆的两块图：底座（奶油色外壳、金色轴套、深色轴孔）和会转的杆（金属杆、金色接头、亮面红球）。
-  // 颜色取自机器图：外壳 #f1dccd、金边 #d9a868、按钮红 #d7352f。
+  // 摇杆的两块图，照用户给的参考图画：机身侧面伸出来的奶油色圆柱轴座（端面一颗螺丝），
+  // 粉白相间的糖果棒做杆，顶上一颗半透明的粉色玻璃桃心。
   const LEVER_BASE = `<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><defs>
-    <linearGradient id="slotLvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf3ea"/><stop offset=".55" stop-color="#f1dccd"/><stop offset="1" stop-color="#d9bba8"/></linearGradient>
-    <linearGradient id="slotLvRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".45" stop-color="#d9a868"/><stop offset="1" stop-color="#8e6230"/></linearGradient>
-    <radialGradient id="slotLvHole" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#1c0c07"/><stop offset="1" stop-color="#4a271c"/></radialGradient></defs>
-    <rect x="3" y="9" width="54" height="44" rx="15" fill="url(#slotLvBody)"/>
-    <rect x="3.6" y="9.6" width="52.8" height="42.8" rx="14.4" fill="none" stroke="#fffaf4" stroke-opacity=".9" stroke-width="1.2"/>
-    <path d="M6 44c4 6 10 8.5 24 8.5S50 50 54 44" fill="none" stroke="#b8947f" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
-    <ellipse cx="30" cy="31" rx="15.5" ry="13.5" fill="url(#slotLvRing)"/>
-    <ellipse cx="30" cy="31" rx="11.5" ry="9.6" fill="url(#slotLvHole)"/>
-    <path d="M17 27.5c2.6-6 8-8.6 13-8.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+    <linearGradient id="slotLvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset=".45" stop-color="#f6e8da"/><stop offset="1" stop-color="#d8c0ad"/></linearGradient>
+    <linearGradient id="slotLvCap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf0e4"/><stop offset="1" stop-color="#e2ccb9"/></linearGradient>
+    <radialGradient id="slotLvBolt" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".6" stop-color="#a9a199"/><stop offset="1" stop-color="#6f675f"/></radialGradient></defs>
+    <ellipse cx="11" cy="32" rx="7.5" ry="24" fill="#e6d2c0"/>
+    <ellipse cx="10" cy="32" rx="6.5" ry="23" fill="url(#slotLvCap)"/>
+    <path d="M10 13h26a19 19 0 0 1 0 38H10z" fill="url(#slotLvBody)"/>
+    <path d="M12 15.5h23" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="44" cy="32" rx="10.5" ry="18.5" fill="url(#slotLvCap)" stroke="#d4bca8" stroke-width=".8"/>
+    <circle cx="45" cy="32" r="3.6" fill="url(#slotLvBolt)"/>
+    <path d="M42.6 32h4.8" stroke="#5d564f" stroke-width=".9" stroke-linecap="round"/></svg>`;
   const LEVER_ARM = `<svg viewBox="0 0 40 120" aria-hidden="true" focusable="false"><defs>
-    <linearGradient id="slotLvRod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5424"/><stop offset=".22" stop-color="#d6a45e"/><stop offset=".42" stop-color="#fff3cf"/><stop offset=".62" stop-color="#e2b36f"/><stop offset="1" stop-color="#7a5122"/></linearGradient>
-    <radialGradient id="slotLvKnob" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff9c8f"/><stop offset=".3" stop-color="#ea4a42"/><stop offset=".62" stop-color="#c9302b"/><stop offset=".86" stop-color="#8f1815"/><stop offset="1" stop-color="#6d100e"/></radialGradient>
+    <pattern id="slotLvStripe" width="10" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="10" height="13" fill="#fffaf6"/><rect width="10" height="6" fill="#f0739a"/></pattern>
+    <linearGradient id="slotLvRound" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a2a45" stop-opacity=".34"/><stop offset=".3" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a2a45" stop-opacity=".36"/></linearGradient>
+    <radialGradient id="slotLvKnob" cx=".4" cy=".34" r=".78"><stop offset="0" stop-color="#ffd3df"/><stop offset=".38" stop-color="#ff86ac"/><stop offset=".75" stop-color="#ee5b8d"/><stop offset="1" stop-color="#cf3b74"/></radialGradient>
     <radialGradient id="slotLvShine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-    <rect x="16.4" y="30" width="7.2" height="88" rx="3.6" fill="url(#slotLvRod)"/>
-    <rect x="13.6" y="33" width="12.8" height="7" rx="2.6" fill="url(#slotLvRod)"/>
-    <rect x="13.6" y="33" width="12.8" height="1.4" rx=".7" fill="#fff6dc" fill-opacity=".8"/>
-    <g class="slot-lever-knob"><circle cx="20" cy="19" r="17.5" fill="url(#slotLvKnob)"/>
-      <path d="M6.5 27c3.2 6.2 8.2 9 13.5 9s10.3-2.8 13.5-9" fill="none" stroke="#ff7a6c" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
-      <ellipse cx="13.6" cy="11.6" rx="6.4" ry="4.4" fill="url(#slotLvShine)" transform="rotate(-28 13.6 11.6)"/>
-      <circle cx="26.5" cy="9.5" r="1.3" fill="#fff" fill-opacity=".7"/></g></svg>`;
+    <rect x="14.5" y="30" width="11" height="89" rx="5.5" fill="url(#slotLvStripe)"/>
+    <rect x="14.5" y="30" width="11" height="89" rx="5.5" fill="url(#slotLvRound)"/>
+    <rect x="15.5" y="33" width="9" height="7" rx="3" fill="#f79ab8" fill-opacity=".9"/>
+    <g class="slot-lever-knob">
+      <path d="M20 37.5C8.6 29 2.6 22.4 2.6 14.6 2.6 8.4 7.3 3.8 13 3.8c2.9 0 5.4 1.4 7 3.7 1.6-2.3 4.1-3.7 7-3.7 5.7 0 10.4 4.6 10.4 10.8 0 7.8-6 14.400-17.400 22.900z" fill="url(#slotLvKnob)" fill-opacity=".93"/>
+      <path d="M20 34.2C10.400 26.900 5.600 21.200 5.600 14.800" fill="none" stroke="#ffd8e4" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M33.800 17.500c-1.300 5-5.300 9.400-11.200 13.900" fill="none" stroke="#b62c62" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="11.800" cy="11.200" rx="4.800" ry="3.200" fill="url(#slotLvShine)" transform="rotate(-32 11.800 11.200)"/>
+      <ellipse cx="27.600" cy="9.600" rx="2.600" ry="1.700" fill="#fff" fill-opacity=".75" transform="rotate(28 27.600 9.600)"/>
+      <circle cx="20" cy="22" r="5" fill="#fff" fill-opacity=".14"/></g></svg>`;
   const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
   const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
   const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;

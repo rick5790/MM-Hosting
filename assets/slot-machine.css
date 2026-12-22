@@ -25,9 +25,11 @@
 /* 灯带：盖在画上那四个按钮的位置（按钮已经没用了）。深色槽、金边，里面一排小灯：
    平时慢慢呼吸，摇的时候一颗追一颗地跑，中奖后全亮。位置是在 machine.webp 上量的（按钮那一排 y 54%–58.6%） */
 .slot-lights { position:absolute; left:16.5%; top:52.8%; width:69%; height:6.4%; box-sizing:border-box; display:flex; align-items:center; justify-content:space-around; padding:0 2.5%;
-  border-radius:999px; background:linear-gradient(180deg,#2c130c,#45221a); border:1.5px solid #d9a868; box-shadow:inset 0 2px 4px #00000080, 0 1px 0 #fff3e2, 0 2px 4px #5a3a2433; pointer-events:none; }
-.slot-lights i { flex:none; height:40%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 40% 35%,#fffdf0,#ffd98a 55%,#f0a94e); box-shadow:0 0 4px 1px #ffd98acc; opacity:.45; }
-.slot-lights i:nth-child(even) { background:radial-gradient(circle at 40% 35%,#fff6f8,#ffb3c4 55%,#f07f9a); box-shadow:0 0 4px 1px #ffb3c4cc; }
+  border-radius:999px; background:linear-gradient(180deg,#5a2f22,#6f3d2c); border:1.5px solid #d9a868; box-shadow:inset 0 2px 4px #00000080, 0 1px 0 #fff3e2, 0 2px 4px #5a3a2433; pointer-events:none; }
+.slot-lights i { flex:none; height:44%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 40% 35%,#fff6f9,#ff9fbd 55%,#f0668f); box-shadow:0 0 4px 1px #ff9fbdcc; opacity:.45; }
+/* 顺序照参考图：粉 粉 白 粉 金 粉 白 粉 金 */
+.slot-lights i:nth-child(4n+3) { background:radial-gradient(circle at 40% 35%,#ffffff,#fff1dc 55%,#f3d9b4); box-shadow:0 0 4px 1px #fff1dccc; }
+.slot-lights i:nth-child(4n+1):not(:first-child) { background:radial-gradient(circle at 40% 35%,#fff8dc,#ffcf6e 55%,#e79a2f); box-shadow:0 0 4px 1px #ffcf6ecc; }
 .slot-lights i { animation:slot-light-breathe 2.4s ease-in-out infinite; }
 .slot-lights i:nth-child(even) { animation-delay:1.2s; }
 .slot-machine.is-spinning .slot-lights i { animation:slot-light-chase 630ms linear infinite; }
@@ -43,19 +45,19 @@
 .slot-machine.is-won .slot-lights i { animation:none; opacity:1; }
 @keyframes slot-light-breathe { 0%,100% { opacity:.35; } 50% { opacity:.95; } }
 @keyframes slot-light-chase { 0%,100% { opacity:.2; scale:.85; } 12%,30% { opacity:1; scale:1.25; } 55% { opacity:.2; scale:.85; } }
-.slot-lever { position:absolute; left:85.5%; top:33%; width:19%; height:31%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:1; }
+.slot-lever { position:absolute; left:87%; top:31%; width:19%; height:35%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:1; }
 .slot-lever:disabled { cursor:default; }
 .slot-lever:focus-visible { outline:3px solid #7c4a2a; outline-offset:2px; border-radius:14px; }
-/* 写实版：和机器同一套材质——奶油色底座、金色轴套、金属杆、亮面红球。图形是内联 SVG（见 slot-machine.js 的 LEVER_BASE / LEVER_ARM），
-   这里只管摆位置、阴影和动作。红球平时轻轻鼓一下，告诉人拉这里。 */
-.slot-lever-base { position:absolute; left:0; bottom:2%; width:62%; aspect-ratio:1; filter:drop-shadow(0 3px 4px #5a3a2440); }
+/* 照参考图：机身侧面伸出一个奶油色圆柱轴座，粉白糖果棒做杆，顶上一颗半透明的粉色玻璃桃心。
+   图形是内联 SVG（见 slot-machine.js 的 LEVER_BASE / LEVER_ARM），这里只管摆位置、阴影和动作。 */
+.slot-lever-base { position:absolute; left:0; bottom:0; width:66%; aspect-ratio:1; filter:drop-shadow(0 3px 4px #5a3a2440); }
 .slot-lever-base svg, .slot-lever-arm svg { display:block; width:100%; height:100%; overflow:visible; }
-.slot-lever-arm { position:absolute; left:3.5%; bottom:15%; width:55%; aspect-ratio:1 / 3; transform-origin:50% 97%; rotate:22deg; transition:rotate 180ms ease-out; filter:drop-shadow(2px 4px 4px #3a1c1259); }
-.slot-lever:not(:disabled) .slot-lever-arm .slot-lever-knob { transform-box:fill-box; transform-origin:50% 50%; animation:slot-knob-beat 1.8s ease-in-out infinite; }
-@keyframes slot-knob-beat { 0%,100% { scale:1; } 50% { scale:1.07; } }
+.slot-lever-arm { position:absolute; left:9%; bottom:23%; width:52%; aspect-ratio:1 / 3; transform-origin:50% 97%; rotate:13deg; transition:rotate 180ms ease-out; filter:drop-shadow(2px 4px 4px #7a2a4540); }
+.slot-lever:not(:disabled) .slot-lever-arm .slot-lever-knob { transform-box:fill-box; transform-origin:50% 60%; animation:slot-knob-beat 1.8s ease-in-out infinite; }
+@keyframes slot-knob-beat { 0%,100% { scale:1; } 50% { scale:1.08; } }
 .slot-lever:active:not(:disabled) .slot-lever-arm { rotate:60deg; }
 .slot-machine.is-pulled .slot-lever-arm { animation:slot-lever-pull 900ms cubic-bezier(.3,.1,.3,1) both; }
-@keyframes slot-lever-pull { 0% { rotate:22deg; } 35% { rotate:150deg; } 55% { rotate:150deg; } 100% { rotate:22deg; } }
+@keyframes slot-lever-pull { 0% { rotate:13deg; } 35% { rotate:145deg; } 55% { rotate:145deg; } 100% { rotate:13deg; } }
 @keyframes slot-pulse { 70% { box-shadow:0 0 0 12px #e2574c00; } 100% { box-shadow:0 0 0 0 #e2574c00; } }
 
 /* 顶上的五颗爱心：转的时候依次亮，中了全亮 */
@@ -64,7 +66,7 @@
    （原来只是心中间一个小圆点，亮起来不明显。） */
 /* 五颗心的位置是在 machine.webp 上量的（中心 x：32.75 / 41.35 / 49.5 / 57.9 / 66.2，y：18.2），换图要重量 */
 .slot-hearts i { position:absolute; top:18.2%; width:6.4%; aspect-ratio:1; translate:-50% -50%; opacity:0;
-  background:radial-gradient(circle at 50% 42%,#ffffff 0%,#fff3b0 38%,#ffc4d0 78%,#ff9db1 100%);
+  background:radial-gradient(circle at 50% 40%,#ffffff 0%,#ffd3e0 34%,#ff8fb3 76%,#f56a99 100%);
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat; }
 
@@ -74,7 +76,7 @@
 .slot-hearts i:nth-child(4) { left:57.9%; }
 .slot-hearts i:nth-child(5) { left:66.2%; }
 /* 光晕加在外层（遮罩会把自己身上的阴影裁掉） */
-.slot-machine.is-spinning .slot-hearts, .slot-machine.is-won .slot-hearts { filter:drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 7px #ffb3c4); }
+.slot-machine.is-spinning .slot-hearts, .slot-machine.is-won .slot-hearts { filter:drop-shadow(0 0 3px #ffd3e0) drop-shadow(0 0 7px #ff8fb3); }
 .slot-machine.is-spinning .slot-hearts i { animation:slot-heart-blink 520ms ease-in-out infinite; }
 .slot-machine.is-spinning .slot-hearts i:nth-child(2) { animation-delay:104ms; }
 .slot-machine.is-spinning .slot-hearts i:nth-child(3) { animation-delay:208ms; }
