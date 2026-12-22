@@ -52,22 +52,67 @@
   }
   const find = (id) => usable().find((coupon) => Number(coupon.id) === Number(id)) || null;
 
+  // 钱包里现在展开的是哪张券；用过的那一栏开没开
+  let openPass = null;
+  let spentOpen = false;
+  // 稀有度七档；后台没给颜色（老版本后台）时按奖的种类用默认
+  const TIERS = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
+  const DEFAULT_TIERS = { taste: 'white', off1: 'blue', off5: 'purple', free: 'orange', off10: 'gold' };
+
   // 「我的」里的优惠券一栏
   function profileHtml() {
     if (!loggedIn()) return '';
     const list = coupons || [];
-    const rows = list.map((coupon) => {
-      const active = coupon.status === 'active';
+    const tierOf = (coupon) => (TIERS.includes(coupon.tier) ? coupon.tier : (DEFAULT_TIERS[coupon.kind] || 'white'));
+    const kindOf = (coupon) => (coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON'));
+    const hintOf = (coupon) => {
+      const custom = coupon.hint && (coupon.hint[lang()] || coupon.hint.zh);
+      if (custom) return custom;
+      if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
+      if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
+      return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
+    };
+    // 能用的券像钱包里的卡一样叠成一摞：每张只露出上面一条（类型 + 名称），点一张才展开看说明、兑换码和有效期。
+    // 只有一张时直接展开。颜色跟这种奖的稀有度。
+    const live = list.filter((coupon) => coupon.status === 'active');
+    const spent = list.filter((coupon) => coupon.status !== 'active');
+    if (live.length === 1) openPass = Number(live[0].id);
+    const passes = live.map((coupon) => {
+      const open = Number(openPass) === Number(coupon.id);
       return `
-        <li class="coupon-row ${active ? '' : 'is-spent'}">
-          <div class="coupon-row-main"><strong>${esc(label(coupon))}</strong><span>${esc(coupon.code || '')}</span></div>
-          <small>${active ? `${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}` : esc((STATUS[coupon.status] || (() => coupon.status))())}</small>
+        <li class="coupon-pass ${open ? 'is-open' : ''}" data-tier="${tierOf(coupon)}">
+          <button type="button" class="coupon-pass-head" data-coupon-pass="${esc(coupon.id)}" aria-expanded="${open}">
+            <span class="coupon-pass-kind">${esc(kindOf(coupon))}</span><strong>${esc(label(coupon))}</strong><span class="coupon-pass-arrow" aria-hidden="true">›</span>
+          </button>
+          <div class="coupon-pass-body">
+            <p>${esc(hintOf(coupon))}</p>
+            <div class="coupon-pass-code"><small>${esc(t('兑换码', 'CODE'))}</small><b>${esc(coupon.code || '')}</b></div>
+            <small>${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}</small>
+          </div>
         </li>`;
     }).join('');
+    // 用过、过期、作废的收在下面，点「查看已使用的券」才列出来，每张盖一个章
+    const spentRows = spent.map((coupon) => `
+        <li class="coupon-row is-spent" data-tier="${tierOf(coupon)}">
+          <span class="coupon-row-stub" aria-hidden="true">${esc(kindOf(coupon))}</span>
+          <div class="coupon-row-body">
+            <div class="coupon-row-main"><strong>${esc(label(coupon))}</strong><span>${esc(coupon.code || '')}</span></div>
+            <small>${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}</small>
+          </div>
+          <span class="coupon-row-stamp" data-status="${esc(coupon.status)}">${esc((STATUS[coupon.status] || (() => coupon.status))())}</span>
+        </li>`).join('');
+    // 展开一张时（参考手机钱包点开一张卡）：这张升到最上面放大，其余的往下滑走；底下留一个「全部 N 张」的小摞，点它回到整摞
+    const focused = live.length > 1 && live.some((coupon) => Number(coupon.id) === Number(openPass));
+    const rest = live.length > 1 ? `<button type="button" class="coupon-stack-rest" data-coupon-pass-all aria-label="${esc(t('收起，看全部优惠券', 'Back to all coupons'))}">
+          <span class="coupon-stack-pile" aria-hidden="true">${live.slice(0, 4).map((coupon) => `<i data-tier="${tierOf(coupon)}"></i>`).join('')}</span>
+          <span>${esc(t(`全部 ${live.length} 张`, `All ${live.length}`))}</span></button>` : '';
+    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('没有可用的优惠券了。', 'No coupons left to use.'))}</p>` : '')}
+        ${spent.length ? `<button type="button" class="coupon-spent-toggle" data-coupon-spent-toggle aria-expanded="${spentOpen}">${esc(spentOpen ? t('收起已使用的券', 'Hide used coupons') : t('查看已使用的券', 'See used coupons'))}（${spent.length}）</button>
+        <ul class="coupon-list coupon-spent" ${spentOpen ? '' : 'hidden'}>${spentRows}</ul>` : ''}`.trim();
     return `
       <section class="coupon-box" data-coupon-box>
         <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
-        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? `<ul class="coupon-list">${rows}</ul>` : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
+        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
         ${redeemOpen ? `
         <form class="coupon-redeem" data-coupon-redeem novalidate>
           <div class="coupon-redeem-row">
@@ -160,6 +205,23 @@
       if (input) input.focus();
       return;
     }
+    // 点一张券：它升到最上面展开，其余的往下滑走；再点它、或点底下的「全部 N 张」，回到整摞。直接改页面上的类名，动画不断
+    const pass = event.target.closest && event.target.closest('[data-coupon-pass]');
+    const all = event.target.closest && event.target.closest('[data-coupon-pass-all]');
+    if (pass || all) {
+      const stack = (pass || all).closest('[data-coupon-box]').querySelector('.coupon-stack');
+      const item = pass ? pass.closest('.coupon-pass') : null;
+      const opening = Boolean(item) && !item.classList.contains('is-open');
+      const items = stack.querySelectorAll('.coupon-pass');
+      items.forEach((other) => {
+        other.classList.toggle('is-open', opening && other === item);
+        other.querySelector('[data-coupon-pass]').setAttribute('aria-expanded', String(opening && other === item));
+      });
+      stack.classList.toggle('is-focus', opening && items.length > 1);
+      openPass = opening ? Number(pass.dataset.couponPass) : null;
+      return;
+    }
+    if (event.target.closest && event.target.closest('[data-coupon-spent-toggle]')) { spentOpen = !spentOpen; changed(); return; }
     const pick = event.target.closest && event.target.closest('[data-coupon-pick]');
     if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(pick.dataset.couponPick) || null } }));
   });

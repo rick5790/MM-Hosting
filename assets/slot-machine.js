@@ -1,5 +1,5 @@
 // 首页活动弹窗里的「老虎机拆盲盒」。
-// 流程：按红色按钮 → 三个转轮滚动、依次停下 → 出货口掉出一个盲盒 → 点开盲盒看到券。
+// 流程：拉机器右侧的摇杆（或按下面的「摇一下」）→ 三个转轮滚动、依次停下 → 出货口掉出一个盲盒 → 点开盲盒看到券。
 // 抽到什么由后台决定（每种奖固定数量，抽一个少一个，没有空奖），这里只负责演出来。
 // 登录了：券直接进「我的」。没登录：给兑换码，登录后自动领取；也可以以后在「我的」里手动输入。
 (() => {
@@ -14,7 +14,8 @@
     off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
     off5: { symbol: 'pudding', tier: 'purple' },    // $5 折扣券 → 桂花柿子酒酿布丁奶糕
     free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
-    off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
+    off10: { symbol: 'basque', tier: 'gold' },      // $10 折扣券 → 斑斓芭乐巴斯克
+    none: { symbol: 'rice', tier: 'white' }         // 什么都没有：三个转轮停在不一样的甜品上（见 BLANK_SYMBOLS），不亮颜色
   };
   // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
   const TIER_NAMES = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
@@ -24,6 +25,36 @@
     const chosen = activeTiers && coupon ? activeTiers[coupon.kind] : '';
     return TIER_NAMES.includes(chosen) ? { symbol: base.symbol, tier: chosen } : base;
   };
+  const BLANK_SYMBOLS = ['chiffon', 'rice', 'cookie'];   // 没中奖时三个转轮各停一款，凑不成一排
+  const isBlank = (coupon) => Boolean(coupon) && coupon.kind === 'none';
+  // 摇杆的两块图，照用户给的参考图画：机身侧面伸出来的奶油色圆柱轴座（端面一颗螺丝），
+  // 粉白相间的糖果棒做杆，顶上一颗半透明的粉色玻璃桃心。
+  const LEVER_BASE = `<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="slotLvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf3"/><stop offset=".45" stop-color="#f6e8da"/><stop offset="1" stop-color="#d8c0ad"/></linearGradient>
+    <linearGradient id="slotLvCap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbf0e4"/><stop offset="1" stop-color="#e2ccb9"/></linearGradient>
+    <radialGradient id="slotLvBolt" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".6" stop-color="#a9a199"/><stop offset="1" stop-color="#6f675f"/></radialGradient></defs>
+    <ellipse cx="11" cy="32" rx="7.5" ry="24" fill="#e6d2c0"/>
+    <ellipse cx="10" cy="32" rx="6.5" ry="23" fill="url(#slotLvCap)"/>
+    <path d="M10 13h26a19 19 0 0 1 0 38H10z" fill="url(#slotLvBody)"/>
+    <path d="M12 15.5h23" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="44" cy="32" rx="10.5" ry="18.5" fill="url(#slotLvCap)" stroke="#d4bca8" stroke-width=".8"/>
+    <circle cx="45" cy="32" r="3.6" fill="url(#slotLvBolt)"/>
+    <path d="M42.6 32h4.8" stroke="#5d564f" stroke-width=".9" stroke-linecap="round"/></svg>`;
+  const LEVER_ARM = `<svg viewBox="0 0 40 120" aria-hidden="true" focusable="false"><defs>
+    <pattern id="slotLvStripe" width="10" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="10" height="13" fill="#fffaf6"/><rect width="10" height="6" fill="#f0739a"/></pattern>
+    <linearGradient id="slotLvRound" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a2a45" stop-opacity=".34"/><stop offset=".3" stop-color="#fff" stop-opacity=".5"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#7a2a45" stop-opacity=".36"/></linearGradient>
+    <radialGradient id="slotLvKnob" cx=".4" cy=".34" r=".78"><stop offset="0" stop-color="#ffd3df"/><stop offset=".38" stop-color="#ff86ac"/><stop offset=".75" stop-color="#ee5b8d"/><stop offset="1" stop-color="#cf3b74"/></radialGradient>
+    <radialGradient id="slotLvShine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <rect x="14.5" y="30" width="11" height="89" rx="5.5" fill="url(#slotLvStripe)"/>
+    <rect x="14.5" y="30" width="11" height="89" rx="5.5" fill="url(#slotLvRound)"/>
+    <rect x="15.5" y="33" width="9" height="7" rx="3" fill="#f79ab8" fill-opacity=".9"/>
+    <g class="slot-lever-knob">
+      <path d="M20 37.5C8.6 29 2.6 22.4 2.6 14.6 2.6 8.4 7.3 3.8 13 3.8c2.9 0 5.4 1.4 7 3.7 1.6-2.3 4.1-3.7 7-3.7 5.7 0 10.4 4.6 10.4 10.8 0 7.8-6 14.400-17.400 22.900z" fill="url(#slotLvKnob)" fill-opacity=".93"/>
+      <path d="M20 34.2C10.400 26.900 5.600 21.200 5.600 14.800" fill="none" stroke="#ffd8e4" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M33.800 17.500c-1.300 5-5.300 9.400-11.200 13.900" fill="none" stroke="#b62c62" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="11.800" cy="11.200" rx="4.800" ry="3.200" fill="url(#slotLvShine)" transform="rotate(-32 11.800 11.200)"/>
+      <ellipse cx="27.600" cy="9.600" rx="2.600" ry="1.700" fill="#fff" fill-opacity=".75" transform="rotate(28 27.600 9.600)"/>
+      <circle cx="20" cy="22" r="5" fill="#fff" fill-opacity=".14"/></g></svg>`;
   const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
   const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
   const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
@@ -179,6 +210,7 @@
     const custom = coupon.hint && (coupon.hint[getUiLang()] || coupon.hint.zh);
     if (custom) return custom;
     if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
+    if (coupon.type === 'none') return t('谢谢参与，下次再来试试手气。', 'Thanks for playing. Better luck next time.');
     if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
     return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
   }
@@ -194,7 +226,21 @@
   }
   // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
-  function cardHtml(coupon, claimed, note) {
+  // 没中奖：不是票，一张虚线框的小卡，写后台填的名称和说明（没填用默认）
+  function blankHtml(coupon, again) {
+    return `
+      <div class="slot-card slot-card--blank" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
+        <div class="slot-blank">
+          <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
+          <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
+        </div>
+        <div class="slot-card-actions">
+          ${again ? `<button type="button" class="slot-button slot-button--primary" data-slot-again>${escapeHtml(t('再摇一次', 'Spin again'))}</button>` : ''}
+          <button type="button" class="slot-button" data-close>${escapeHtml(t('知道了', 'Got it'))}</button>
+        </div>
+      </div>`;
+  }
+  function cardHtml(coupon, claimed, note, again) {
     return `
       <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
         <div class="slot-ticket">
@@ -214,6 +260,7 @@
           : t('请截图保存兑换码。登录后会自动放进「我的」，也可以以后在「我的」里输入。', 'Screenshot this code. Sign in and it is added to your account, or enter it later under My account.')))}</p>
         <div class="slot-card-actions">
           ${claimed ? '' : `<button type="button" class="slot-button slot-button--primary" data-slot-login>${escapeHtml(t('登录领取', 'Sign in to claim'))}</button>`}
+          ${again ? `<button type="button" class="slot-button slot-button--primary" data-slot-again>${escapeHtml(t('再摇一次', 'Spin again'))}</button>` : ''}
           <button type="button" class="slot-button" data-close>${escapeHtml(t('知道了', 'Got it'))}</button>
         </div>
       </div>`;
@@ -233,6 +280,8 @@
     let busy = false;
     let disposed = false;
     // 测试模式的活动：后台要看到测试密码才给名额、才让抽
+    // 测试模式的活动可以一直摇：不恢复上次的结果，抽完出「再摇一次」；次数由后台放开，盒子里的数量照扣
+    const testing = Boolean(poll.test);
     const testQuery = ctx.testCode ? `&test=${encodeURIComponent(ctx.testCode)}` : '';
 
     dialog.classList.add('wish-slot');
@@ -244,26 +293,49 @@
           <img class="slot-machine-art" src="assets/images/slot/machine.webp" alt="" width="720" height="1038" decoding="async">
           <div class="slot-hearts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="slot-screen" aria-hidden="true">${[0, 1, 2].map(reelHtml).join('')}</div>
-          <button type="button" class="slot-press" data-slot-spin aria-label="${escapeHtml(t('按下红色按钮，摇一次', 'Press the red button to spin'))}"><span></span></button>
+          <div class="slot-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
+          <button type="button" class="slot-lever" data-slot-spin aria-label="${escapeHtml(t('拉下摇杆，摇一次', 'Pull the lever to spin'))}"><span class="slot-lever-base">${LEVER_BASE}</span><span class="slot-lever-arm">${LEVER_ARM}</span></button>
           <div class="slot-tray"><button type="button" class="slot-box" data-slot-box hidden aria-label="${escapeHtml(t('拆开盲盒', 'Open the box'))}">${BOX}</button></div>
         </div>
         <div class="slot-result" data-slot-result hidden></div>
       </div>
       <p class="slot-status" role="status" data-slot-status></p>
-      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button></div>`;
+      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button><button type="button" class="slot-button slot-button--skip" data-slot-skip hidden>${escapeHtml(t('直接开奖', 'Show result'))}</button></div>`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
     const stage = dialog.querySelector('.slot-stage');
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
+    const skip = dialog.querySelector('[data-slot-skip]');
+    // 「直接开奖」：摇的过程中可以跳过动画。activeSpin 是当前这一次摇的编号，skippedSpin 记被跳过的那一次
+    let activeSpin = 0, skippedSpin = -1, skipSpin = null;
     const result = dialog.querySelector('[data-slot-result]');
     const box = dialog.querySelector('[data-slot-box]');
     const strips = [...dialog.querySelectorAll('[data-slot-strip]')];
     const setStatus = (text) => { status.textContent = text || ''; };
     const setSpinEnabled = (enabled) => dialog.querySelectorAll('[data-slot-spin]').forEach((button) => { button.disabled = !enabled; });
 
+    // 抽到之后弹窗上面的标题和说明换成一句「恭喜」；测试模式再摇一次时换回原来的
+    const headTitle = dialog.querySelector('.wish-head h2');
+    const headNote = dialog.querySelector('.wish-head p');
+    const headTitleHtml = headTitle ? headTitle.innerHTML : '';
+    function setCongrats(on) {
+      if (headTitle) { if (on) headTitle.textContent = t('恭喜', 'Congrats'); else headTitle.innerHTML = headTitleHtml; }
+      if (headNote) headNote.hidden = on;
+    }
+
     function showCard(coupon, claimed, note) {
-      result.innerHTML = cardHtml(coupon, claimed, note);
+      if (isBlank(coupon)) {
+        // 没中奖：标题不换成「恭喜」
+        result.innerHTML = blankHtml(coupon, testing);
+        result.hidden = false;
+        machine.classList.add('is-done');
+        main.hidden = true;
+        setStatus('');
+        return;
+      }
+      setCongrats(true);
+      result.innerHTML = cardHtml(coupon, claimed, note, testing);
       result.hidden = false;
       machine.classList.add('is-done');
       main.hidden = true;
@@ -283,8 +355,10 @@
 
     async function init() {
       setSpinEnabled(false);
-      const saved = store.get(resultKey(round));
-      if (loggedIn()) {
+      const saved = testing ? null : store.get(resultKey(round));
+      if (testing) { /* 直接看还能不能抽 */ }
+      else if (saved && isBlank(saved.coupon)) { showCard(saved.coupon, true); return; }
+      else if (loggedIn()) {
         if (saved && !saved.claimed) return claimPending(saved);
         try {
           const data = await siteApiRequest('/api/slot/coupons');
@@ -329,20 +403,22 @@
       strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
     }
     // 从按下按钮那一刻（startedAt）算起，三个转轮各自在音效里的那一声上停稳
-    async function stopReels(startedAt) {
+    async function stopReels(startedAt, seq) {
+      const stale = () => disposed || seq !== activeSpin || skippedSpin === seq;
       if (reduced()) {
         strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
         await wait(60);
       } else {
         for (let index = 0; index < strips.length; index += 1) {
           await wait(Math.max(0, startedAt + REEL_STOP_MS[index] - REEL_SETTLE_MS - performance.now()));
-          if (disposed) return;
+          if (stale()) return;
           settleReel(index, REEL_SETTLE_MS);
           const reel = strips[index].parentElement;
-          setTimeout(() => { if (!disposed) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
+          setTimeout(() => { if (!stale()) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
         }
         await wait(Math.max(0, startedAt + BOX_DROP_MS - performance.now()));
       }
+      if (stale()) return;
       machine.classList.remove('is-spinning');
     }
     function resetReels() {
@@ -351,12 +427,35 @@
       delete machine.dataset.tier;
     }
 
+    // 测试模式：收起券，机器回到没摇之前的样子，再问一次后台还能不能抽
+    function again() {
+      activeSpin += 1;   // 上一次摇留下的定时动作作废
+      setCongrats(false);
+      result.hidden = true;
+      result.innerHTML = '';
+      machine.classList.remove('is-done', 'is-won');
+      box.hidden = true;
+      box.classList.remove('is-open');
+      delete box.dataset.coupon;
+      box._slot = null;
+      resetReels();
+      main.hidden = false;
+      init();
+    }
+
     async function spin() {
       if (busy) return;
       // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
       if (!loggedIn()) { ctx.login(); return; }
       busy = true;
       setSpinEnabled(false);
+      // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
+      machine.classList.remove('is-pulled'); void machine.offsetWidth; machine.classList.add('is-pulled');
+      // 摇的过程中把「摇一下」换成「直接开奖」
+      const seq = ++activeSpin;
+      const skipped = new Promise((resolve) => { skipSpin = () => { skippedSpin = seq; resolve(); }; });
+      main.hidden = true;
+      skip.hidden = false;
       setStatus(t('转起来了…', 'Spinning…'));
       const startedAt = performance.now();
       if (!reduced()) playSound();
@@ -364,13 +463,39 @@
       try {
         const data = await siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
         if (disposed) return;
-        store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
+        if (!testing) store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
         // 知道抽到什么了：把每个转轮最后一格换成这种奖对应的甜品，停稳时再亮出稀有度的颜色
         const look = lookOf(data.coupon);
-        strips.forEach((strip) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(look.symbol); });
-        machine.dataset.tier = look.tier;
-        await stopReels(startedAt);
+        const blank = isBlank(data.coupon);
+        strips.forEach((strip, index) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(blank ? BLANK_SYMBOLS[index % BLANK_SYMBOLS.length] : look.symbol); });
+        if (!blank) machine.dataset.tier = look.tier;
+        await Promise.race([stopReels(startedAt, seq), skipped]);
         if (disposed) return;
+        const jumped = skippedSpin === seq;
+        skipSpin = null;
+        skip.hidden = true;
+        if (jumped) {
+          // 直接开奖：声音停掉，转轮立刻停在结果上，不掉盒子，直接亮出券（或没中奖的卡）
+          stopSound();
+          strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
+          machine.classList.remove('is-spinning');
+          if (!blank) {
+            machine.classList.add('is-won');
+            if (TOP_TIERS.includes(look.tier)) fireConfetti(stage, machine, look.tier);
+          }
+          showCard(data.coupon, blank ? true : Boolean(data.claimed));
+          return;
+        }
+        if (blank) {
+          // 没中奖：不掉盒子、不放烟花，中奖的那段声音也停掉
+          stopSound();
+          // 先让人看清三个转轮没对上，再出卡片
+          setStatus(t('差一点点…', 'So close…'));
+          await wait(reduced() ? 0 : 1100);
+          if (disposed) return;
+          showCard(data.coupon, true);
+          return;
+        }
         machine.classList.add('is-won');
         fireConfetti(stage, machine, look.tier);
         box.hidden = false;
@@ -384,6 +509,8 @@
         stopSound();
         if (!disposed) { main.hidden = true; setStatus(error.message); }
       } finally {
+        skipSpin = null;
+        skip.hidden = true;
         busy = false;
       }
     }
@@ -391,6 +518,7 @@
     dialog.addEventListener('click', onClick);
     function onClick(event) {
       if (disposed || !dialog.classList.contains('wish-slot')) return;
+      if (event.target.closest('[data-slot-skip]')) { if (skipSpin) skipSpin(); return; }
       if (event.target.closest('[data-slot-spin]')) { spin(); return; }
       if (event.target.closest('[data-slot-box]') && box._slot) {
         const data = box._slot;
@@ -400,6 +528,7 @@
         setTimeout(() => { if (!disposed) showCard(data.coupon, Boolean(data.claimed)); }, reduced() ? 0 : 380);
         return;
       }
+      if (testing && event.target.closest('[data-slot-again]')) { again(); return; }
       if (event.target.closest('[data-slot-login]')) ctx.login();
     }
 

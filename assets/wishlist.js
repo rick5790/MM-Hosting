@@ -86,7 +86,7 @@
   // 这台设备 / 这个账号已经抽过的盲盒期号。投票是否投过直接看后台给的 voted
   const drawnRounds=new Set();
   const finished=activity=>activity.type==='poll' ? (activity.items||[]).some(item=>item.voted)
-    : activity.type==='slot' ? drawnRounds.has(activity.round) : false;
+    : activity.type==='slot' ? (!activity.test && drawnRounds.has(activity.round)) : false;   // 测试模式的盲盒可以一直摇，入口不收
   const isNotice=activity=>activity.type==='announcement';
   const shows=activity=>{
     const lang=getUiLang();

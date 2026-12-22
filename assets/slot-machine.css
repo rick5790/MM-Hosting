@@ -1,11 +1,18 @@
 /* 首页活动弹窗里的老虎机。机器是一张图，转轮、按钮、出货口按图上的位置用百分比叠上去。 */
-.wish-dialog.wish-slot { width:min(400px,94vw); background:#fffaf4; }
+/* 背景不用一整片白：奶油到淡粉的暖色渐变，机器背后一团柔光，上面撒一层很淡的小圆点 */
+.wish-dialog.wish-slot { width:min(400px,94vw); background:
+  radial-gradient(circle at 50% 46%,#fffdf8 0%,#fffdf800 46%),
+  radial-gradient(#ffffff8c 1.6px,#ffffff00 2.2px) 0 0 / 22px 22px,
+  radial-gradient(#f6b9c633 1.6px,#f6b9c600 2.2px) 11px 11px / 22px 22px,
+  linear-gradient(165deg,#fff3e4 0%,#fde6d6 52%,#f9d6cf 100%); }
 .wish-slot .wish-head { background:none; border:0; padding-bottom:6px; text-align:center; padding-left:58px; }
 .wish-slot .wish-head h2 { margin:6px 0 4px; }
 /* 左右内距已经对称（各 58px 让开关闭按钮）；通用样式给居中标题另加的左内距在这里要去掉，否则标题会比老虎机偏右 */
 .wish-slot .wish-head h2, .wish-slot .wish-head p, .wish-slot .wish-head .wish-centered { text-align:center; padding-left:0; padding-right:0; }
 .slot-stage { position:relative; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 0; }
-.slot-machine { position:relative; width:min(250px,64vw); margin:0 auto; aspect-ratio:1045 / 1506; }
+/* 机器的宽度还要看屏幕有多高：矮屏幕（折叠屏外屏、横过来的手机）上按高度缩小，整台机器不用滚动就能看全。
+   330px 是标题、按钮和弹窗边距大约占掉的高度；0.694 = 1045 / 1506 是机器图的宽高比。最小不低于 130px */
+.slot-machine { position:relative; width:min(250px,64vw); width:max(130px,min(250px,64vw,calc((100vh - 330px) * .694))); width:max(130px,min(250px,64vw,calc((100dvh - 330px) * .694))); margin:0 auto; aspect-ratio:1045 / 1506; }
 .slot-machine-art { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; -webkit-user-drag:none; }
 
 /* 屏幕：图上深色那块 */
@@ -18,24 +25,71 @@
 .slot-strip.is-rolling { animation:slot-roll 420ms linear infinite; }
 @keyframes slot-roll { to { transform:translateY(-31.58%); } }
 
-/* 红色按钮：图上的位置放一个透明热区，外面一圈提示光 */
-.slot-press { position:absolute; left:62.6%; top:52.1%; width:21.900%; height:6.900%; padding:0; border:0; border-radius:22% / 46%; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.slot-press span { position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 0 #e2574c99; }
-.slot-press:not(:disabled) span { animation:slot-pulse 1.6s ease-out infinite; }
-.slot-press:active:not(:disabled) { transform:translateY(6%); }
-.slot-press:disabled { cursor:default; }
-.slot-press:focus-visible { outline:3px solid #7c4a2a; outline-offset:3px; }
+/* 摇杆：装在机器右侧，拉它开始摇。画上的四个按钮被灯带盖住了。
+   底座贴着机身，杆子从底座往右上伸出去，顶上一个红球；拉的时候整根杆往下压再弹回。 */
+/* 灯带：盖在画上那四个按钮的位置（按钮已经没用了）。深色槽、金边，里面一排小灯：
+   平时慢慢呼吸，摇的时候一颗追一颗地跑，中奖后全亮。位置是在 machine.webp 上量的（按钮那一排 y 54%–58.6%） */
+.slot-lights { position:absolute; left:16.5%; top:52.8%; width:69%; height:6.4%; box-sizing:border-box; display:flex; align-items:center; justify-content:space-around; padding:0 2.5%;
+  border-radius:999px; background:linear-gradient(180deg,#5a2f22,#6f3d2c); border:1.5px solid #d9a868; box-shadow:inset 0 2px 4px #00000080, 0 1px 0 #fff3e2, 0 2px 4px #5a3a2433; pointer-events:none; }
+.slot-lights i { flex:none; height:44%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 40% 35%,#fff6f9,#ff9fbd 55%,#f0668f); box-shadow:0 0 4px 1px #ff9fbdcc; opacity:.45; }
+/* 顺序照参考图：粉 粉 白 粉 金 粉 白 粉 金 */
+.slot-lights i:nth-child(4n+3) { background:radial-gradient(circle at 40% 35%,#ffffff,#fff1dc 55%,#f3d9b4); box-shadow:0 0 4px 1px #fff1dccc; }
+.slot-lights i:nth-child(4n+1):not(:first-child) { background:radial-gradient(circle at 40% 35%,#fff8dc,#ffcf6e 55%,#e79a2f); box-shadow:0 0 4px 1px #ffcf6ecc; }
+.slot-lights i { animation:slot-light-breathe 2.4s ease-in-out infinite; }
+.slot-lights i:nth-child(even) { animation-delay:1.2s; }
+.slot-machine.is-spinning .slot-lights i { animation:slot-light-chase 630ms linear infinite; }
+.slot-machine.is-spinning .slot-lights i:nth-child(1) { animation-delay:0ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(2) { animation-delay:70ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(3) { animation-delay:140ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(4) { animation-delay:210ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(5) { animation-delay:280ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(6) { animation-delay:350ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(7) { animation-delay:420ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(8) { animation-delay:490ms; }
+.slot-machine.is-spinning .slot-lights i:nth-child(9) { animation-delay:560ms; }
+.slot-machine.is-won .slot-lights i { animation:none; opacity:1; }
+@keyframes slot-light-breathe { 0%,100% { opacity:.35; } 50% { opacity:.95; } }
+@keyframes slot-light-chase { 0%,100% { opacity:.2; scale:.85; } 12%,30% { opacity:1; scale:1.25; } 55% { opacity:.2; scale:.85; } }
+.slot-lever { position:absolute; left:87%; top:31%; width:19%; height:35%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:1; }
+.slot-lever:disabled { cursor:default; }
+.slot-lever:focus-visible { outline:3px solid #7c4a2a; outline-offset:2px; border-radius:14px; }
+/* 照参考图：机身侧面伸出一个奶油色圆柱轴座，粉白糖果棒做杆，顶上一颗半透明的粉色玻璃桃心。
+   图形是内联 SVG（见 slot-machine.js 的 LEVER_BASE / LEVER_ARM），这里只管摆位置、阴影和动作。 */
+/* 轴座盖在杆子前面：杆子的下端和转动的支点都藏在轴座正中，看起来是从轴座里伸出来的（原来杆子画在前面、下端悬在轴座外面，穿帮了） */
+.slot-lever-base { position:absolute; left:0; bottom:0; width:66%; aspect-ratio:1; z-index:1; filter:drop-shadow(0 3px 4px #5a3a2440); }
+.slot-lever-base svg, .slot-lever-arm svg { display:block; width:100%; height:100%; overflow:visible; }
+.slot-lever-arm { position:absolute; left:3%; bottom:9.6%; width:60%; aspect-ratio:1 / 3; z-index:0; transform-origin:50% 97%; rotate:13deg; transition:rotate 180ms ease-out; filter:drop-shadow(2px 4px 4px #7a2a4540); }
+.slot-lever:not(:disabled) .slot-lever-arm .slot-lever-knob { transform-box:fill-box; transform-origin:50% 60%; animation:slot-knob-beat 1.8s ease-in-out infinite; }
+@keyframes slot-knob-beat { 0%,100% { scale:1; } 50% { scale:1.08; } }
+.slot-lever:active:not(:disabled) .slot-lever-arm { rotate:60deg; }
+.slot-machine.is-pulled .slot-lever-arm { animation:slot-lever-pull 900ms cubic-bezier(.3,.1,.3,1) both; }
+@keyframes slot-lever-pull { 0% { rotate:13deg; } 35% { rotate:145deg; } 55% { rotate:145deg; } 100% { rotate:13deg; } }
 @keyframes slot-pulse { 70% { box-shadow:0 0 0 12px #e2574c00; } 100% { box-shadow:0 0 0 0 #e2574c00; } }
 
 /* 顶上的五颗爱心：转的时候依次亮，中了全亮 */
-.slot-hearts { position:absolute; left:27.5%; top:16.2%; width:45%; height:4.6%; display:flex; justify-content:space-between; align-items:center; pointer-events:none; }
-.slot-hearts i { width:13%; aspect-ratio:1; border-radius:50%; background:radial-gradient(#fff6c9,#ffd36b00 70%); opacity:0; }
-.slot-machine.is-spinning .slot-hearts i { animation:slot-blink 600ms ease-in-out infinite; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(2) { animation-delay:120ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(3) { animation-delay:240ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(4) { animation-delay:360ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(5) { animation-delay:480ms; }
-.slot-machine.is-won .slot-hearts i { opacity:.95; }
+.slot-hearts { position:absolute; inset:0; pointer-events:none; }
+/* 灯是整颗桃心在亮：桃心形的遮罩盖住画上的那颗心，里面是暖白到粉的光，外面一圈光晕。
+   （原来只是心中间一个小圆点，亮起来不明显。） */
+/* 五颗心的位置是在 machine.webp 上量的（中心 x：32.75 / 41.35 / 49.5 / 57.9 / 66.2，y：18.2），换图要重量 */
+.slot-hearts i { position:absolute; top:18.2%; width:6.4%; aspect-ratio:1; translate:-50% -50%; opacity:0;
+  background:radial-gradient(circle at 50% 40%,#ffffff 0%,#ffd3e0 34%,#ff8fb3 76%,#f56a99 100%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+.slot-hearts i:nth-child(1) { left:32.75%; }
+.slot-hearts i:nth-child(2) { left:41.35%; }
+.slot-hearts i:nth-child(3) { left:49.5%; }
+.slot-hearts i:nth-child(4) { left:57.9%; }
+.slot-hearts i:nth-child(5) { left:66.2%; }
+/* 光晕加在外层（遮罩会把自己身上的阴影裁掉） */
+.slot-machine.is-spinning .slot-hearts, .slot-machine.is-won .slot-hearts { filter:drop-shadow(0 0 3px #ffd3e0) drop-shadow(0 0 7px #ff8fb3); }
+.slot-machine.is-spinning .slot-hearts i { animation:slot-heart-blink 520ms ease-in-out infinite; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(2) { animation-delay:104ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(3) { animation-delay:208ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(4) { animation-delay:312ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(5) { animation-delay:416ms; }
+@keyframes slot-heart-blink { 0%,100% { opacity:.1; scale:.9; } 45%,60% { opacity:1; scale:1.18; } }
+.slot-machine.is-won .slot-hearts i { opacity:1; }
 @keyframes slot-blink { 50% { opacity:.95; } }
 
 /* 出货口和盲盒 */
@@ -52,7 +106,7 @@
 @keyframes slot-open { to { transform:translateY(-40%) scale(1.7); opacity:0; } }
 
 /* 结果卡片：盖在机器上 */
-.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:#fffaf4f2; animation:slot-card-in 320ms ease-out both; }
+.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:linear-gradient(180deg,#fff1e400 0%,#fff1e4f5 5%,#fff1e4f5 95%,#fff1e400 100%); animation:slot-card-in 320ms ease-out both; }
 .slot-result[hidden] { display:none; }
 @keyframes slot-card-in { from { opacity:0; transform:scale(.94); } }
 
@@ -65,7 +119,7 @@
 .wish-dialog .slot-button:disabled { opacity:.55; cursor:default; }
 
 @media (prefers-reduced-motion:reduce) {
-  .slot-strip.is-rolling, .slot-press span, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
+  .slot-strip.is-rolling, .slot-lever-arm, .slot-lever-knob, .slot-lights i, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
 }
 
 /* 稀有度的颜色，从最普通到最稀有七档：白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。
@@ -110,6 +164,9 @@
 /* 烟花彩纸：垫在老虎机后面的一层画布，彩纸从机器轮廓外面冒出来；不挡点击 */
 .slot-confetti { position:absolute; left:0; top:0; width:100%; z-index:0; pointer-events:none; }
 .slot-machine { z-index:1; }
+/* 结果亮出来之后机器淡出，免得底座从结果层的边上透出来 */
+.slot-machine { transition:opacity 260ms ease; }
+.slot-machine.is-done { opacity:0; }
 /* 券盖在机器上面（机器为了压住烟花抬了一层，券要再高一层） */
 .slot-result { z-index:2; }
 
@@ -117,6 +174,9 @@
    纸的颜色跟稀有度走：--slot-paper 纸色、--slot-paper2 纸的深一点的颜色（票根）、--slot-ink 字的颜色。 */
 .slot-card { width:100%; box-sizing:border-box; text-align:center; --slot-paper:#f3ede3; --slot-paper2:#e6dccb; --slot-ink:#3a2a20; --slot-hole:#fffaf4; }
 .slot-card p { margin:0; }
+/* 没中奖的卡：虚线框，不是票 */
+.slot-blank { padding:26px 18px; border:1.5px dashed #d9c8b2; border-radius:16px; background:#fbf6ee; color:#5c4636; }
+.slot-blank .slot-card-prize { color:#3a2a20; }
 .slot-card[data-tier="white"] { --slot-paper:#f4f1ea; --slot-paper2:#e3ded3; --slot-ink:#3a2a20; }
 .slot-card[data-tier="blue"] { --slot-paper:#d6e8ff; --slot-paper2:#b3d3fb; --slot-ink:#123a6b; }
 .slot-card[data-tier="purple"] { --slot-paper:#e6d8fc; --slot-paper2:#cfb8f5; --slot-ink:#3b1f6e; }
@@ -146,8 +206,11 @@
 .slot-card-expiry { margin-top:6px !important; font-size:11.5px; opacity:.75; font-variant-numeric:tabular-nums; }
 .slot-card-note { margin-top:12px !important; font-size:13px; line-height:1.5; color:#5c4636; }
 .slot-card-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
-.slot-card .slot-button { background:#efe4d6; color:#3a2210; }
-.slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; }
+/* 摇的过程中的「直接开奖」：描边的次要按钮 */
+.wish-dialog .slot-button--skip { background:#fff8ef; color:#3a2210; border:1.5px solid #c9a98a; }
+.wish-dialog .slot-button[hidden] { display:none; }
+.slot-card .slot-button { background:#fff8ef; color:#3a2210; border:1.5px solid #c9a98a; box-shadow:0 2px 6px #5a3a241f; }
+.slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; border-color:#7c6561; }
 /* 最稀有的两档：纸是带光泽的渐变，一道高光扫过 */
 .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { background:
   linear-gradient(90deg,var(--slot-paper2) 0 62px,transparent 62px),

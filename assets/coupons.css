@@ -3,12 +3,85 @@
 .coupon-box-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:15px; color:#2d1f0f; }
 .coupon-box-head span { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
 .coupon-list { list-style:none; margin:.7rem 0 0; padding:0; display:grid; gap:8px; }
-.coupon-row { display:grid; gap:3px; padding:.7rem .85rem; border-radius:14px; background:#fffdfa; border:1px dashed #cba567; }
+/* 能用的券叠成一摞（参考手机钱包里的卡）：每张只露出上面一条，后一张压住前一张的下沿；点一张展开，别的收起。纸色跟稀有度。 */
+.coupon-stack { list-style:none; margin:.7rem 0 0; padding:0; }
+.coupon-pass { position:relative; border-radius:16px; overflow:hidden; color:var(--coupon-ink); max-height:50px; transform-origin:50% 0;
+  transition:max-height 460ms cubic-bezier(.2,.9,.25,1), margin 460ms cubic-bezier(.2,.9,.25,1), opacity 300ms ease, translate 460ms cubic-bezier(.2,.9,.25,1), scale 460ms cubic-bezier(.2,.9,.25,1), box-shadow 300ms ease;
+  --coupon-paper:#f4f1ea; --coupon-paper2:#e3ded3; --coupon-ink:#3a2a20;
+  background:linear-gradient(180deg,var(--coupon-paper) 0%,var(--coupon-paper) 56px,color-mix(in srgb,var(--coupon-paper) 70%,#fff) 100%); box-shadow:0 -2px 8px #52350e26, 0 2px 6px #52350e1f; }
+.coupon-pass + .coupon-pass { margin-top:-8px; }
+.coupon-pass.is-open { max-height:320px; margin-bottom:22px; }
+/* 点开一张（照手机钱包点开一张卡的效果）：这张顶上去、轻轻弹一下放大，阴影变深；其余的往下滑、缩小、淡出，把位置让出来 */
+.coupon-stack.is-focus .coupon-pass.is-open { margin-top:0; margin-bottom:0; box-shadow:0 10px 26px #52350e3d, 0 2px 6px #52350e26; animation:coupon-pass-pop 520ms cubic-bezier(.2,.9,.25,1) both; }
+.coupon-stack.is-focus .coupon-pass:not(.is-open) { max-height:0; margin-top:0; opacity:0; translate:0 46px; scale:.94; pointer-events:none; box-shadow:none; }
+@keyframes coupon-pass-pop { 0% { scale:.97; } 55% { scale:1.025; } 100% { scale:1; } }
+/* 底下的小摞：点开一张时才出现，点它回到整摞 */
+.coupon-stack-rest { display:none; align-items:center; justify-content:center; gap:10px; width:100%; margin:16px 0 0; padding:8px; border:0; background:none; color:#8a6f5b; font:inherit; font-size:13px; cursor:pointer; }
+.coupon-stack.is-focus + .coupon-stack-rest { display:flex; animation:coupon-rest-in 420ms 120ms cubic-bezier(.2,.9,.25,1) both; }
+@keyframes coupon-rest-in { from { opacity:0; translate:0 18px; } }
+.coupon-stack-pile { position:relative; display:inline-grid; width:44px; height:26px; }
+.coupon-stack-pile i { grid-area:1 / 1; height:14px; border-radius:5px 5px 2px 2px; background:var(--coupon-paper,#f4f1ea); box-shadow:0 -1px 3px #52350e33; }
+.coupon-stack-pile i:nth-child(2) { translate:0 4px; }
+.coupon-stack-pile i:nth-child(3) { translate:0 8px; }
+.coupon-stack-pile i:nth-child(4) { translate:0 12px; }
+.coupon-stack-pile i[data-tier="blue"] { --coupon-paper:#b3d3fb; }
+.coupon-stack-pile i[data-tier="purple"] { --coupon-paper:#cfb8f5; }
+.coupon-stack-pile i[data-tier="orange"] { --coupon-paper:#ffc998; }
+.coupon-stack-pile i[data-tier="red"] { --coupon-paper:#fbaeb2; }
+.coupon-stack-pile i[data-tier="gold"] { --coupon-paper:#ffcf4a; }
+.coupon-stack-pile i[data-tier="teal"] { --coupon-paper:#6fe9da; }
+.coupon-pass.is-open + .coupon-pass { margin-top:0; }
+.coupon-pass:last-child.is-open { margin-bottom:0; }
+.coupon-pass[data-tier="blue"] { --coupon-paper:#d6e8ff; --coupon-paper2:#b3d3fb; --coupon-ink:#123a6b; }
+.coupon-pass[data-tier="purple"] { --coupon-paper:#e6d8fc; --coupon-paper2:#cfb8f5; --coupon-ink:#3b1f6e; }
+.coupon-pass[data-tier="orange"] { --coupon-paper:#ffe2c6; --coupon-paper2:#ffc998; --coupon-ink:#6b3410; }
+.coupon-pass[data-tier="red"] { --coupon-paper:#ffd3d5; --coupon-paper2:#fbaeb2; --coupon-ink:#6e1418; }
+.coupon-pass[data-tier="gold"] { --coupon-paper:#ffe89a; --coupon-paper2:#ffcf4a; --coupon-ink:#4a3005; }
+.coupon-pass[data-tier="teal"] { --coupon-paper:#c4fbf3; --coupon-paper2:#6fe9da; --coupon-ink:#06302c; }
+.coupon-pass:is([data-tier="gold"],[data-tier="teal"]) { background:linear-gradient(115deg,var(--coupon-paper) 0%,#ffffff 30%,var(--coupon-paper) 50%,var(--coupon-paper2) 100%); }
+.coupon-pass-head { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:6px 14px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.coupon-pass-head:focus-visible { outline:2px solid var(--coupon-ink); outline-offset:-3px; border-radius:16px; }
+.coupon-pass-kind { flex:none; padding:2px 8px; border-radius:999px; background:var(--coupon-paper2); font-size:11px; font-weight:800; letter-spacing:.08em; }
+.coupon-pass-head strong { flex:1 1 auto; min-width:0; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.coupon-pass-arrow { flex:none; font-size:18px; line-height:1; opacity:.6; transition:rotate 240ms ease; }
+.coupon-pass.is-open .coupon-pass-arrow { rotate:90deg; }
+.coupon-pass-body { display:grid; gap:8px; justify-items:center; padding:6px 16px 18px; border-top:1.5px dashed color-mix(in srgb,var(--coupon-ink) 40%,transparent); margin-top:6px; text-align:center; }
+.coupon-pass-body p { margin:8px 0 0; font-size:13px; line-height:1.5; opacity:.85; }
+.coupon-pass-code { display:grid; gap:1px; padding:8px 14px; border:1px dashed color-mix(in srgb,var(--coupon-ink) 55%,transparent); border-radius:10px; background:#ffffff59; }
+.coupon-pass-code small { font-size:10px; letter-spacing:.1em; opacity:.7; }
+.coupon-pass-code b { font:700 17px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; user-select:all; -webkit-user-select:all; }
+.coupon-pass-body > small { font-size:12px; opacity:.75; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:reduce) { .coupon-pass, .coupon-pass-arrow { transition:none; } .coupon-stack.is-focus .coupon-pass.is-open, .coupon-stack.is-focus + .coupon-stack-rest { animation:none; } }
+/* 「查看已使用的券」：小字链接，点开下面才列出用过的 */
+.coupon-spent-toggle { display:block; margin:14px auto 0; padding:6px 10px; border:0; background:none; color:#8a6f5b; font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.coupon-spent[hidden] { display:none; }
+/* 钱包里的券：一张小票，纸色跟稀有度走（和 assets/slot-machine.css 里抽到时那张票同一套颜色），左边一条票根竖排写类型 */
+.coupon-row { display:grid; grid-template-columns:34px minmax(0,1fr); border-radius:14px; overflow:hidden; color:var(--coupon-ink);
+  --coupon-paper:#f4f1ea; --coupon-paper2:#e3ded3; --coupon-ink:#3a2a20;
+  background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,var(--coupon-paper) 34px); box-shadow:0 2px 6px #52350e1f; }
+.coupon-row[data-tier="blue"] { --coupon-paper:#d6e8ff; --coupon-paper2:#b3d3fb; --coupon-ink:#123a6b; }
+.coupon-row[data-tier="purple"] { --coupon-paper:#e6d8fc; --coupon-paper2:#cfb8f5; --coupon-ink:#3b1f6e; }
+.coupon-row[data-tier="orange"] { --coupon-paper:#ffe2c6; --coupon-paper2:#ffc998; --coupon-ink:#6b3410; }
+.coupon-row[data-tier="red"] { --coupon-paper:#ffd3d5; --coupon-paper2:#fbaeb2; --coupon-ink:#6e1418; }
+.coupon-row[data-tier="gold"] { --coupon-paper:#ffe89a; --coupon-paper2:#ffcf4a; --coupon-ink:#4a3005; }
+.coupon-row[data-tier="teal"] { --coupon-paper:#c4fbf3; --coupon-paper2:#6fe9da; --coupon-ink:#06302c; }
+/* 最稀有的两档：纸带一点光泽 */
+.coupon-row:is([data-tier="gold"],[data-tier="teal"]) { background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,transparent 34px), linear-gradient(115deg,var(--coupon-paper) 0%,#ffffff 30%,var(--coupon-paper) 50%,var(--coupon-paper2) 100%); }
+.coupon-row-stub { display:flex; align-items:center; justify-content:center; writing-mode:vertical-rl; text-orientation:upright; font-size:11px; font-weight:800; letter-spacing:.1em; line-height:1;
+  border-right:1.5px dashed color-mix(in srgb,var(--coupon-ink) 50%,transparent); }
+.coupon-row-body { display:grid; gap:3px; min-width:0; padding:.7rem .85rem; }
 .coupon-row-main { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; }
-.coupon-row-main strong { font-size:15px; color:#3a2210; }
-.coupon-row-main span { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; color:#7c6561; }
-.coupon-row small { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
-.coupon-row.is-spent { border-style:solid; border-color:rgba(124,101,97,.16); opacity:.6; }
+.coupon-row-main strong { font-size:15px; color:inherit; }
+.coupon-row-main span { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; color:inherit; opacity:.78; }
+.coupon-row small { font-size:12px; color:inherit; opacity:.75; font-variant-numeric:tabular-nums; }
+/* 用过、过期、作废的：颜色褪掉 */
+.coupon-row { position:relative; }
+.coupon-row.is-spent, .coupon-row.is-spent:is([data-tier="gold"],[data-tier="teal"]) { box-shadow:none; --coupon-paper:#f1ede6; --coupon-paper2:#e2ddd4; --coupon-ink:#5c5048; background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,var(--coupon-paper) 34px); }
+.coupon-row.is-spent .coupon-row-stub, .coupon-row.is-spent .coupon-row-body { filter:grayscale(.8); opacity:.5; }
+/* 盖章：用过的盖「已使用」，过期、作废的同理。斜着盖在右边，红色双线框 */
+.coupon-row-stamp { position:absolute; right:12px; top:50%; translate:0 -50%; rotate:-12deg; padding:3px 10px; border:2px solid #c8372f; border-radius:6px; outline:1px solid #c8372f; outline-offset:2px;
+  color:#c8372f; font-size:14px; font-weight:800; letter-spacing:.14em; line-height:1.2; background:#fffaf4b3; opacity:.9; pointer-events:none; white-space:nowrap; }
+.coupon-row-stamp:not([data-status="used"]) { border-color:#7c6561; outline-color:#7c6561; color:#7c6561; }
 .coupon-empty { margin:.6rem 0 0; font-size:13px; color:#8a6f5b; }
 .coupon-redeem { margin-top:.9rem; }
 .coupon-redeem-toggle { display:block; margin:.5rem auto 0; padding:6px; border:0; background:none; color:#8a7168; font:inherit; font-size:12px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
