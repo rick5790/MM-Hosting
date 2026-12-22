@@ -5,7 +5,9 @@
 /* 左右内距已经对称（各 58px 让开关闭按钮）；通用样式给居中标题另加的左内距在这里要去掉，否则标题会比老虎机偏右 */
 .wish-slot .wish-head h2, .wish-slot .wish-head p, .wish-slot .wish-head .wish-centered { text-align:center; padding-left:0; padding-right:0; }
 .slot-stage { position:relative; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 0; }
-.slot-machine { position:relative; width:min(250px,64vw); margin:0 auto; aspect-ratio:1045 / 1506; }
+/* 机器的宽度还要看屏幕有多高：矮屏幕（折叠屏外屏、横过来的手机）上按高度缩小，整台机器不用滚动就能看全。
+   330px 是标题、按钮和弹窗边距大约占掉的高度；0.694 = 1045 / 1506 是机器图的宽高比。最小不低于 130px */
+.slot-machine { position:relative; width:min(250px,64vw); width:max(130px,min(250px,64vw,calc((100vh - 330px) * .694))); width:max(130px,min(250px,64vw,calc((100dvh - 330px) * .694))); margin:0 auto; aspect-ratio:1045 / 1506; }
 .slot-machine-art { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; -webkit-user-drag:none; }
 
 /* 屏幕：图上深色那块 */

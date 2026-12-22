@@ -57,7 +57,12 @@
   position:fixed; left:0; right:0; top:68px; z-index:119; display:flex; flex-direction:column;
   background:linear-gradient(90deg,#301b10,#3b2611 50%,#301b10);
   box-shadow:0 6px 18px #2b190a2e;
+  transition:background-color .25s cubic-bezier(.22,1,.36,1), box-shadow .25s cubic-bezier(.22,1,.36,1);
 }
+/* 导航条刚进站时是透明的（还没滚动、没碰过），横条跟它一起透明；导航条变色（nav.is-engaged）时横条也变回深色。
+   透明时字压在首屏图片上，加一点阴影保证看得清 */
+nav:not(.is-engaged) + .wish-bar-dock:not([hidden]) { background:transparent; box-shadow:none; }
+nav:not(.is-engaged) + .wish-bar-dock .wish-entry.is-bar { text-shadow:0 1px 6px #1a0f05b3; }
 .wish-entry.is-bar:not([hidden]) {
   flex:1 1 auto; max-width:none; min-height:38px; padding:7px 16px; gap:10px;
   justify-content:center; border:0; border-radius:0; background:none; box-shadow:none;
