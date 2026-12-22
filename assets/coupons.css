@@ -1,0 +1,37 @@
+/* 优惠券：「我的」里的列表和兑换码输入，结算页的选券。配色跟「我的」里的余额卡片一套。 */
+.coupon-box { margin-top:1rem; padding:1rem; border-radius:18px; background:linear-gradient(135deg,rgba(249,240,230,.92),rgba(255,251,246,.96)); border:1px solid rgba(124,101,97,.16); text-align:left; }
+.coupon-box-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:15px; color:#2d1f0f; }
+.coupon-box-head span { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
+.coupon-list { list-style:none; margin:.7rem 0 0; padding:0; display:grid; gap:8px; }
+.coupon-row { display:grid; gap:3px; padding:.7rem .85rem; border-radius:14px; background:#fffdfa; border:1px dashed #cba567; }
+.coupon-row-main { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; }
+.coupon-row-main strong { font-size:15px; color:#3a2210; }
+.coupon-row-main span { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; color:#7c6561; }
+.coupon-row small { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
+.coupon-row.is-spent { border-style:solid; border-color:rgba(124,101,97,.16); opacity:.6; }
+.coupon-empty { margin:.6rem 0 0; font-size:13px; color:#8a6f5b; }
+.coupon-redeem { margin-top:.9rem; }
+.coupon-redeem-toggle { display:block; margin:.5rem auto 0; padding:6px; border:0; background:none; color:#8a7168; font:inherit; font-size:12px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.coupon-redeem-row { display:flex; gap:8px; }
+.coupon-redeem-row input { flex:1 1 auto; min-width:0; min-height:44px; box-sizing:border-box; padding:0 12px; border:1px solid rgba(124,101,97,.3); border-radius:12px; background:#fff; color:#2d1f0f; font:600 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; text-transform:uppercase; }
+.coupon-redeem-row input::placeholder { color:#b9a79b; font-weight:500; }
+.coupon-redeem-row button { flex:none; min-width:72px; min-height:44px; padding:0 16px; border:0; border-radius:999px; background:#7c6561; color:#fffaf6; font:inherit; font-size:14px; font-weight:650; cursor:pointer; }
+.coupon-redeem-row button:disabled { opacity:.55; cursor:default; }
+.coupon-redeem-message { min-height:18px; margin:6px 0 0; font-size:13px; line-height:1.4; color:#b3452f; }
+.coupon-redeem-message.is-ok { color:#3f8a54; }
+.coupon-redeem-message:empty { min-height:0; margin:0; }
+
+.coupon-checkout { display:grid; gap:8px; }
+.coupon-checkout-head { font-size:13px; font-weight:700; letter-spacing:.04em; color:#8a6f5b; }
+.coupon-pick { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-height:46px; padding:8px 12px; border:1px solid rgba(124,101,97,.22); border-radius:14px; background:#fffdfa; color:#2d1f0f; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
+.coupon-pick.is-active { border-color:#7c6561; background:#f7efe6; }
+.coupon-pick-dot { width:18px; height:18px; box-sizing:border-box; border-radius:50%; border:2px solid #b9a79b; }
+.coupon-pick.is-active .coupon-pick-dot { border-color:#3a2210; background:radial-gradient(#3a2210 0 45%,transparent 50%); }
+.coupon-pick-title { font-weight:650; min-width:0; overflow-wrap:anywhere; }
+.coupon-pick-detail { font-weight:700; color:#3f8a54; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.my-order-coupon strong { color:#3f8a54; }
+.wallet-entry-name { display:inline-flex; align-items:center; gap:.55rem; }
+.wallet-entry-icon { display:block; flex:none; }
+/* 钱包页两张卡片同一套：边框、圆角、内距、标题字号字重颜色都跟 .coupon-box 一致 */
+.wallet-balance { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; padding:1rem; border-radius:18px; border:1px solid rgba(124,101,97,.16); background:linear-gradient(135deg,rgba(249,240,230,.92),rgba(255,251,246,.96)); color:#2d1f0f; font-size:15px; font-weight:700; text-align:left; }
+.wallet-balance strong { font-size:15px; font-weight:700; color:#2d1f0f; font-variant-numeric:tabular-nums; }

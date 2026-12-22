@@ -448,6 +448,7 @@
     pickupIndex: 0,
     note: '',
     useDeposit: false,
+    couponId: null,
     lastCreatedOrder: null,
     error: '',
     pickupConfirmed: false,
@@ -681,7 +682,9 @@
   function refreshFxSlots() {
     document.querySelectorAll('[data-fx-slot]').forEach((slot) => {
       const total = Number(slot.getAttribute('data-fx-total')) || 0;
-      slot.innerHTML = renderAlipayCard(total);
+      // 已有内容就只改变了的地方，支付宝图标不重建。
+      if (slot.firstChild) patchChildren(slot, renderAlipayCard(total));
+      else slot.innerHTML = renderAlipayCard(total);
     });
   }
 
@@ -1200,9 +1203,12 @@
     state.cancelBusyId = null;
     // 已登录（有昵称）且不在改昵称模式：显示“我的订单”；否则显示登录/昵称表单。
     if (nickname && !state.profileEditMode) {
+      if (window.MakkieCoupons) window.MakkieCoupons.clearMessage();
       renderProfileLoggedIn();
       openOverlay(profileOverlay);
       loadMyOrders();
+      // 优惠券每次打开「我的」都重新取一遍，取到后只重画那一栏
+      if (window.MakkieCoupons) window.MakkieCoupons.load(true);
       return;
     }
     renderProfileLoginForm();
@@ -1337,6 +1343,19 @@
       return;
     }
 
+    // 钱包：账户余额和优惠券（assets/coupons.js），从主界面的钱包入口进来。
+    if (state.profileView === 'wallet' && window.MakkieCoupons) {
+      profileOverlayBody.innerHTML = `
+        <div class="profile-history-head">
+          <button class="profile-history-back" type="button" data-profile-view="main" aria-label="${escapeHtml(c.backToOrders)}">‹</button>
+          <div class="profile-history-title">${escapeHtml(window.MakkieCoupons.walletTitle())}</div>
+        </div>
+        <div class="portal-divider"></div>
+        ${window.MakkieCoupons.walletHtml(formatMoney(getDepositBalance()))}
+      `;
+      return;
+    }
+
     // 上下结构：昵称 → 查看历史订单 → 本周订单列表（从上到下堆叠）。
     profileOverlayBody.innerHTML = `
       <div class="profile-stack">
@@ -1349,7 +1368,7 @@
           </div>
           ${window.MakkieAccountAuth ? window.MakkieAccountAuth.editButtonHtml(getLang() === 'en' ? 'en' : 'zh') : `<button class="shop-secondary-button shop-secondary-button--compact" type="button" data-profile-action="edit">${escapeHtml(c.editNickname)}</button>`}
         </div>
-        ${renderBalanceReminder()}
+        ${window.MakkieCoupons ? window.MakkieCoupons.walletEntryHtml(getDepositBalance() > 0 ? formatMoney(getDepositBalance()) : '') : renderBalanceReminder()}
         <div class="portal-divider"></div>
         <div class="profile-main-title">${escapeHtml(c.thisWeekOrders)}</div>
         <div id="myOrdersSection">${renderMyOrdersSection()}</div>
@@ -1450,6 +1469,10 @@
         ${pickupChangeHtml}
       </div>` : '';
 
+    const couponHtml = order.coupon_id ? `
+      <div class="my-order-deposit my-order-coupon">
+        <div class="my-order-deposit-row"><span>${escapeHtml(getLang() === 'en' ? 'Coupon' : '优惠券')} · ${escapeHtml(order.coupon_label || '')}</span><strong>${Number(order.coupon_discount) > 0 ? `−${escapeHtml(formatMoney(order.coupon_discount))}` : ''}</strong></div>
+      </div>` : '';
     const depositHtml = depositApplied > 0 ? `
       <div class="my-order-deposit">
         <div class="my-order-deposit-row"><span>${escapeHtml(c.subtotal)}</span><strong>${escapeHtml(formatMoney(grossAmount))}</strong></div>
@@ -1495,6 +1518,7 @@
       </div>
         <div class="my-order-lines">${itemsHtml}</div>
         ${pickupHtml}
+        ${couponHtml}
         ${depositHtml}
         ${payTimerHtml}
         ${updatedHtml}
@@ -1786,6 +1810,40 @@
 
   // 提交前的最终确认页：订单内容、总额、付款方式（Zelle/Venmo/支付宝）、截单规则，
   // 与小程序 order-notice-panel 保持一致。点“确认提交订单”才真正下单。
+  // 把容器里现有的节点改成新内容的样子，能留的节点都留着（图片、输入框不重建）。
+  // 按位置逐个对：同一种标签就改属性、往里对；不是同一种才换掉。
+  // 积雪条（season-snow.js 后加的 .season-snowcap 和 data-season-cap 标记）不算在内，原样保留。
+  function patchChildren(parent, html) {
+    const holder = document.createElement(parent.tagName === 'TBODY' ? 'tbody' : 'div');
+    holder.innerHTML = html;
+    patchNode(parent, holder);
+  }
+  function patchNode(live, next) {
+    const isCap = (node) => node.nodeType === 1 && node.classList.contains('season-snowcap');
+    const liveKids = [...live.childNodes].filter((node) => !isCap(node));
+    const nextKids = [...next.childNodes];
+    nextKids.forEach((want, index) => {
+      const have = liveKids[index];
+      if (!have) { live.appendChild(want); return; }
+      if (have.nodeType !== want.nodeType || have.nodeName !== want.nodeName) { live.replaceChild(want, have); return; }
+      if (want.nodeType !== 1) {
+        if (have.nodeValue !== want.nodeValue) have.nodeValue = want.nodeValue;
+        return;
+      }
+      for (const attr of [...have.attributes]) {
+        if (attr.name === 'data-season-cap' || (attr.name === 'style' && have.hasAttribute('data-season-cap'))) continue;
+        if (!want.hasAttribute(attr.name)) have.removeAttribute(attr.name);
+      }
+      for (const attr of [...want.attributes]) {
+        if (have.getAttribute(attr.name) !== attr.value) have.setAttribute(attr.name, attr.value);
+      }
+      // 正在填的输入框不碰内容，顾客打到一半的字不会丢。
+      if (have.tagName === 'TEXTAREA' || have.tagName === 'INPUT') return;
+      patchNode(have, want);
+    });
+    liveKids.slice(nextKids.length).forEach((extra) => extra.remove());
+  }
+
   function renderOrderConfirmOverlay(resetDeposit = false) {
     const c = copy();
     const items = getSelectedItems();
@@ -1794,18 +1852,29 @@
       return;
     }
     const pickup = getPickup();
-    const total = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
+    let total = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
     if (resetDeposit && window.MakkieAnalytics) {
       window.MakkieAnalytics.beginCheckout(items, pickup && pickup.label);
     }
     if (resetDeposit) state.useDeposit = false;
+    // 优惠券：先从商品合计里减，余额再抵剩下的（和后台下单时的算法一致）。
+    // 每次打开结算都重新取一遍券；取到后由 makkie:coupons 事件重画这个弹窗。
+    if (resetDeposit) {
+      state.couponId = null;
+      if (window.MakkieCoupons) window.MakkieCoupons.load(true);
+    }
+    const itemsTotal = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
+    const coupon = window.MakkieCoupons && state.couponId ? window.MakkieCoupons.find(state.couponId) : null;
+    if (!coupon) state.couponId = null;
+    const couponDiscount = coupon ? window.MakkieCoupons.discountFor(coupon, items, itemsTotal) : 0;
+    total = Math.max(0, itemsTotal - couponDiscount);
     const depositApplied = state.useDeposit ? Math.min(getDepositBalance(), total) : 0;
     const amountDue = Math.max(0, total - depositApplied);
     const pickupMeta = pickup ? [getPickupTimeText(pickup), getPickupAddress(pickup)].filter(Boolean).join(' · ') : '';
     const noteInput = document.getElementById('shopOrderNoteInput');
     if (noteInput) state.note = noteInput.value;
     const note = (state.note || '').trim();
-    orderConfirmBody.innerHTML = `
+    const html = `
       <div class="portal-title">${escapeHtml(c.confirmSubmitTitle)}</div>
       <div class="confirm-scroll">
         <div class="confirm-section">
@@ -1819,6 +1888,7 @@
             `).join('')}
           </div>
         </div>
+        ${window.MakkieCoupons ? (() => { const html = window.MakkieCoupons.checkoutHtml(state.couponId, items, itemsTotal); return html ? `<div class="confirm-section">${html}</div>` : ''; })() : ''}
         <div class="confirm-section confirm-total-row">
           <span class="confirm-heading">${escapeHtml(c.total)}</span>
           <span class="confirm-total">${escapeHtml(formatMoney(total))} <span class="confirm-total-cur">USD</span></span>
@@ -1829,7 +1899,7 @@
           <div class="confirm-stock-warning" role="note"><strong>${escapeHtml(c.payAfterOrderTitle)}</strong><span>${escapeHtml(c.payAfterOrder)}</span></div>
           ${amountDue > 0
             ? `${renderPaymentMethods(amountDue)}<div class="confirm-pay-instruction">${escapeHtml(c.confirmLine1)}</div>`
-            : `<div class="confirm-pay-instruction">✓ ${escapeHtml(c.balanceCovered)}</div>`}
+            : `<div class="confirm-pay-instruction">✓ ${escapeHtml(depositApplied > 0 ? c.balanceCovered : (getLang() === 'en' ? 'Your coupon covers this order. Nothing to pay.' : '优惠券已抵完本单，无需付款。'))}</div>`}
         </div>
         <div class="confirm-section">
           <div class="confirm-pickup-head">
@@ -1848,6 +1918,11 @@
         <button class="confirm-back-btn" type="button" data-order-confirm-close>${escapeHtml(c.backToEdit)}</button>
       </div>
     `;
+    // 内容没变就不动；弹窗开着时只改变了的地方（选券、切余额抵扣、换自提地点），
+    // 不整窗重写：重写会把付款图标整批重建、闪一下。第一次打开才整段写入。
+    if (!orderConfirmBody.firstChild || orderConfirmOverlay.hidden) orderConfirmBody.innerHTML = html;
+    else if (orderConfirmBody.__html !== html) patchChildren(orderConfirmBody, html);
+    orderConfirmBody.__html = html;
     openOverlay(orderConfirmOverlay);
     // 打开即拉取实时汇率，到达后只刷新支付宝卡片。
     if (amountDue > 0) loadExchangeRate().then((rate) => { if (rate) refreshFxSlots(); });
@@ -1961,6 +2036,7 @@
         notes: state.note,
         ...(holidayEntry ? { special_window: 'holiday-2026' } : {}),
         use_deposit: state.useDeposit === true,
+        ...(state.couponId ? { coupon_id: state.couponId } : {}),
         cart_items: items.map((item) => ({
           product_id: item.productId || item.id,
           product_name: item.title,
@@ -1979,6 +2055,8 @@
     state.cartQuantities = {};
     state.note = '';
     state.useDeposit = false;
+    state.couponId = null;
+    if (window.MakkieCoupons) window.MakkieCoupons.load(true);
     closeOverlay(orderConfirmOverlay, orderConfirmBody);
     // 重新拉取产品，让库存立即反映刚下的这单（否则显示的是下单前的旧库存）。
     await loadShopData();
@@ -1993,6 +2071,7 @@
     const c = copy();
     const stock = isStockError(error);
     const detail = String(error?.message || '').trim();
+    orderConfirmBody.__html = '';
     orderConfirmBody.innerHTML = `
       <div class="shop-order-error" role="alert">
         <div class="shop-order-error-icon" aria-hidden="true">${stock ? '!' : '·'}</div>
@@ -2288,7 +2367,7 @@
       }
     }
     if (profileView) {
-      state.profileView = profileView.dataset.profileView === 'history' ? 'history' : 'main';
+      state.profileView = ['history', 'wallet'].includes(profileView.dataset.profileView) ? profileView.dataset.profileView : 'main';
       state.cancelPromptId = null;
       renderProfileLoggedIn();
     }
@@ -2413,8 +2492,27 @@
     renderProfileOverlay();
   });
 
+  // 优惠券：这页的登录状态、语言、请求函数都在闭包里，交给共用的 coupons.js。
+  if (window.MakkieCoupons) {
+    window.MakkieCoupons.configure({
+      request: siteApiRequest,
+      lang: () => (getLang() === 'en' ? 'en' : 'zh'),
+      loggedIn: () => Boolean(state.auth && state.auth.user)
+    });
+    const confirmOpen = () => orderConfirmOverlay && !orderConfirmOverlay.hidden;
+    document.addEventListener('makkie:coupon-pick', (event) => {
+      state.couponId = event.detail.id;
+      if (confirmOpen()) renderOrderConfirmOverlay();
+    });
+    document.addEventListener('makkie:coupons', () => {
+      if (confirmOpen()) renderOrderConfirmOverlay();
+    });
+  }
+
   if (holidayEntry) renderShop();
   checkLocalAuth().finally(() => {
+    // 先把优惠券取好：打开结算时第一次就带着券画出来，不用等取回来再整窗重画一遍。
+    if (window.MakkieCoupons) window.MakkieCoupons.load();
     loadShopData();
     refreshNavUnread();
   });
