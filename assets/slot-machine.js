@@ -27,6 +27,29 @@
   };
   const BLANK_SYMBOLS = ['chiffon', 'rice', 'cookie'];   // 没中奖时三个转轮各停一款，凑不成一排
   const isBlank = (coupon) => Boolean(coupon) && coupon.kind === 'none';
+  // 摇杆的两块图：底座（奶油色外壳、金色轴套、深色轴孔）和会转的杆（金属杆、金色接头、亮面红球）。
+  // 颜色取自机器图：外壳 #f1dccd、金边 #d9a868、按钮红 #d7352f。
+  const LEVER_BASE = `<svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="slotLvBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdf3ea"/><stop offset=".55" stop-color="#f1dccd"/><stop offset="1" stop-color="#d9bba8"/></linearGradient>
+    <linearGradient id="slotLvRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c8"/><stop offset=".45" stop-color="#d9a868"/><stop offset="1" stop-color="#8e6230"/></linearGradient>
+    <radialGradient id="slotLvHole" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#1c0c07"/><stop offset="1" stop-color="#4a271c"/></radialGradient></defs>
+    <rect x="3" y="9" width="54" height="44" rx="15" fill="url(#slotLvBody)"/>
+    <rect x="3.6" y="9.6" width="52.8" height="42.8" rx="14.4" fill="none" stroke="#fffaf4" stroke-opacity=".9" stroke-width="1.2"/>
+    <path d="M6 44c4 6 10 8.5 24 8.5S50 50 54 44" fill="none" stroke="#b8947f" stroke-opacity=".55" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="30" cy="31" rx="15.5" ry="13.5" fill="url(#slotLvRing)"/>
+    <ellipse cx="30" cy="31" rx="11.5" ry="9.6" fill="url(#slotLvHole)"/>
+    <path d="M17 27.5c2.6-6 8-8.6 13-8.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  const LEVER_ARM = `<svg viewBox="0 0 40 120" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="slotLvRod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d5424"/><stop offset=".22" stop-color="#d6a45e"/><stop offset=".42" stop-color="#fff3cf"/><stop offset=".62" stop-color="#e2b36f"/><stop offset="1" stop-color="#7a5122"/></linearGradient>
+    <radialGradient id="slotLvKnob" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ff9c8f"/><stop offset=".3" stop-color="#ea4a42"/><stop offset=".62" stop-color="#c9302b"/><stop offset=".86" stop-color="#8f1815"/><stop offset="1" stop-color="#6d100e"/></radialGradient>
+    <radialGradient id="slotLvShine" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <rect x="16.4" y="30" width="7.2" height="88" rx="3.6" fill="url(#slotLvRod)"/>
+    <rect x="13.6" y="33" width="12.8" height="7" rx="2.6" fill="url(#slotLvRod)"/>
+    <rect x="13.6" y="33" width="12.8" height="1.4" rx=".7" fill="#fff6dc" fill-opacity=".8"/>
+    <g class="slot-lever-knob"><circle cx="20" cy="19" r="17.5" fill="url(#slotLvKnob)"/>
+      <path d="M6.5 27c3.2 6.2 8.2 9 13.5 9s10.3-2.8 13.5-9" fill="none" stroke="#ff7a6c" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="13.6" cy="11.6" rx="6.4" ry="4.4" fill="url(#slotLvShine)" transform="rotate(-28 13.6 11.6)"/>
+      <circle cx="26.5" cy="9.5" r="1.3" fill="#fff" fill-opacity=".7"/></g></svg>`;
   const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
   const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
   const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
@@ -266,7 +289,7 @@
           <div class="slot-hearts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="slot-screen" aria-hidden="true">${[0, 1, 2].map(reelHtml).join('')}</div>
           <div class="slot-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
-          <button type="button" class="slot-lever" data-slot-spin aria-label="${escapeHtml(t('拉下摇杆，摇一次', 'Pull the lever to spin'))}"><span class="slot-lever-base"></span><span class="slot-lever-arm"><i></i></span></button>
+          <button type="button" class="slot-lever" data-slot-spin aria-label="${escapeHtml(t('拉下摇杆，摇一次', 'Pull the lever to spin'))}"><span class="slot-lever-base">${LEVER_BASE}</span><span class="slot-lever-arm">${LEVER_ARM}</span></button>
           <div class="slot-tray"><button type="button" class="slot-box" data-slot-box hidden aria-label="${escapeHtml(t('拆开盲盒', 'Open the box'))}">${BOX}</button></div>
         </div>
         <div class="slot-result" data-slot-result hidden></div>
