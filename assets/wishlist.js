@@ -78,9 +78,71 @@
     const kicker=notice?t('公告','Notice'):slot?t('盲盒','Blind box'):t('投票','Poll');
     const action=notice?t('查看','Read'):slot?t('抽一次','Spin'):t('投一票','Vote');
     entry.innerHTML=`<span class="wish-banner-copy"><small>${escapeHtml(kicker)}</small><strong>${escapeHtml(title||kicker)}</strong></span>
-      <span class="wish-banner-cta">${escapeHtml(action)}<span aria-hidden="true">→</span></span>`;
+      <span class="wish-banner-cta"><span class="wish-banner-cta-text">${escapeHtml(action)}</span><span aria-hidden="true">→</span></span>`;
     entry.setAttribute('aria-label',[kicker,title,action].filter(Boolean).join('，'));
+    placeDock();
+    intro();
   }
+  // 入口摆在字标下沿和底部标语上沿的正中间。两者的距离随屏幕变，所以量出来再放；
+  // 量不到（没有字标或标语）就用样式里写的默认位置。
+  const dock=entry.parentElement;
+  function placeDock(){
+    const hero=dock.closest('.hero'), mark=hero?.querySelector('.hero-wordmark-art'), tag=hero?.querySelector('.hero-tagline');
+    if(!hero||!mark||!tag||entry.hidden) return;
+    const box=hero.getBoundingClientRect(), top=mark.getBoundingClientRect().bottom, bottom=tag.getBoundingClientRect().top;
+    if(!(bottom-top>40)){ dock.style.top=''; dock.classList.remove('is-placed'); return; }
+    dock.style.top=Math.round((top+bottom)/2-box.top)+'px';
+    dock.classList.add('is-placed');
+  }
+  window.addEventListener('resize',placeDock);
+  window.addEventListener('load',placeDock);
+  dock.closest('.hero')?.querySelector('.hero-wordmark-art')?.addEventListener('load',placeDock);
+
+  // 首屏入口：每期第一次看到时是展开的，闪一下、摇一摇，几秒后收成小条留在原处；
+  // 之后再进来直接是小条。点它随时能打开弹窗。
+  const INTRO_MS=4600;
+  let introRound=null, introTimer=0, introWatch=null;
+  function introSeen(){
+    if(introRound===poll.round) return true;
+    try{return Boolean(localStorage.getItem('makkie.wish.intro.'+poll.round));}catch{return true;}
+  }
+  function playIntro(){
+    if(entry.hidden||!poll||introSeen()||introTimer||dialog.open||blocked()) return;
+    const round=poll.round;
+    entry.classList.remove('is-mini');
+    entry.classList.add('is-attn');
+    introTimer=setTimeout(()=>{
+      introTimer=0;
+      introRound=round;
+      try{localStorage.setItem('makkie.wish.intro.'+round,'1');}catch{}
+      entry.classList.remove('is-attn');
+      entry.classList.add('is-mini');
+    },INTRO_MS);
+  }
+  function intro(){
+    if(entry.hidden||!poll) return;
+    if(introSeen()){ if(!introTimer) entry.classList.add('is-mini'); return; }
+    if(introTimer) return;
+    entry.classList.remove('is-mini');
+    // 滑到看得见、而且没有弹窗挡着的时候才开始演；被挡着就过一会儿再看
+    if(!('IntersectionObserver' in window)){ playIntro(); return; }
+    if(introWatch) return;
+    introWatch=new IntersectionObserver(records=>{
+      introVisible=records[records.length-1].isIntersecting;
+      if(introVisible) tryIntro();
+    },{threshold:.6});
+    introWatch.observe(entry);
+  }
+  let introVisible=false, introRetry=0;
+  function tryIntro(){
+    clearTimeout(introRetry);
+    if(!introVisible||entry.hidden||!poll||introSeen()||introTimer) return;
+    if(dialog.open||blocked()){ introRetry=setTimeout(tryIntro,600); return; }
+    if(introWatch){ introWatch.disconnect(); introWatch=null; }
+    playIntro();
+  }
+  // 第一次进来弹窗会自动打开；关掉后入口还在屏幕里就接着演
+  dialog.addEventListener('close',()=>setTimeout(tryIntro,250));
   new MutationObserver(()=>{ label(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
   // 参加人数由后台按账号去重后给出；后台没给时整行不显示，不拿票数冒充人数
@@ -169,7 +231,8 @@
       }
       load(false,true);
     },Math.min(2147483647,deadline-now+50));
-    entry.hidden=pending || Boolean(poll?.endsAt && poll.endsAt<=now) ||
+    // 没有任何活动时接口返回空，入口不显示（原来会露出一个没有标题的「投票」）
+    entry.hidden=!poll || pending || Boolean(poll?.endsAt && poll.endsAt<=now) ||
       (poll?.type==='poll' && !poll?.items?.length) || (poll?.type==='slot' && !window.MakkieSlot);
     if(entry.hidden){closeWishDialog();return;}
     label();

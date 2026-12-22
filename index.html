@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261221-wish-banner2">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261221-hero-pill2">
 <link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot1">
 <link rel="stylesheet" href="assets/coupons.css?v=20261221-slot4">
 <meta name="site-version" content="7.8">
@@ -2754,6 +2754,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
     <img class="hero-wordmark-art" src="assets/images/brand/Makkie_Mua_Text_Original.png" alt="Makkie Mua (MakkieMua)">
   </h1>
   <div class="hero-tagline">Butter Off With Makkie<sup class="hero-tagline-mark">®</sup></div>
+  <!-- 活动入口（公告 / 投票 / 盲盒）：悬在首屏字标和标语之间，样式和动效在 assets/wishlist.css -->
+  <div class="wish-entry-dock"><button type="button" id="wishEntry" hidden aria-haspopup="dialog"></button></div>
   <div class="hero-links">
     <a href="index.html" class="btn-chip">主页</a>
     <a href="collection.html" class="btn-chip">Makkie 图鉴</a>
@@ -2764,7 +2766,6 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
 </div>
 
 <section class="shop-entry">
-  <button type="button" id="wishEntry" hidden aria-haspopup="dialog"></button>
   <div class="shop-entry-duo">
   <article class="holiday-entry" id="holidayEntry" hidden>
     <p class="holiday-kicker">✦ 2026 Holiday Limited ✦</p>
@@ -7817,6 +7818,6 @@ applyBilingualLanguage(bilingualLanguage);
 </script>
 <script src="assets/coupons.js?v=20261221-slot4"></script>
 <script src="assets/slot-machine.js?v=20261221-slot1"></script>
-<script src="assets/wishlist.js?v=20261221-slot1"></script>
+<script src="assets/wishlist.js?v=20261221-hero-pill2"></script>
 </body>
 </html>
