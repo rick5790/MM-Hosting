@@ -43,13 +43,16 @@
 
   const usable = () => (coupons || []).filter((coupon) => coupon.status === 'active');
 
-  // 这张券在这一单能抵多少：折扣券按面值（不超过商品合计），免费甜品抵最贵的一个，试吃不抵钱。
+  // 这张券在这一单能抵多少：折扣券按商品合计的百分比（四舍五入到分，和后台一致），代金券按面值（不超过商品合计），免费甜品抵最贵的一个，试吃不抵钱。
   function discountFor(coupon, items, total) {
     if (!coupon) return 0;
+    if (coupon.type === 'percent') return Math.min(Math.round(Math.round(total * 100) * (Number(coupon.percent) || 0) / 100) / 100, total);
     if (coupon.type === 'amount') return Math.min(Number(coupon.amount) || 0, total);
     if (coupon.type === 'free') return Math.min(Math.max(0, ...items.map((item) => Number(item.unitPrice) || 0)), total);
     return 0;
   }
+  // 券的三种叫法：折扣券=整单打折，代金券=抵钱，抵扣券=抵甜品。按这张券实际怎么抵来定，不看后台给的旧叫法
+  const typeName = (coupon) => (coupon.type === 'percent' ? t('折扣券', 'DISCOUNT') : coupon.type === 'amount' ? t('代金券', 'VOUCHER') : t('抵扣券', 'TREAT'));
   const find = (id) => usable().find((coupon) => Number(coupon.id) === Number(id)) || null;
 
   // 钱包里现在展开的是哪张券；用过的那一栏开没开
@@ -65,10 +68,11 @@
     if (!loggedIn()) return '';
     const list = coupons || [];
     const tierOf = (coupon) => (TIERS.includes(coupon.tier) ? coupon.tier : (DEFAULT_TIERS[coupon.kind] || 'white'));
-    const kindOf = (coupon) => (coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON'));
+    const kindOf = typeName;
     const hintOf = (coupon) => {
       const custom = coupon.hint && (coupon.hint[lang()] || coupon.hint.zh);
       if (custom) return custom;
+      if (coupon.type === 'percent') return t('下单时选用，整单打折。', 'Pick it at checkout for a discount on your whole order.');
       if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
       if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
       return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
@@ -261,7 +265,7 @@
   });
 
   window.MakkieCoupons = {
-    load, usable, find, discountFor, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
+    load, usable, find, discountFor, typeName, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
     configure(options) { Object.assign(env, options); },
     reset() { coupons = null; redeemMessage = ''; redeemOk = false; redeemOpen = false; },
     clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; }
