@@ -106,7 +106,7 @@
 @keyframes slot-open { to { transform:translateY(-40%) scale(1.7); opacity:0; } }
 
 /* 结果卡片：盖在机器上 */
-.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:linear-gradient(180deg,#fff1e400 0%,#fff1e4f2 10%,#fff1e4f2 90%,#fff1e400 100%); animation:slot-card-in 320ms ease-out both; }
+.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:linear-gradient(180deg,#fff1e400 0%,#fff1e4f5 5%,#fff1e4f5 95%,#fff1e400 100%); animation:slot-card-in 320ms ease-out both; }
 .slot-result[hidden] { display:none; }
 @keyframes slot-card-in { from { opacity:0; transform:scale(.94); } }
 
@@ -164,6 +164,9 @@
 /* 烟花彩纸：垫在老虎机后面的一层画布，彩纸从机器轮廓外面冒出来；不挡点击 */
 .slot-confetti { position:absolute; left:0; top:0; width:100%; z-index:0; pointer-events:none; }
 .slot-machine { z-index:1; }
+/* 结果亮出来之后机器淡出，免得底座从结果层的边上透出来 */
+.slot-machine { transition:opacity 260ms ease; }
+.slot-machine.is-done { opacity:0; }
 /* 券盖在机器上面（机器为了压住烟花抬了一层，券要再高一层） */
 .slot-result { z-index:2; }
 
@@ -203,8 +206,11 @@
 .slot-card-expiry { margin-top:6px !important; font-size:11.5px; opacity:.75; font-variant-numeric:tabular-nums; }
 .slot-card-note { margin-top:12px !important; font-size:13px; line-height:1.5; color:#5c4636; }
 .slot-card-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
-.slot-card .slot-button { background:#efe4d6; color:#3a2210; }
-.slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; }
+/* 摇的过程中的「直接开奖」：描边的次要按钮 */
+.wish-dialog .slot-button--skip { background:#fff8ef; color:#3a2210; border:1.5px solid #c9a98a; }
+.wish-dialog .slot-button[hidden] { display:none; }
+.slot-card .slot-button { background:#fff8ef; color:#3a2210; border:1.5px solid #c9a98a; box-shadow:0 2px 6px #5a3a241f; }
+.slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; border-color:#7c6561; }
 /* 最稀有的两档：纸是带光泽的渐变，一道高光扫过 */
 .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { background:
   linear-gradient(90deg,var(--slot-paper2) 0 62px,transparent 62px),

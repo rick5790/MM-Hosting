@@ -300,12 +300,15 @@
         <div class="slot-result" data-slot-result hidden></div>
       </div>
       <p class="slot-status" role="status" data-slot-status></p>
-      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button></div>`;
+      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button><button type="button" class="slot-button slot-button--skip" data-slot-skip hidden>${escapeHtml(t('直接开奖', 'Show result'))}</button></div>`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
     const stage = dialog.querySelector('.slot-stage');
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
+    const skip = dialog.querySelector('[data-slot-skip]');
+    // 「直接开奖」：摇的过程中可以跳过动画。activeSpin 是当前这一次摇的编号，skippedSpin 记被跳过的那一次
+    let activeSpin = 0, skippedSpin = -1, skipSpin = null;
     const result = dialog.querySelector('[data-slot-result]');
     const box = dialog.querySelector('[data-slot-box]');
     const strips = [...dialog.querySelectorAll('[data-slot-strip]')];
@@ -400,20 +403,22 @@
       strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
     }
     // 从按下按钮那一刻（startedAt）算起，三个转轮各自在音效里的那一声上停稳
-    async function stopReels(startedAt) {
+    async function stopReels(startedAt, seq) {
+      const stale = () => disposed || seq !== activeSpin || skippedSpin === seq;
       if (reduced()) {
         strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
         await wait(60);
       } else {
         for (let index = 0; index < strips.length; index += 1) {
           await wait(Math.max(0, startedAt + REEL_STOP_MS[index] - REEL_SETTLE_MS - performance.now()));
-          if (disposed) return;
+          if (stale()) return;
           settleReel(index, REEL_SETTLE_MS);
           const reel = strips[index].parentElement;
-          setTimeout(() => { if (!disposed) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
+          setTimeout(() => { if (!stale()) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
         }
         await wait(Math.max(0, startedAt + BOX_DROP_MS - performance.now()));
       }
+      if (stale()) return;
       machine.classList.remove('is-spinning');
     }
     function resetReels() {
@@ -424,6 +429,7 @@
 
     // 测试模式：收起券，机器回到没摇之前的样子，再问一次后台还能不能抽
     function again() {
+      activeSpin += 1;   // 上一次摇留下的定时动作作废
       setCongrats(false);
       result.hidden = true;
       result.innerHTML = '';
@@ -445,6 +451,11 @@
       setSpinEnabled(false);
       // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
       machine.classList.remove('is-pulled'); void machine.offsetWidth; machine.classList.add('is-pulled');
+      // 摇的过程中把「摇一下」换成「直接开奖」
+      const seq = ++activeSpin;
+      const skipped = new Promise((resolve) => { skipSpin = () => { skippedSpin = seq; resolve(); }; });
+      main.hidden = true;
+      skip.hidden = false;
       setStatus(t('转起来了…', 'Spinning…'));
       const startedAt = performance.now();
       if (!reduced()) playSound();
@@ -458,8 +469,23 @@
         const blank = isBlank(data.coupon);
         strips.forEach((strip, index) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(blank ? BLANK_SYMBOLS[index % BLANK_SYMBOLS.length] : look.symbol); });
         if (!blank) machine.dataset.tier = look.tier;
-        await stopReels(startedAt);
+        await Promise.race([stopReels(startedAt, seq), skipped]);
         if (disposed) return;
+        const jumped = skippedSpin === seq;
+        skipSpin = null;
+        skip.hidden = true;
+        if (jumped) {
+          // 直接开奖：声音停掉，转轮立刻停在结果上，不掉盒子，直接亮出券（或没中奖的卡）
+          stopSound();
+          strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
+          machine.classList.remove('is-spinning');
+          if (!blank) {
+            machine.classList.add('is-won');
+            if (TOP_TIERS.includes(look.tier)) fireConfetti(stage, machine, look.tier);
+          }
+          showCard(data.coupon, blank ? true : Boolean(data.claimed));
+          return;
+        }
         if (blank) {
           // 没中奖：不掉盒子、不放烟花，中奖的那段声音也停掉
           stopSound();
@@ -483,6 +509,8 @@
         stopSound();
         if (!disposed) { main.hidden = true; setStatus(error.message); }
       } finally {
+        skipSpin = null;
+        skip.hidden = true;
         busy = false;
       }
     }
@@ -490,6 +518,7 @@
     dialog.addEventListener('click', onClick);
     function onClick(event) {
       if (disposed || !dialog.classList.contains('wish-slot')) return;
+      if (event.target.closest('[data-slot-skip]')) { if (skipSpin) skipSpin(); return; }
       if (event.target.closest('[data-slot-spin]')) { spin(); return; }
       if (event.target.closest('[data-slot-box]') && box._slot) {
         const data = box._slot;
