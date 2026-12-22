@@ -47,6 +47,20 @@
     <ellipse cx="12.500" cy="23" rx="4" ry="2.200" fill="url(#slotShine)" opacity=".6"/>
   </svg>`;
 
+  // 抽奖音效（assets/audio/slot-spin.m4a，约 6 秒）：按下去一声 → 转轮转动 → 三声停顿 → 中奖的一段。
+  // 画面跟着声音走：下面几个时刻是从音频里量出来的（毫秒，从开始播放算起），三个转轮依次在这三个点停稳，
+  // 盲盒在中奖那一段响起时掉出来。没有声音（被浏览器拦了、加载失败）时画面仍按同样的节奏演。
+  const SOUND_URL = 'assets/audio/slot-spin.m4a?v=20261222';
+  const REEL_STOP_MS = [2240, 3170, 3920];
+  const BOX_DROP_MS = 4490;
+  const REEL_SETTLE_MS = 720;   // 每个转轮从开始减速到停稳用的时间
+  // 整个页面只用一个播放器，弹窗重画时不重复下载
+  let sharedSound = null;
+  function slotSound() {
+    if (!sharedSound) { sharedSound = new Audio(SOUND_URL); sharedSound.preload = 'auto'; }
+    return sharedSound;
+  }
+
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const store = {
@@ -184,20 +198,39 @@
       }
     }
 
+    // 声音只在顾客按了按钮之后才播（浏览器不让自动出声）；关掉弹窗就停
+    function playSound() {
+      try { const sound = slotSound(); sound.currentTime = 0; const playing = sound.play(); if (playing && playing.catch) playing.catch(() => {}); } catch {}
+    }
+    function stopSound() { try { if (sharedSound) sharedSound.pause(); } catch {} }
+    // 弹窗一打开就先把音频取好，按下去的时候才不会慢半拍
+    try { slotSound(); } catch {}
+
     function startReels() {
       machine.classList.add('is-spinning');
       strips.forEach((strip) => { strip.style.transition = 'none'; strip.style.transform = ''; strip.classList.add('is-rolling'); });
     }
-    async function stopReels() {
-      const quick = reduced();
-      for (let index = 0; index < strips.length; index += 1) {
-        const strip = strips[index];
-        strip.classList.remove('is-rolling');
-        void strip.offsetWidth;
-        strip.style.transition = quick ? 'none' : `transform ${900 + index * 350}ms cubic-bezier(.12,.72,.18,1)`;
-        strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
+    // 第 index 个转轮减速停到最后一格（曲奇）
+    function settleReel(index, duration) {
+      const strip = strips[index];
+      strip.classList.remove('is-rolling');
+      void strip.offsetWidth;
+      strip.style.transition = duration ? `transform ${duration}ms cubic-bezier(.12,.72,.18,1)` : 'none';
+      strip.style.transform = `translateY(-${((strip.children.length - 1) / strip.children.length) * 100}%)`;
+    }
+    // 从按下按钮那一刻（startedAt）算起，三个转轮各自在音效里的那一声上停稳
+    async function stopReels(startedAt) {
+      if (reduced()) {
+        strips.forEach((strip, index) => settleReel(index, 0));
+        await wait(60);
+      } else {
+        for (let index = 0; index < strips.length; index += 1) {
+          await wait(Math.max(0, startedAt + REEL_STOP_MS[index] - REEL_SETTLE_MS - performance.now()));
+          if (disposed) return;
+          settleReel(index, REEL_SETTLE_MS);
+        }
+        await wait(Math.max(0, startedAt + BOX_DROP_MS - performance.now()));
       }
-      await wait(quick ? 60 : 900 + (strips.length - 1) * 350 + 120);
       machine.classList.remove('is-spinning');
     }
     function resetReels() {
@@ -210,15 +243,14 @@
       busy = true;
       setSpinEnabled(false);
       setStatus(t('转起来了…', 'Spinning…'));
+      const startedAt = performance.now();
+      if (!reduced()) playSound();
       startReels();
       try {
-        const [data] = await Promise.all([
-          siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } }),
-          wait(reduced() ? 0 : 900)
-        ]);
+        const data = await siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
         if (disposed) return;
         store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
-        await stopReels();
+        await stopReels(startedAt);
         if (disposed) return;
         machine.classList.add('is-won');
         box.hidden = false;
@@ -229,6 +261,7 @@
         box.focus({ preventScroll: true });
       } catch (error) {
         resetReels();
+        stopSound();
         if (!disposed) { main.hidden = true; setStatus(error.message); }
       } finally {
         busy = false;
@@ -249,9 +282,12 @@
       if (event.target.closest('[data-slot-login]')) ctx.login();
     }
 
+    dialog.addEventListener('close', stopSound);
     init();
     return () => {
       disposed = true;
+      stopSound();
+      dialog.removeEventListener('close', stopSound);
       dialog.removeEventListener('click', onClick);
       dialog.classList.remove('wish-slot');
     };
