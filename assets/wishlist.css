@@ -248,3 +248,7 @@ nav:not(.is-engaged) + .wish-bar-dock .wish-entry.is-bar { text-shadow:0 1px 6px
 .wish-gate-error:empty { min-height:0; }
 /* 测试中的入口：虚线描边，一眼看出还没对外 */
 .wish-entry.is-test:not([hidden]) { border-style:dashed; }
+/* 测试中、还没输密码：只有四个小字，没有底色、边框和动效；点击范围仍有 44px 高 */
+.wish-entry.is-locked:not([hidden]) { min-height:44px; padding:0 16px; justify-content:center; border:0; background:none; box-shadow:none; overflow:visible; animation:none; transition:none; }
+.wish-locked-text { font-size:12.5px; font-weight:600; line-height:1.4; letter-spacing:.12em; white-space:nowrap; color:#6a4a34; }
+.wish-entry.is-locked:focus-visible { outline-color:#6a4a34; }
