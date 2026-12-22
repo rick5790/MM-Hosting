@@ -14,7 +14,7 @@
 /* 一长条 19 格，每格正好一个转轮高：停在最后一格时图案居中 */
 .slot-strip { position:absolute; left:0; right:0; top:0; height:1900%; display:flex; flex-direction:column; will-change:transform; }
 .slot-strip span { flex:1 1 0; min-height:0; display:grid; place-items:center; }
-.slot-strip svg { width:84%; max-height:88%; }
+.slot-strip svg, .slot-strip img { width:90%; height:auto; max-height:92%; object-fit:contain; }
 .slot-strip.is-rolling { animation:slot-roll 420ms linear infinite; }
 @keyframes slot-roll { to { transform:translateY(-31.58%); } }
 
@@ -44,7 +44,7 @@
 .slot-box[hidden] { display:none; }
 .slot-box svg { display:block; width:100%; height:auto; filter:drop-shadow(0 2px 2px #3b1f1440); }
 .slot-defs { position:absolute; width:0; height:0; overflow:hidden; }
-.slot-strip svg { filter:drop-shadow(0 1.5px 1.5px #7a4a2333); }
+.slot-strip img { filter:drop-shadow(0 1.5px 1.5px #7a4a2340); user-select:none; -webkit-user-drag:none; }
 .slot-box.is-open { animation:slot-open 380ms ease-in forwards; }
 .slot-box:focus-visible { outline:3px solid #7c4a2a; outline-offset:4px; border-radius:8px; }
 @keyframes slot-drop { from { transform:translateY(-140%) scale(.6); opacity:0; } 60% { opacity:1; } }

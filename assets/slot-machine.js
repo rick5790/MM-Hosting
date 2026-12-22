@@ -4,41 +4,20 @@
 // 登录了：券直接进「我的」。没登录：给兑换码，登录后自动领取；也可以以后在「我的」里手动输入。
 (() => {
   const t = (zh, en) => (getUiLang() === 'en' ? en : zh);
-  // 转轮上的图案都是 Makkie 卖的东西：胖曲奇、巴斯克、布丁、挞、戚风夹心，外加一个礼物盒
-  const SYMBOLS = ['cookie', 'basque', 'pudding', 'gift', 'tart', 'chiffon'];
-  // 图案和盲盒按老虎机那张图的画法来：没有描边，靠上亮下暗的渐变、底下一层厚度、一块高光做出软陶的立体感；
-  // 颜色只用机器上已有的奶油、粉、金、按钮红。渐变定义放在弹窗里的一份 SLOT_DEFS，全部图案共用。
+  // 转轮上的图案是 Makkie 自己的甜品：从「层层夹心」页那七张分层立体图里把甜品本体裁出来的小图
+  // （assets/images/slot/sym-*.webp，160 像素，每张 6–8KB）。三个转轮最后都停在金沙双黄胖曲奇上。
+  const SYMBOLS = ['basque', 'chiffon', 'dubai', 'pudding', 'napoleon', 'rice'];
+  const FINAL_SYMBOL = 'cookie';
+  const icon = (name) => `<img src="assets/images/slot/sym-${name}.webp?v=20261222" alt="" width="160" height="160" decoding="async" draggable="false">`;
+  // 掉出来的盲盒是画的：没有描边，靠上亮下暗的渐变、底下一层厚度、一块高光做出立体感；
+  // 颜色只用机器上已有的奶油色和按钮红。渐变定义放在弹窗里的 SLOT_DEFS。
   const SLOT_DEFS = `<svg class="slot-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
-    <linearGradient id="slotGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a1"/><stop offset=".55" stop-color="#f4c366"/><stop offset="1" stop-color="#d99a3c"/></linearGradient>
-    <linearGradient id="slotGoldDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a35"/><stop offset="1" stop-color="#a86d24"/></linearGradient>
-    <linearGradient id="slotPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffdfe2"/><stop offset=".55" stop-color="#f6b3bb"/><stop offset="1" stop-color="#e58f9b"/></linearGradient>
-    <linearGradient id="slotPinkDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d27f8c"/><stop offset="1" stop-color="#b9636f"/></linearGradient>
     <linearGradient id="slotCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6ea"/><stop offset=".6" stop-color="#f5e1cd"/><stop offset="1" stop-color="#e3c6ab"/></linearGradient>
     <linearGradient id="slotCreamDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b796"/><stop offset="1" stop-color="#c29c79"/></linearGradient>
     <linearGradient id="slotRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08079"/><stop offset=".5" stop-color="#d9534b"/><stop offset="1" stop-color="#b3372f"/></linearGradient>
     <linearGradient id="slotRedDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a32e27"/><stop offset="1" stop-color="#87221c"/></linearGradient>
-    <linearGradient id="slotLeaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3e0a8"/><stop offset="1" stop-color="#8fbf7a"/></linearGradient>
-    <linearGradient id="slotBerry" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa9a4"/><stop offset=".55" stop-color="#ee7074"/><stop offset="1" stop-color="#cf4a55"/></linearGradient>
-    <linearGradient id="slotCaramel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8632e"/><stop offset=".6" stop-color="#874a20"/><stop offset="1" stop-color="#6b3515"/></linearGradient>
-    <linearGradient id="slotCustard" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#f9d983"/><stop offset="1" stop-color="#e9b757"/></linearGradient>
-    <linearGradient id="slotCustardDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dba745"/><stop offset="1" stop-color="#c48d30"/></linearGradient>
-    <linearGradient id="slotWhip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1e4d6"/></linearGradient>
     <radialGradient id="slotShine" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
   </defs></svg>`;
-  const ICONS = {
-    // 胖曲奇：一块圆的巧克力豆曲奇（原来是带笑脸的方饼，改成甜品本身）。三个转轮最后都停在它上面
-    cookie: '<circle cx="12" cy="12.900" r="7.300" fill="url(#slotGoldDeep)"/><circle cx="12" cy="12" r="7.300" fill="url(#slotGold)"/><ellipse cx="9.300" cy="8.700" rx="3.300" ry="1.900" transform="rotate(-24 9.300 8.700)" fill="url(#slotShine)"/><ellipse cx="9.200" cy="11.300" rx="1.350" ry="1.150" fill="#6b3d1e"/><ellipse cx="14.300" cy="9.300" rx="1.250" ry="1.050" fill="#6b3d1e"/><ellipse cx="14.900" cy="13.900" rx="1.400" ry="1.200" fill="#6b3d1e"/><ellipse cx="10.700" cy="15.500" rx="1.200" ry="1" fill="#6b3d1e"/><ellipse cx="12.100" cy="12.300" rx=".9" ry=".75" fill="#7d4a26"/><circle cx="8.850" cy="11" r=".35" fill="#b98a5c"/><circle cx="14" cy="9.050" r=".32" fill="#b98a5c"/><circle cx="14.550" cy="13.600" r=".35" fill="#b98a5c"/>',
-    // 巴斯克：一块切开的巴斯克，焦色的顶、奶黄的芯
-    basque: '<path d="M5.200 11.200c0-.9.700-1.600 1.600-1.600h10.400c.9 0 1.600.700 1.600 1.600v6c0 1-.800 1.800-1.800 1.800H7c-1 0-1.800-.800-1.800-1.800Z" transform="translate(0 .8)" fill="url(#slotCustardDeep)"/><path d="M5.200 11.200c0-.9.700-1.600 1.600-1.600h10.400c.9 0 1.600.700 1.600 1.600v5.600c0 1-.800 1.800-1.800 1.800H7c-1 0-1.800-.800-1.800-1.800Z" fill="url(#slotCustard)"/><path d="M4.700 10.300C4.700 7.600 7.900 5.900 12 5.900s7.300 1.700 7.300 4.400c0 1-.700 1.500-1.600 1.500H6.300c-.9 0-1.600-.500-1.600-1.500Z" fill="url(#slotCaramel)"/><ellipse cx="9.200" cy="8" rx="3.200" ry="1.150" transform="rotate(-8 9.200 8)" fill="url(#slotShine)" opacity=".75"/><ellipse cx="8.400" cy="14" rx="2.200" ry="1.300" fill="url(#slotShine)" opacity=".7"/>',
-    // 布丁：奶黄的布丁上面一层焦糖，坐在小盘子上
-    pudding: '<ellipse cx="12" cy="18.600" rx="8.200" ry="1.700" fill="url(#slotCreamDeep)"/><ellipse cx="12" cy="18" rx="8.200" ry="1.600" fill="url(#slotCream)"/><path d="M8.300 8.600h7.400c.7 0 1.300.450 1.500 1.150l1.700 6.300c.300 1.050-.500 2.050-1.600 2.050H6.700c-1.100 0-1.900-1-1.600-2.050l1.700-6.300c.200-.700.800-1.150 1.500-1.150Z" fill="url(#slotCustard)"/><path d="M8.300 6.600h7.400c.8 0 1.450.600 1.500 1.400l.150 1.900c-.900.900-1.500 1.900-2.300.9-.700-.900-1.400.700-2.300.6-.9-.100-1.100-1.400-2-.7-.9.700-1.600 1.300-2.400-.300-.300-.600-.600-.500-1.150-.200L7.300 8c.050-.800.200-1.400 1-1.400Z" fill="url(#slotCaramel)"/><ellipse cx="10.300" cy="7.600" rx="2.600" ry=".8" fill="url(#slotShine)" opacity=".7"/><ellipse cx="8.700" cy="13.600" rx="1.700" ry="2.300" transform="rotate(14 8.700 13.600)" fill="url(#slotShine)" opacity=".7"/>',
-    gift: '<rect x="5.200" y="10.600" width="13.600" height="9" rx="1.900" fill="url(#slotCreamDeep)"/><rect x="5.200" y="10" width="13.600" height="8.800" rx="1.900" fill="url(#slotCream)"/><rect x="4.200" y="7.600" width="15.600" height="4" rx="1.600" fill="url(#slotCreamDeep)"/><rect x="4.200" y="7" width="15.600" height="3.800" rx="1.600" fill="url(#slotCream)"/><rect x="10.700" y="7" width="2.600" height="11.800" fill="url(#slotRed)"/><path d="M12 7.100c-1.300-2.900-4.700-3.100-4.500-1 .150 1.300 2.500 1.300 4.500 1Zm0 0c1.300-2.900 4.700-3.100 4.500-1-.150 1.300-2.500 1.300-4.500 1Z" fill="url(#slotRed)"/><ellipse cx="7.900" cy="8.200" rx="2.300" ry=".8" fill="url(#slotShine)"/>',
-    // 挞：酥皮挞壳里一汪烤出焦点的蛋奶馅
-    tart: '<path d="M4.600 10.200h14.800l-1.500 6.900c-.200 1-1.100 1.700-2.100 1.700H8.200c-1 0-1.900-.700-2.100-1.700Z" transform="translate(0 .8)" fill="url(#slotGoldDeep)"/><path d="M4.600 10.200h14.800l-1.500 6.500c-.200 1-1.100 1.700-2.100 1.700H8.200c-1 0-1.900-.700-2.100-1.700Z" fill="url(#slotGold)"/><path d="M7.300 11.500 8 17.900M10.400 11.500l.3 6.900M13.600 11.500l-.3 6.900M16.700 11.500 16 17.900" stroke="#c98a35" stroke-width=".7" stroke-linecap="round" opacity=".75"/><ellipse cx="12" cy="10.200" rx="7.700" ry="3" fill="url(#slotGoldDeep)"/><ellipse cx="12" cy="9.900" rx="6.700" ry="2.350" fill="url(#slotCustard)"/><ellipse cx="10.300" cy="9.700" rx="1.500" ry=".7" fill="#a8632e" opacity=".8"/><ellipse cx="14.200" cy="10.500" rx="1.100" ry=".5" fill="#a8632e" opacity=".7"/><ellipse cx="13.700" cy="8.900" rx=".8" ry=".4" fill="#a8632e" opacity=".6"/><ellipse cx="8.700" cy="9.100" rx="2.300" ry=".7" transform="rotate(-8 8.700 9.100)" fill="url(#slotShine)" opacity=".8"/>',
-    // 戚风夹心：两片戚风夹一层奶油，顶上一颗草莓
-    chiffon: '<rect x="5" y="14.600" width="14" height="5" rx="2.200" fill="url(#slotGoldDeep)"/><rect x="5" y="14" width="14" height="4.800" rx="2.200" fill="url(#slotGold)"/><path d="M4.500 12.900c0-1 .800-1.800 1.800-1.800h11.400c1 0 1.800.800 1.800 1.800 0 .9-.600 1.300-1.300 1.700-.800.500-1.500 1.100-2.400.4-.800-.600-1.500.800-2.500.8s-1.500-1.300-2.400-.700c-.9.600-1.500 1.100-2.500.300-.700-.600-1.400-.200-2.100-.500-.900-.400-1.800-.900-1.800-2Z" fill="url(#slotWhip)"/><path d="M5.200 10.500c0-2.300 3-3.900 6.800-3.900s6.800 1.600 6.800 3.900c0 1-.700 1.500-1.600 1.500H6.800c-.9 0-1.600-.500-1.600-1.500Z" fill="url(#slotGold)"/><path d="M12 3.600c1.500 0 2.500 1 2.500 2.200 0 1.400-1.300 2.400-2.500 2.400s-2.500-1-2.500-2.400c0-1.200 1-2.200 2.500-2.200Z" fill="url(#slotBerry)"/><path d="M10.800 3.700 12 4.200l1.200-.5-.5-.9h-1.400Z" fill="url(#slotLeaf)"/><ellipse cx="9" cy="8.600" rx="2.700" ry=".9" transform="rotate(-10 9 8.600)" fill="url(#slotShine)" opacity=".8"/><ellipse cx="11.200" cy="5.300" rx=".8" ry=".5" fill="url(#slotShine)"/>'
-  };
-  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
   // 盲盒：奶油色盒身和盒盖，按钮红的丝带和蝴蝶结，底下一圈软阴影
   const BOX = `<svg viewBox="0 0 48 46" aria-hidden="true">
     <ellipse cx="24" cy="42.500" rx="17" ry="2.600" fill="#3b1f14" opacity=".22"/>
@@ -124,7 +103,7 @@
   function reelHtml(index) {
     // 每个转轮一长条随机图案，最后一格固定是曲奇：三个转轮停下来正好对齐
     const cells = Array.from({ length: 18 }, (_, i) => SYMBOLS[(i * (index + 2) + index * 3) % SYMBOLS.length]);
-    cells.push('cookie');
+    cells.push(FINAL_SYMBOL);
     return `<div class="slot-reel"><div class="slot-strip" data-slot-strip>${cells.map((name) => `<span>${icon(name)}</span>`).join('')}</div></div>`;
   }
 
