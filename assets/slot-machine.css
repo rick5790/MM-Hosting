@@ -134,9 +134,10 @@
 .slot-ticket-stub { display:flex; align-items:stretch; justify-content:center; gap:6px; padding:16px 8px 16px 10px; border-right:2px dashed color-mix(in srgb,var(--slot-ink) 55%,transparent); }
 .slot-ticket-bars { flex:none; width:12px; border-radius:1px; opacity:.8;
   background:repeating-linear-gradient(180deg,var(--slot-ink) 0 2px,transparent 2px 4px,var(--slot-ink) 4px 5px,transparent 5px 8px,var(--slot-ink) 8px 11px,transparent 11px 13px); }
-.slot-ticket-value { display:flex; align-items:center; justify-content:center; gap:6px; writing-mode:vertical-rl; transform:rotate(180deg); white-space:nowrap; }
-.slot-ticket-value small { font:700 9px/1 Inter,sans-serif; letter-spacing:.22em; opacity:.75; }
-.slot-ticket-value b { font-size:24px; font-weight:900; line-height:1; letter-spacing:.02em; }
+/* 票根上的字竖着写：一个字一个字正着从上往下排（不是整行转过去），数字和 $ 也立着 */
+.slot-ticket-value { display:flex; align-items:center; justify-content:center; gap:8px; writing-mode:vertical-rl; text-orientation:upright; white-space:nowrap; }
+.slot-ticket-value small { font:700 10px/1 Inter,sans-serif; letter-spacing:.18em; opacity:.75; }
+.slot-ticket-value b { font-size:24px; font-weight:900; line-height:1; letter-spacing:.04em; }
 .slot-ticket-body { display:flex; flex-direction:column; justify-content:center; padding:14px 16px 14px 14px; min-width:0; }
 .slot-card-kicker { font:700 .68rem/1.4 Inter,sans-serif; letter-spacing:.14em; opacity:.72; }
 .slot-card-prize { margin-top:4px !important; font-size:clamp(21px,6.2vw,27px); font-weight:800; line-height:1.2; overflow-wrap:anywhere; }

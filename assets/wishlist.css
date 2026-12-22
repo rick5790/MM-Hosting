@@ -55,7 +55,7 @@
 /* 公告横条：贴在导航条下面、铺满整宽，一直悬着。标题粗一点，内容跟在后面；放不下就省略，点开看全文 */
 .wish-bar-dock:not([hidden]) {
   position:fixed; left:0; right:0; top:68px; z-index:119; display:flex; flex-direction:column;
-  background:linear-gradient(90deg,#301b10,#3b2611 50%,#301b10); border-bottom:1px solid #cba567;
+  background:linear-gradient(90deg,#301b10,#3b2611 50%,#301b10);
   box-shadow:0 6px 18px #2b190a2e;
 }
 .wish-entry.is-bar:not([hidden]) {
