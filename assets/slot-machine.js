@@ -312,6 +312,7 @@
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
     const skip = dialog.querySelector('[data-slot-skip]');
+    const actions = dialog.querySelector('.slot-actions');
     // 「直接开奖」：摇的过程中可以跳过动画。activeSpin 是当前这一次摇的编号，skippedSpin 记被跳过的那一次
     let activeSpin = 0, skippedSpin = -1, skipSpin = null;
     const result = dialog.querySelector('[data-slot-result]');
@@ -327,6 +328,36 @@
     function setCongrats(on) {
       if (headTitle) { if (on) headTitle.textContent = t('恭喜', 'Congrats'); else headTitle.innerHTML = headTitleHtml; }
       if (headNote) headNote.hidden = on;
+    }
+
+    // 名额发放结束：摇杆和「摇一下」收起，灯带和桃心一颗颗熄灭、屏幕暗下去；标题和那一行字由后台设
+    let holdTimer = 0, keepHold = false;
+    function showSoldOut() {
+      const own = poll.soldOutText || {}, lang = t('zh', 'en');
+      poll.soldOut = true;   // 首屏入口跟着换成「已抽完」
+      setSpinEnabled(false);
+      main.hidden = true;
+      if (headTitle) headTitle.textContent = own.title?.[lang] || t('祝大家圣诞快乐', 'Merry Christmas');
+      if (headNote) headNote.hidden = true;
+      setStatus(own.note?.[lang] || t('这期抽完啦，谢谢大家，下次早点来。', 'This round is all gone. Thank you, and come a little earlier next time.'));
+      machine.classList.add('is-soldout');
+      actions.querySelector('[data-slot-shop]')?.remove();
+      actions.insertAdjacentHTML('beforeend', `<a class="slot-button slot-button--primary slot-shop-link" data-slot-shop href="shop.html">${escapeHtml(t('去看看甜品', 'See our desserts'))}</a>`);
+    }
+    // 点开就先留一个名额，免得几个人抢最后一个。弹窗开着时每 4 分钟续一次（最多续 6 次，约半小时）；
+    // 没摇就关掉时放回去。后台还没有这个接口时退回只问还剩几个
+    async function reserve(renewals = 0) {
+      clearTimeout(holdTimer);
+      const state = await siteApiRequest('/api/slot/hold', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
+      if (!dialog.open) letGo();   // 等回话的时候弹窗已经关了
+      if (disposed || !dialog.open) return state;
+      if (state.held && renewals < 6) holdTimer = setTimeout(() => { if (!busy && !main.hidden) reserve(renewals + 1).catch(() => {}); }, 240000);
+      return state;
+    }
+    function letGo() {
+      clearTimeout(holdTimer);
+      if (keepHold || busy) return;
+      siteApiRequest('/api/slot/release', { method: 'POST', body: { round, device: deviceId() } }).catch(() => {});
     }
 
     function showCard(coupon, claimed, note) {
@@ -375,11 +406,20 @@
         return;
       }
       try {
-        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`);
+        const state = await reserve().catch(() => siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`));
         if (disposed) return;
-        if (!state.remaining) { main.hidden = true; return setStatus(t('这期盲盒已经抽完了，下次早点来。', 'This round is all gone. Come earlier next time.')); }
+        if (!state.remaining) return showSoldOut();
         if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
+        if (state.waiting) {
+          // 剩下的都被正开着弹窗的人留着：先等着，有人放回来就能摇
+          main.hidden = true;
+          setStatus(t('剩下的名额正有人在抽，稍等一下，有空出来的会自动让你摇。', 'Others are spinning for the last ones. Hang on, it opens up if one is released.'));
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => { if (!disposed && dialog.open) init(); }, 15000);
+          return;
+        }
         // 还剩几个不告诉顾客（后台自己看得到）
+        main.hidden = false;
         setStatus('');
         setSpinEnabled(true);
       } catch (error) {
@@ -451,7 +491,7 @@
     async function spin() {
       if (busy) return;
       // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
-      if (!loggedIn()) { ctx.login(); return; }
+      if (!loggedIn()) { keepHold = true; ctx.login(); return; }   // 去登录时名额还留着
       busy = true;
       setSpinEnabled(false);
       // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
@@ -538,11 +578,15 @@
     }
 
     dialog.addEventListener('close', stopSound);
-    init();
+    dialog.addEventListener('close', letGo);
+    // 弹窗是先放内容再打开的：等它打开了再去留名额
+    setTimeout(init, 0);
     return () => {
       disposed = true;
       stopSound();
+      clearTimeout(holdTimer);
       dialog.removeEventListener('close', stopSound);
+      dialog.removeEventListener('close', letGo);
       dialog.removeEventListener('click', onClick);
       dialog.classList.remove('wish-slot');
     };

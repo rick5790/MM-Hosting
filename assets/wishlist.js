@@ -120,6 +120,10 @@
       let title=activity.title?.[lang]||'';
       if(activity.locked){ kicker=t('测试','Test'); title=t('活动测试中','Testing in progress'); action=t('输入密码','Enter code'); }
       else if(activity.test) kicker+=t(' · 测试',' · test');
+      // 奖都抽走了：入口留着，字换成「已抽完」；不闪不摇，直接是小条
+      const gone=slot&&!activity.locked&&Boolean(activity.soldOut);
+      if(gone){ action=t('去看看','Take a look'); kicker=t('已抽完','All gone')+(activity.test?t(' · 测试',' · test'):''); }
+      node.classList.toggle('is-soldout',gone);
       node.classList.toggle('is-test',Boolean(activity.test));
       node.innerHTML=`<span class="wish-banner-copy"><small>${escapeHtml(kicker)}</small><strong>${escapeHtml(title||kicker)}</strong></span>
         <span class="wish-banner-cta"><span class="wish-banner-cta-text">${escapeHtml(action)}</span><span aria-hidden="true">→</span></span>`;
@@ -191,7 +195,7 @@
   },{threshold:.6}) : null;
   function intro(node){
     const round=roundOf(node);
-    if(introSeen(round)){ if(!introTimers.has(round)) node.classList.add('is-mini'); return; }
+    if(node.classList.contains('is-soldout')||introSeen(round)){ if(!introTimers.has(round)) node.classList.add('is-mini'); return; }
     if(introTimers.has(round)) return;
     node.classList.remove('is-mini');
     // 滑到看得见、而且没有弹窗挡着的时候才开始演；被挡着就过一会儿再看
@@ -384,6 +388,7 @@
       if(activity.test) continue;
       if((activity.items||[]).some(item=>item.voted)) continue;
       if(activity.type==='slot'){
+        if(activity.soldOut) continue;   // 抽完了就不再自动弹
         if(await slotDone(activity.round)) continue;
         if(seq!==request||dialog.open||blocked()||busy) return;
       }
