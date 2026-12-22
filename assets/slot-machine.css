@@ -119,6 +119,9 @@
    纸的颜色跟稀有度走：--slot-paper 纸色、--slot-paper2 纸的深一点的颜色（票根）、--slot-ink 字的颜色。 */
 .slot-card { width:100%; box-sizing:border-box; text-align:center; --slot-paper:#f3ede3; --slot-paper2:#e6dccb; --slot-ink:#3a2a20; --slot-hole:#fffaf4; }
 .slot-card p { margin:0; }
+/* 没中奖的卡：虚线框，不是票 */
+.slot-blank { padding:26px 18px; border:1.5px dashed #d9c8b2; border-radius:16px; background:#fbf6ee; color:#5c4636; }
+.slot-blank .slot-card-prize { color:#3a2a20; }
 .slot-card[data-tier="white"] { --slot-paper:#f4f1ea; --slot-paper2:#e3ded3; --slot-ink:#3a2a20; }
 .slot-card[data-tier="blue"] { --slot-paper:#d6e8ff; --slot-paper2:#b3d3fb; --slot-ink:#123a6b; }
 .slot-card[data-tier="purple"] { --slot-paper:#e6d8fc; --slot-paper2:#cfb8f5; --slot-ink:#3b1f6e; }

@@ -14,7 +14,8 @@
     off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
     off5: { symbol: 'pudding', tier: 'purple' },    // $5 折扣券 → 桂花柿子酒酿布丁奶糕
     free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
-    off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
+    off10: { symbol: 'basque', tier: 'gold' },      // $10 折扣券 → 斑斓芭乐巴斯克
+    none: { symbol: 'rice', tier: 'white' }         // 什么都没有：三个转轮停在不一样的甜品上（见 BLANK_SYMBOLS），不亮颜色
   };
   // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
   const TIER_NAMES = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
@@ -24,6 +25,8 @@
     const chosen = activeTiers && coupon ? activeTiers[coupon.kind] : '';
     return TIER_NAMES.includes(chosen) ? { symbol: base.symbol, tier: chosen } : base;
   };
+  const BLANK_SYMBOLS = ['chiffon', 'rice', 'cookie'];   // 没中奖时三个转轮各停一款，凑不成一排
+  const isBlank = (coupon) => Boolean(coupon) && coupon.kind === 'none';
   const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
   const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
   const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
@@ -179,6 +182,7 @@
     const custom = coupon.hint && (coupon.hint[getUiLang()] || coupon.hint.zh);
     if (custom) return custom;
     if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
+    if (coupon.type === 'none') return t('谢谢参与，下次再来试试手气。', 'Thanks for playing. Better luck next time.');
     if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
     return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
   }
@@ -194,6 +198,20 @@
   }
   // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
+  // 没中奖：不是票，一张虚线框的小卡，写后台填的名称和说明（没填用默认）
+  function blankHtml(coupon, again) {
+    return `
+      <div class="slot-card slot-card--blank" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
+        <div class="slot-blank">
+          <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
+          <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
+        </div>
+        <div class="slot-card-actions">
+          ${again ? `<button type="button" class="slot-button slot-button--primary" data-slot-again>${escapeHtml(t('再摇一次', 'Spin again'))}</button>` : ''}
+          <button type="button" class="slot-button" data-close>${escapeHtml(t('知道了', 'Got it'))}</button>
+        </div>
+      </div>`;
+  }
   function cardHtml(coupon, claimed, note, again) {
     return `
       <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
@@ -275,6 +293,15 @@
     }
 
     function showCard(coupon, claimed, note) {
+      if (isBlank(coupon)) {
+        // 没中奖：标题不换成「恭喜」
+        result.innerHTML = blankHtml(coupon, testing);
+        result.hidden = false;
+        machine.classList.add('is-done');
+        main.hidden = true;
+        setStatus('');
+        return;
+      }
       setCongrats(true);
       result.innerHTML = cardHtml(coupon, claimed, note, testing);
       result.hidden = false;
@@ -297,7 +324,9 @@
     async function init() {
       setSpinEnabled(false);
       const saved = testing ? null : store.get(resultKey(round));
-      if (testing) { /* 直接看还能不能抽 */ } else if (loggedIn()) {
+      if (testing) { /* 直接看还能不能抽 */ }
+      else if (saved && isBlank(saved.coupon)) { showCard(saved.coupon, true); return; }
+      else if (loggedIn()) {
         if (saved && !saved.claimed) return claimPending(saved);
         try {
           const data = await siteApiRequest('/api/slot/coupons');
@@ -395,10 +424,21 @@
         if (!testing) store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
         // 知道抽到什么了：把每个转轮最后一格换成这种奖对应的甜品，停稳时再亮出稀有度的颜色
         const look = lookOf(data.coupon);
-        strips.forEach((strip) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(look.symbol); });
-        machine.dataset.tier = look.tier;
+        const blank = isBlank(data.coupon);
+        strips.forEach((strip, index) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(blank ? BLANK_SYMBOLS[index % BLANK_SYMBOLS.length] : look.symbol); });
+        if (!blank) machine.dataset.tier = look.tier;
         await stopReels(startedAt);
         if (disposed) return;
+        if (blank) {
+          // 没中奖：不掉盒子、不放烟花，中奖的那段声音也停掉
+          stopSound();
+          // 先让人看清三个转轮没对上，再出卡片
+          setStatus(t('差一点点…', 'So close…'));
+          await wait(reduced() ? 0 : 1100);
+          if (disposed) return;
+          showCard(data.coupon, true);
+          return;
+        }
         machine.classList.add('is-won');
         fireConfetti(stage, machine, look.tier);
         box.hidden = false;
