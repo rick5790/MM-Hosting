@@ -155,8 +155,6 @@
   linear-gradient(90deg,var(--slot-paper2) 0 62px,transparent 62px),
   linear-gradient(115deg,var(--slot-paper) 0%,#ffffff 28%,var(--slot-paper) 46%,var(--slot-paper2) 78%,var(--slot-paper) 100%); background-size:auto,240% 100%;
   filter:drop-shadow(0 8px 14px #52350e40) drop-shadow(0 0 14px var(--slot-paper2)); }
-.slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-card-kicker::before { content:'✦ 大奖 · '; }
-body[data-lang="en"] .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-card-kicker::before { content:'✦ TOP PRIZE · '; }
 @media (prefers-reduced-motion:no-preference) {
   .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { animation:slot-ticket-shine 3s linear infinite; }
 }

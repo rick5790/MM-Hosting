@@ -205,7 +205,7 @@
             <span class="slot-ticket-value"><small>${escapeHtml(t('优惠券', 'COUPON'))}</small><b>${escapeHtml(couponValue(coupon))}</b></span>
           </div>
           <div class="slot-ticket-body">
-            <p class="slot-card-kicker">${escapeHtml(t('恭喜抽到', 'You got'))}</p>
+            ${TOP_TIERS.includes(lookOf(coupon).tier) ? `<p class="slot-card-kicker">✦ ${escapeHtml(t('大奖', 'TOP PRIZE'))}</p>` : ''}
             <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
             <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
             <div class="slot-card-code"><small>${escapeHtml(t('兑换码', 'Code'))}</small><strong>${escapeHtml(coupon.code || '')}</strong></div>
