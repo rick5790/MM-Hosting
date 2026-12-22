@@ -123,7 +123,7 @@
     const picks=live.filter(activity=>activity.locked||!isNotice(activity));
     sync(dock,picks.map(activity=>entryFor(dock,activity.round,node=>{
       const slot=activity.type==='slot';
-      let kicker=slot?t('盲盒','Blind box'):t('投票','Poll'), action=slot?t('抽一次','Spin'):t('投一票','Vote');
+      let kicker=slot?t('盲盒','Blind box'):t('投票','Poll'), action=slot?t('试试手气','Try your luck'):t('投一票','Vote');
       let title=activity.title?.[lang]||'';
       if(activity.locked){ kicker=t('测试','Test'); title=t('活动测试中','Testing in progress'); action=t('输入密码','Enter code'); }
       else if(activity.test) kicker+=t(' · 测试',' · test');
