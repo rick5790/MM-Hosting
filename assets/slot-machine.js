@@ -7,17 +7,17 @@
   // 转轮上的图案是 Makkie 自己的甜品：从「层层夹心」页那七张分层立体图里把甜品本体裁出来的小图
   // （assets/images/slot/sym-*.webp，160 像素，每张 6–8KB）。
   const SYMBOLS = ['basque', 'chiffon', 'dubai', 'pudding', 'napoleon', 'rice', 'cookie'];
-  // 抽到什么奖，三个转轮就停在哪款甜品上；越好的奖，转轮格子、礼物盒和券卡的边框颜色越亮眼：
-  // 黄（普通）→ 橙 → 紫 → 金（最好）。对应关系只在这里改。
+  // 抽到什么奖，三个转轮就停在哪款甜品上；颜色分七档，从最普通到最稀有：
+  // 白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。每种奖用哪一档由后台这场活动的设置决定，下面是后台没给时的默认。
   const PRIZE_LOOK = {
-    taste: { symbol: 'pudding', tier: 'yellow' },   // 试吃机会 → 桂花柿子酒酿布丁奶糕
-    off1: { symbol: 'cookie', tier: 'yellow' },     // $1 折扣券 → 金沙双黄胖曲奇
-    off5: { symbol: 'dubai', tier: 'orange' },      // $5 折扣券 → 迪拜糯曲奇
-    free: { symbol: 'napoleon', tier: 'purple' },   // 免费甜品一个 → 开心莓满拿破仑酥
+    taste: { symbol: 'pudding', tier: 'white' },    // 试吃机会 → 桂花柿子酒酿布丁奶糕
+    off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
+    off5: { symbol: 'dubai', tier: 'purple' },      // $5 折扣券 → 迪拜糯曲奇
+    free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
     off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
   };
   // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
-  const TIER_NAMES = ['yellow', 'orange', 'purple', 'gold'];
+  const TIER_NAMES = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
   let activeTiers = null;
   const lookOf = (coupon) => {
     const base = PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
@@ -67,42 +67,53 @@
     return sharedSound;
   }
 
-  // 礼炮：礼物盒掉出来的那一刻，从屏幕左下、右下两角往中间喷彩纸，颜色跟稀有度走，越好的奖喷得越多。
-  // 金色另外带星星，拆开礼物盒时再喷一轮。系统开了减少动态效果时不喷。
+  // 烟花：礼物盒掉出来的那一刻，从老虎机背后往上、往两边炸开，颜色跟稀有度走，越好的奖炸得越多。
+  // 画布垫在机器图的后面，所以彩纸是从机器轮廓外面冒出来的。最稀有的两档带星星，拆开礼物盒时再炸一轮。
+  // 系统开了减少动态效果时不放。
   const CONFETTI = {
-    yellow: { count: 44, colors: ['#f6e27a', '#fff3b0', '#ffffff', '#f2c94c'] },
-    orange: { count: 78, colors: ['#f2994a', '#ffc48a', '#fff1dc', '#e8742a'] },
-    purple: { count: 116, colors: ['#a06be0', '#d2b4ff', '#ffffff', '#ff9ad5', '#7c4ad0'] },
-    gold: { count: 190, colors: ['#ffb800', '#ffd76a', '#fff2b0', '#ffffff', '#d99a00', '#ffe082'], stars: true }
+    white: { count: 40, colors: ['#b9c4d1', '#dfe6ee', '#9aa7b6', '#f1e6d4'] },
+    blue: { count: 62, colors: ['#4a9cf5', '#9cc8ff', '#2f7fe0', '#cfe4ff'] },
+    purple: { count: 86, colors: ['#a06be0', '#d2b4ff', '#7c4ad0', '#f0e4ff'] },
+    orange: { count: 110, colors: ['#f2994a', '#ffc48a', '#e8742a', '#ffe0c2'] },
+    red: { count: 136, colors: ['#e5484d', '#ff9a9e', '#c22b33', '#ffd0d2'] },
+    gold: { count: 170, colors: ['#ffb800', '#ffd76a', '#d99a00', '#ffe082', '#fff2b0'], stars: true },
+    teal: { count: 210, colors: ['#2fd6c3', '#8ff3e6', '#12b3a2', '#c9fff7', '#ffd76a'], stars: true }
   };
-  function fireConfetti(host, tier) {
+  // 最稀有的两档（金、青）拆开礼物盒时再炸一轮
+  const TOP_TIERS = ['gold', 'teal'];
+  function fireConfetti(stage, anchor, tier) {
     const spec = CONFETTI[tier];
-    if (!spec || !host || !host.isConnected) return;
+    if (!spec || !stage || !stage.isConnected || !anchor) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = document.createElement('canvas');
     canvas.className = 'slot-confetti';
     canvas.setAttribute('aria-hidden', 'true');
-    host.appendChild(canvas);
+    stage.insertBefore(canvas, stage.firstChild);
+    const area = stage.getBoundingClientRect(), body = anchor.getBoundingClientRect();
+    const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.scrollHeight);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const width = window.innerWidth, height = window.innerHeight;
+    canvas.style.height = height + 'px';
     canvas.width = width * ratio; canvas.height = height * ratio;
     const ctx = canvas.getContext('2d');
     if (!ctx) { canvas.remove(); return; }
     ctx.scale(ratio, ratio);
+    // 炸点：机器背后、屏幕那个高度的正中
+    const originX = body.left - area.left + body.width / 2;
+    const originY = body.top - area.top + stage.scrollTop + body.height * 0.34;
+    const reach = Math.max(body.width * 0.62, 120);
     const pieces = [];
-    const power = Math.max(9, Math.min(19, height / 46));
     for (let index = 0; index < spec.count; index += 1) {
-      const left = index % 2 === 0;
-      // 左炮朝右上、右炮朝左上，角度和力道各自散开一点
-      const angle = (left ? -Math.PI / 3.1 : -Math.PI + Math.PI / 3.1) + (Math.random() - 0.5) * 0.85;
-      const speed = power * (0.55 + Math.random() * 0.75);
+      // 朝上半圈散开，两侧多一点，这样从机器左右两边冒出来的更明显
+      const side = index % 2 ? 1 : -1;
+      const angle = -Math.PI / 2 + side * (0.25 + Math.random() * 1.2);
+      const speed = (reach / 15) * (0.6 + Math.random() * 0.85);
       pieces.push({
-        x: left ? -8 : width + 8, y: height * (0.86 + Math.random() * 0.1),
+        x: originX + (Math.random() - 0.5) * body.width * 0.3, y: originY + (Math.random() - 0.5) * 20,
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
         size: 5 + Math.random() * 6, spin: (Math.random() - 0.5) * 0.5, turn: Math.random() * Math.PI,
         color: spec.colors[index % spec.colors.length],
         shape: spec.stars && index % 4 === 0 ? 'star' : index % 3 === 0 ? 'dot' : 'strip',
-        delay: Math.random() * 180, life: 1
+        delay: Math.random() * 220, life: 1
       });
     }
     const star = (size) => {
@@ -123,9 +134,9 @@
       let alive = 0;
       for (const piece of pieces) {
         if (elapsed < piece.delay) { alive += 1; continue; }
-        piece.vy += 0.34 * step; piece.vx *= Math.pow(0.992, step);
+        piece.vy += 0.2 * step; piece.vx *= Math.pow(0.985, step); piece.vy *= Math.pow(0.992, step);
         piece.x += piece.vx * step; piece.y += piece.vy * step; piece.turn += piece.spin * step;
-        if (elapsed > 1700) piece.life -= 0.022 * step;
+        if (elapsed > 1500) piece.life -= 0.02 * step;
         if (piece.life <= 0 || piece.y > height + 30) continue;
         alive += 1;
         ctx.save();
@@ -164,6 +175,9 @@
 
   function couponLabel(coupon) { return coupon.label?.[getUiLang()] || coupon.label?.zh || ''; }
   function couponHint(coupon) {
+    // 后台给这种奖写了说明就用后台的，没写用下面的默认
+    const custom = coupon.hint && (coupon.hint[getUiLang()] || coupon.hint.zh);
+    if (custom) return custom;
     if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
     if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
     return t('下单时选用，自提时找 Makkie 领试吃。', 'Pick it at checkout, then ask Makkie for your tasting at pickup.');
@@ -174,15 +188,30 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // 这张券的卡片：抽完当场看到的，和再次打开弹窗看到的是同一张。
+  // 票根上竖着写的那个大字：这张券值多少
+  function couponValue(coupon) {
+    if (coupon.type === 'amount') return `$${Number(coupon.amount) || ''}`;
+    if (coupon.type === 'free') return t('免单', 'FREE');
+    return t('试吃', 'TASTE');
+  }
+  // 这张券的样子：一张撕下来的票——左边是票根（面值、条码），中间一道打孔线，右边是内容。
+  // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
   function cardHtml(coupon, claimed, note) {
     return `
       <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
-        <p class="slot-card-kicker">${escapeHtml(t('恭喜抽到', 'You got'))}</p>
-        <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
-        <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
-        <div class="slot-card-code"><small>${escapeHtml(t('兑换码', 'Code'))}</small><strong>${escapeHtml(coupon.code || '')}</strong></div>
-        <p class="slot-card-expiry">${escapeHtml(t('有效期至', 'Valid until'))} ${escapeHtml(formatDay(coupon.expiresAt))}</p>
+        <div class="slot-ticket">
+          <div class="slot-ticket-stub" aria-hidden="true">
+            <span class="slot-ticket-bars"></span>
+            <span class="slot-ticket-value"><small>${escapeHtml(t('优惠券', 'COUPON'))}</small><b>${escapeHtml(couponValue(coupon))}</b></span>
+          </div>
+          <div class="slot-ticket-body">
+            <p class="slot-card-kicker">${escapeHtml(t('恭喜抽到', 'You got'))}</p>
+            <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
+            <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
+            <div class="slot-card-code"><small>${escapeHtml(t('兑换码', 'Code'))}</small><strong>${escapeHtml(coupon.code || '')}</strong></div>
+            <p class="slot-card-expiry">${escapeHtml(t('有效期至', 'Valid until'))} ${escapeHtml(formatDay(coupon.expiresAt))}</p>
+          </div>
+        </div>
         <p class="slot-card-note" data-slot-note>${escapeHtml(note || (claimed
           ? t('已经放进「我的」→ 优惠券。', 'Saved to My account → Coupons.')
           : t('请截图保存兑换码。登录后会自动放进「我的」，也可以以后在「我的」里输入。', 'Screenshot this code. Sign in and it is added to your account, or enter it later under My account.')))}</p>
@@ -227,6 +256,7 @@
       <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button></div>`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
+    const stage = dialog.querySelector('.slot-stage');
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
     const result = dialog.querySelector('[data-slot-result]');
@@ -273,7 +303,8 @@
         if (disposed) return;
         if (!state.remaining) { main.hidden = true; return setStatus(t('这期盲盒已经抽完了，下次早点来。', 'This round is all gone. Come earlier next time.')); }
         if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
-        setStatus(t(`还剩 ${state.remaining} 个盲盒`, `${state.remaining} ${state.remaining === 1 ? 'box' : 'boxes'} left`));
+        // 还剩几个不告诉顾客（后台自己看得到）
+        setStatus('');
         setSpinEnabled(true);
       } catch (error) {
         if (!disposed) { main.hidden = true; setStatus(error.message); }
@@ -344,7 +375,7 @@
         await stopReels(startedAt);
         if (disposed) return;
         machine.classList.add('is-won');
-        fireConfetti(dialog, look.tier);
+        fireConfetti(stage, machine, look.tier);
         box.hidden = false;
         box.dataset.coupon = '1';
         box._slot = data;
@@ -368,7 +399,7 @@
         const data = box._slot;
         box._slot = null;
         box.classList.add('is-open');
-        if (lookOf(data.coupon).tier === 'gold') fireConfetti(dialog, 'gold');
+        if (TOP_TIERS.includes(lookOf(data.coupon).tier)) fireConfetti(stage, machine, lookOf(data.coupon).tier);
         setTimeout(() => { if (!disposed) showCard(data.coupon, Boolean(data.claimed)); }, reduced() ? 0 : 380);
         return;
       }

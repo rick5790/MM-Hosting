@@ -83,11 +83,17 @@
     }catch{}
     return out.slice(0,12);
   }
+  // 这台设备 / 这个账号已经抽过的盲盒期号。投票是否投过直接看后台给的 voted
+  const drawnRounds=new Set();
+  const finished=activity=>activity.type==='poll' ? (activity.items||[]).some(item=>item.voted)
+    : activity.type==='slot' ? drawnRounds.has(activity.round) : false;
   const isNotice=activity=>activity.type==='announcement';
   const shows=activity=>{
     const lang=getUiLang();
     if(activity.endsAt && Date.now()>=activity.endsAt) return false;
     if(activity.locked) return true;
+    // 已经投过票、已经抽过盲盒的，首屏不再放这个入口（弹窗正开着的那个先留着，关掉再收）
+    if(finished(activity) && !(dialog.open && poll?.round===activity.round)) return false;
     if(isNotice(activity)) return Boolean(activity.title?.[lang] || activity.note?.[lang]);
     if(activity.type==='slot') return Boolean(window.MakkieSlot);
     return Boolean(activity.items?.length);
@@ -116,7 +122,10 @@
     sync(barDock,live.filter(activity=>isNotice(activity)&&!activity.locked).map(activity=>entryFor(barDock,activity.round,node=>{
       const kicker=t('公告','Notice')+(activity.test?t(' · 测试',' · test'):''), title=activity.title?.[lang]||'', note=activity.note?.[lang]||'';
       node.classList.add('is-bar');
-      node.innerHTML=`<small>${escapeHtml(kicker)}</small>${title?`<strong>${escapeHtml(title)}</strong>`:''}${note?`<span class="wish-bar-note">${escapeHtml(note)}</span>`:''}`;
+      const copy=`${title?`<strong>${escapeHtml(title)}</strong>`:''}${note?`<span class="wish-bar-note">${escapeHtml(note.replace(/\s*\n+\s*/g,' '))}</span>`:''}`;
+      // 「公告」小标签固定在左边，标题和内容放在后面的窗口里：放得下就按后台设的对齐（居中或靠左），放不下就自动横向滚动
+      node.innerHTML=`<small>${escapeHtml(kicker)}</small><span class="wish-bar-window"><span class="wish-bar-run"><span class="wish-bar-copy">${copy}</span></span></span>`;
+      node.dataset.align=activity.typography?.titleAlign==='left'?'left':'center';
       node.setAttribute('aria-label',[kicker,title,note].filter(Boolean).join('，'));
     })));
     // 还没输密码的测试活动（不管哪种）也放在首屏，只露一个「测试」入口
@@ -134,9 +143,32 @@
     })));
     dock.classList.toggle('is-multi',picks.length>1);
     placeBar();
+    fitBars();
     placeDock();
     [...dock.children].forEach(intro);
   }
+  // 公告太长、一行放不下时自动滚动：把内容接上一份自己，匀速往左走，走完一份正好接上，看不出接缝。
+  // 速度按长度算，约每秒 42 像素。放得下的不滚。系统开了减少动态效果时不滚，末尾用省略号。
+  function fitBars(){
+    for(const node of barDock.children){
+      const view=node.querySelector('.wish-bar-window'), run=node.querySelector('.wish-bar-run'), copy=node.querySelector('.wish-bar-copy');
+      if(!view||!run||!copy) continue;
+      run.querySelectorAll('.wish-bar-copy[aria-hidden]').forEach(extra=>extra.remove());
+      node.classList.remove('is-marquee');
+      run.style.removeProperty('--wish-bar-seconds');
+      const over=copy.scrollWidth>view.clientWidth+1;
+      if(!over||window.matchMedia('(prefers-reduced-motion: reduce)').matches){ node.classList.toggle('is-clipped',over); continue; }
+      node.classList.remove('is-clipped');
+      const twin=copy.cloneNode(true);
+      twin.setAttribute('aria-hidden','true');
+      run.append(twin);
+      run.style.setProperty('--wish-bar-seconds',Math.max(8,Math.round((copy.scrollWidth+48)/42))+'s');
+      node.classList.add('is-marquee');
+    }
+  }
+  window.addEventListener('resize',fitBars);
+  if(document.fonts?.ready) document.fonts.ready.then(fitBars).catch(()=>{});
+
   // 横条紧贴导航条下沿。导航条的高度随屏幕和滚动状态变，所以量出来再放。
   function placeBar(){
     if(barDock.hidden) return;
@@ -201,7 +233,15 @@
     }
   }
   // 第一次进来弹窗会自动打开；关掉后入口还在屏幕里就接着演
-  dialog.addEventListener('close',()=>setTimeout(tryIntro,250));
+  dialog.addEventListener('close',()=>{
+    // 刚投完票 / 刚抽完：关掉弹窗时把对应的入口收掉
+    const closed=poll;
+    if(closed?.type==='slot'){
+      try{ if(localStorage.getItem('makkie.slot.result.'+closed.round)) drawnRounds.add(closed.round); }catch{}
+    }
+    renderEntries();
+    setTimeout(tryIntro,250);
+  });
   new MutationObserver(()=>{ renderEntries(); if(dialog.open) render(); })
     .observe(document.body,{attributes:true,attributeFilter:['data-lang']});
   // 参加人数由后台按账号去重后给出；后台没给时整行不显示，不拿票数冒充人数
@@ -288,8 +328,15 @@
   // 盲盒抽过没有：这台设备存着抽奖结果就算抽过；否则问后台这个账号 / 这台设备还剩几次
   async function slotDone(round){
     try{ if(localStorage.getItem('makkie.slot.result.'+round)) return true; }catch{}
+    // 登录着：这一期已经有券了就算抽过（一个账号每期只留一张）
+    if(siteState.auth?.user){
+      try{
+        const mine=await siteApiRequest('/api/slot/coupons');
+        if((mine?.coupons||[]).some(coupon=>Number(coupon.round)===Number(round))) return true;
+      }catch{}
+    }
     try{
-      const state=await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}`);
+      const state=await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${codeOf(round)?`&test=${encodeURIComponent(codeOf(round))}`:''}`);
       return Boolean(state) && Number(state.left)===0;
     }catch{ return false; }
   }
@@ -326,6 +373,11 @@
     const deadline=[data.nextStartsAt,...list.map(activity=>activity.endsAt)].filter(time=>time>now).sort((a,b)=>a-b)[0];
     if(deadline) timer=setTimeout(()=>load(null,true),Math.min(2147483647,deadline-now+50));
     renderEntries();
+    // 盲盒抽过没有要问一下后台（或看这台设备存的结果），问到了再把入口收掉
+    for(const activity of list){
+      if(activity.type!=='slot'||activity.locked||drawnRounds.has(activity.round)) continue;
+      slotDone(activity.round).then(done=>{ if(done && seq===request){ drawnRounds.add(activity.round); renderEntries(); } });
+    }
     const live=list.filter(shows);
     if(dialog.open){
       const still=live.find(activity=>activity.round===poll?.round);
@@ -339,7 +391,10 @@
     }
     if(!auto||!live.length||dialog.open||blocked()||busy) return;
     // 这期已经自动弹过、已经投过票、已经抽过盲盒的，都不再自动弹窗；入口还在，想看随时点。一次只弹一个
-    for(const activity of live){
+    // 自动弹窗的先后：进行中的团购弹窗最优先（index.html 里先弹它，它开着的时候这里不弹）；
+    // 然后是盲盒，再是投票，最后是公告。同一种里新的在前。
+    const rank=activity=>activity.type==='slot'?0:activity.type==='poll'?1:2;
+    for(const activity of [...live].sort((a,b)=>rank(a)-rank(b))){
       try{ if(localStorage.getItem('makkie.wish.shown.'+activity.round)) continue; }catch{ return; }
       // 测试中的活动不自动弹：没密码的人弹了也没用，测试的人自己会点
       if(activity.test) continue;

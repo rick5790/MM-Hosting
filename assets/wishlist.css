@@ -64,12 +64,24 @@
   text-align:left; animation:none;
 }
 .wish-entry.is-bar small { padding:.16rem .6rem; font-size:.64rem; }
-.wish-entry.is-bar strong { flex:none; max-width:46%; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.wish-entry.is-bar .wish-bar-note {
-  min-width:0; font-size:13.5px; line-height:1.35; color:#ecd9b4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
+/* 标题和内容的窗口：放得下时跟着内容宽（整条居中或靠左），放不下时占满剩下的宽度、里面的内容横向滚动 */
+.wish-entry.is-bar .wish-bar-window { flex:0 1 auto; min-width:0; overflow:hidden; }
+.wish-entry.is-bar .wish-bar-run { display:inline-flex; align-items:baseline; white-space:nowrap; }
+.wish-entry.is-bar .wish-bar-copy { display:inline-flex; align-items:baseline; gap:10px; white-space:nowrap; }
+.wish-entry.is-bar strong { flex:none; max-width:none; font-size:14px; white-space:nowrap; }
+.wish-entry.is-bar .wish-bar-note { font-size:13.5px; line-height:1.35; color:#ecd9b4; white-space:nowrap; }
+.wish-entry.is-bar[data-align="left"]:not([hidden]) { justify-content:flex-start; }
+.wish-entry.is-bar.is-marquee .wish-bar-window, .wish-entry.is-bar.is-clipped .wish-bar-window { flex:1 1 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent); mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 22px),transparent); }
+.wish-entry.is-bar.is-marquee .wish-bar-copy { padding-right:48px; }
+.wish-entry.is-bar.is-marquee .wish-bar-run { animation:wishBarRun var(--wish-bar-seconds,14s) linear infinite; will-change:transform; }
+.wish-entry.is-bar.is-marquee:hover .wish-bar-run, .wish-entry.is-bar.is-marquee:focus-visible .wish-bar-run { animation-play-state:paused; }
+.wish-entry.is-bar.is-clipped .wish-bar-window { -webkit-mask-image:none; mask-image:none; }
+.wish-entry.is-bar.is-clipped .wish-bar-run, .wish-entry.is-bar.is-clipped .wish-bar-copy { display:block; overflow:hidden; text-overflow:ellipsis; }
+.wish-entry.is-bar.is-clipped strong { margin-right:10px; }
+@keyframes wishBarRun { to { transform:translateX(-50%); } }
 @media (max-width:600px) {
-  .wish-entry.is-bar:not([hidden]) { padding:7px 12px; gap:8px; justify-content:flex-start; }
+  .wish-entry.is-bar:not([hidden]) { padding:7px 12px; gap:8px; }
   .wish-entry.is-bar strong { font-size:13.5px; }
   .wish-entry.is-bar .wish-bar-note { font-size:13px; }
 }
