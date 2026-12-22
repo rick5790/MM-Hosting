@@ -265,7 +265,17 @@
     const setStatus = (text) => { status.textContent = text || ''; };
     const setSpinEnabled = (enabled) => dialog.querySelectorAll('[data-slot-spin]').forEach((button) => { button.disabled = !enabled; });
 
+    // 抽到之后弹窗上面的标题和说明换成一句「恭喜」；测试模式再摇一次时换回原来的
+    const headTitle = dialog.querySelector('.wish-head h2');
+    const headNote = dialog.querySelector('.wish-head p');
+    const headTitleHtml = headTitle ? headTitle.innerHTML : '';
+    function setCongrats(on) {
+      if (headTitle) { if (on) headTitle.textContent = t('恭喜', 'Congrats'); else headTitle.innerHTML = headTitleHtml; }
+      if (headNote) headNote.hidden = on;
+    }
+
     function showCard(coupon, claimed, note) {
+      setCongrats(true);
       result.innerHTML = cardHtml(coupon, claimed, note, testing);
       result.hidden = false;
       machine.classList.add('is-done');
@@ -356,6 +366,7 @@
 
     // 测试模式：收起券，机器回到没摇之前的样子，再问一次后台还能不能抽
     function again() {
+      setCongrats(false);
       result.hidden = true;
       result.innerHTML = '';
       machine.classList.remove('is-done', 'is-won');
