@@ -57,6 +57,21 @@
   };
 
   // 手机号：去掉空格、横线、括号后 7–15 位数字，可带 + 国家码。
+  // 美国号码边输边补成 626-555-0100。带 + 的国际号码、1 或 0 开头的（国内手机号、带国家码的）、超过 10 位的不动，
+  // 免得把别国号码切错；存的时候横杠本来就会去掉。
+  var formatPhoneInput = function (input) {
+    var old = input.value, digits = old.replace(/[\s\-().]/g, '');
+    if (!/^\d*$/.test(digits)) return;
+    var us = /^[2-9]\d{0,9}$/.test(digits);
+    var next = !us ? digits : digits.slice(0, 3) + (digits.length > 3 ? '-' + digits.slice(3, 6) : '')
+      + (digits.length > 6 ? '-' + digits.slice(6) : '');
+    if (next === old) return;
+    var end = input.selectionEnd == null ? old.length : input.selectionEnd;
+    var before = old.slice(0, end).replace(/\D/g, '').length;
+    input.value = next;
+    var caret = before + (us && before > 3 ? 1 : 0) + (us && before > 6 ? 1 : 0);
+    if (document.activeElement === input) input.setSelectionRange(caret, caret);
+  };
   var parsePhone = function (raw) {
     var digits = String(raw || '').trim().replace(/[\s\-().]/g, '');
     return /^\+?\d{7,15}$/.test(digits) ? digits : '';
@@ -504,6 +519,7 @@
       var input = event.target.closest('[data-acct-input]');
       if (!input || !body.__acct) return;
       var name = input.getAttribute('data-acct-input');
+      if (name === 'phone' && !event.isComposing) formatPhoneInput(input);
       body.__acct.values[name] = input.value;
       // 已经报错的那一栏，改对了就立刻收起提示。
       var box = body.querySelector('[data-acct-field="' + name + '"]');

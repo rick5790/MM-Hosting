@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261222-clearbar">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261222-pagelock">
 <link rel="stylesheet" href="assets/slot-machine.css?v=20261222-skip">
 <link rel="stylesheet" href="assets/coupons.css?v=20261222-pop">
 <meta name="site-version" content="7.8">
@@ -29,7 +29,8 @@
 <meta name="twitter:description" content="Makkie Mua（MakkieMua）手作创意甜品首页。浏览 Los Angeles 与 Orange County 本周预订、巴斯克、胖曲奇、戚风夹心、米布丁与创意甜品。">
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
-<script src="assets/account-auth.js?v=20261221-kind-switch"></script>
+<script src="assets/page-lock.js?v=20261222-lock"></script>
+<script src="assets/account-auth.js?v=20261222-autofill"></script>
 <script src="assets/order-history.js?v=20261220-two-groups"></script>
 <script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks2">
@@ -6373,14 +6374,14 @@ const CAKE_FLAVOR_EN = {
 };
 const CAKE_COPY = {
   zh: {
-    title: '蛋糕询单', leadTime: '整糕至少提前 2 周预定 · 仅自提', size: '六寸',
+    title: '蛋糕询单', leadTime: '整糕至少提前 2 周预定 · 仅尔湾自提', size: '六寸',
     singleFlavor: '单一口味', singleHeading: '这款为单一口味 · 一次尝到四层', chooseFlavor: '选择口味',
     notice: '请至少<strong>提前 2 周</strong>预定，蛋糕<strong>仅支持自提</strong>。',
     back: '返回', nextDate: '下一步：选自提日期', nextReview: '下一步：确认询单',
     chooseDate: '选择自提日期', earliest: '最早', previousMonth: '上个月', nextMonth: '下个月',
     weekdays: ['日', '一', '二', '三', '四', '五', '六'],
     booked: '该日已有蛋糕预定', loadingDates: '正在读取可预定日期', unavailable: '该日期不可预定',
-    availability: '灰色日期不可预定；已有蛋糕预定的日期会自动锁定。',
+    availability: '灰色日期不可预定',
     preferredTime: '期望自提时间（选填）', timePlaceholder: '例：下午 2-3 点',
     review: '确认询单', cake: '蛋糕', flavor: '口味', pickupDate: '自提日期',
     time: '期望时间', unspecified: '未指定', total: '合计',
@@ -6401,14 +6402,14 @@ const CAKE_COPY = {
     statusLabels: { pending: '待确认', confirmed: '已确认', making: '制作中', ready: '待取货', completed: '已完成', cancelled: '已取消' }
   },
   en: {
-    title: 'Whole Cake Inquiry', leadTime: 'At least 2 weeks’ notice · Pickup only', size: '6-inch',
+    title: 'Whole Cake Inquiry', leadTime: 'At least 2 weeks’ notice · Irvine pickup only', size: '6-inch',
     singleFlavor: 'Signature flavor', singleHeading: 'One signature flavor · Four layers in every slice', chooseFlavor: 'Choose a flavor',
     notice: 'Please inquire at least <strong>2 weeks ahead</strong>. Cakes are <strong>pickup only</strong>.',
     back: 'Back', nextDate: 'Next: Pickup date', nextReview: 'Next: Review inquiry',
     chooseDate: 'Choose a pickup date', earliest: 'Earliest pickup:', previousMonth: 'Previous month', nextMonth: 'Next month',
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     booked: 'A cake is already booked for this date', loadingDates: 'Loading available dates', unavailable: 'This date is unavailable',
-    availability: 'Gray dates are unavailable. Dates with an existing cake booking are automatically blocked.',
+    availability: 'Gray dates are unavailable',
     preferredTime: 'Preferred pickup time (optional)', timePlaceholder: 'e.g. 2–3 PM',
     review: 'Review your inquiry', cake: 'Cake', flavor: 'Flavor', pickupDate: 'Pickup date',
     time: 'Preferred time', unspecified: 'Not specified', total: 'Total',
@@ -7818,8 +7819,8 @@ document.addEventListener('makkie:collectionready', () => {
 });
 applyBilingualLanguage(bilingualLanguage);
 </script>
-<script src="assets/coupons.js?v=20261222-pop"></script>
+<script src="assets/coupons.js?v=20261222-autofill"></script>
 <script src="assets/slot-machine.js?v=20261222-skip"></script>
-<script src="assets/wishlist.js?v=20261222-testloop"></script>
+<script src="assets/wishlist.js?v=20261222-pagelock"></script>
 </body>
 </html>

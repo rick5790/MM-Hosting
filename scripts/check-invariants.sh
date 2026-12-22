@@ -323,11 +323,16 @@ want assets/subpages.css '.story-page{padding:2.2rem 1.5rem 6.2rem;background:va
 want assets/subpages.css '.contact-page{padding:1.5rem 1.5rem 5rem;background:var(--bg);position:relative;}' \
   '联系我们少了 position:relative，彩蛋会飞到整页右下角'
 
-# ---------- 官网投票弹窗背景滚动 ----------
-want assets/wishlist.css 'html.wish-scroll-locked body' \
-  '投票弹窗在手机浏览器打开时失去固定背景样式'
-want assets/wishlist.js "dialog.addEventListener('close', restoreWishScroll)" \
-  '通过系统关闭投票弹窗后无法恢复页面位置'
+# ---------- 弹出层开着时钉住背后的页面 ----------
+# iOS 上只用 overflow:hidden 锁不住，桌面 Chrome 看不出来（FIX-20261222-02）。全站统一由 page-lock.js 负责。
+want assets/page-lock.js 'html.page-scroll-locked body{position:fixed;' \
+  '弹出层开着时背后的页面没有钉住，iPhone 上手指一划滚的是后面'
+want assets/page-lock.js "window.scrollTo({ top, behavior: 'instant' })" \
+  '关掉弹出层后页面回不到原来的位置'
+for html in index.html shop.html collection.html contact.html instagram.html intro.html layers.html privacy.html terms.html; do
+  want "$html" 'assets/page-lock.js?v=' \
+    '这一页没有加载 page-lock.js，弹窗和抽屉打开时背后的页面会跟着滑'
+done
 want assets/wishlist.css '.wish-head { flex-shrink:0;' \
   '投票弹窗标题区又能被长列表压扁，副标题会被截掉'
 

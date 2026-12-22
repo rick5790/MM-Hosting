@@ -121,13 +121,6 @@ nav:not(.is-engaged) + .wish-bar-dock .wish-entry.is-bar { text-shadow:0 1px 6px
   29%,63% { transform:rotate(0) scale(1.02); }
 }
 @keyframes wishEntryFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px); } }
-html.wish-scroll-locked { overflow:hidden; overscroll-behavior:none; }
-html.wish-scroll-locked body {
-  position:fixed;
-  inset:var(--wish-scroll-top, 0px) 0 auto;
-  width:100%;
-  overflow:hidden;
-}
 .wish-dialog {
   margin:auto; padding:0; width:min(440px,94vw); max-width:94vw;
   max-height:86vh; max-height:86dvh; background:#fffbf4; color:#392416;

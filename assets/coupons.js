@@ -54,6 +54,7 @@
 
   // 钱包里现在展开的是哪张券；用过的那一栏开没开
   let openPass = null;
+  let redeemDraft = '';   // 兑换失败后重画这一栏时，留住刚才输的码
   let spentOpen = false;
   // 稀有度七档；后台没给颜色（老版本后台）时按奖的种类用默认
   const TIERS = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
@@ -106,17 +107,17 @@
     const rest = live.length > 1 ? `<button type="button" class="coupon-stack-rest" data-coupon-pass-all aria-label="${esc(t('收起，看全部优惠券', 'Back to all coupons'))}">
           <span class="coupon-stack-pile" aria-hidden="true">${live.slice(0, 4).map((coupon) => `<i data-tier="${tierOf(coupon)}"></i>`).join('')}</span>
           <span>${esc(t(`全部 ${live.length} 张`, `All ${live.length}`))}</span></button>` : '';
-    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('没有可用的优惠券了。', 'No coupons left to use.'))}</p>` : '')}
+    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('暂无可用优惠券', 'No coupons available'))}</p>` : '')}
         ${spent.length ? `<button type="button" class="coupon-spent-toggle" data-coupon-spent-toggle aria-expanded="${spentOpen}">${esc(spentOpen ? t('收起已使用的券', 'Hide used coupons') : t('查看已使用的券', 'See used coupons'))}（${spent.length}）</button>
         <ul class="coupon-list coupon-spent" ${spentOpen ? '' : 'hidden'}>${spentRows}</ul>` : ''}`.trim();
     return `
       <section class="coupon-box" data-coupon-box>
         <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
-        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
+        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('暂无可用优惠券', 'No coupons available'))}</p>`}
         ${redeemOpen ? `
         <form class="coupon-redeem" data-coupon-redeem novalidate>
           <div class="coupon-redeem-row">
-            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" placeholder="MK-XXXX-XXXX" aria-label="${esc(t('兑换码', 'Coupon code'))}">
+            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(redeemDraft)}" placeholder="MK-XXXX-XXXX" aria-label="${esc(t('兑换码', 'Coupon code'))}">
             <button type="submit">${esc(t('兑换', 'Redeem'))}</button>
           </div>
           <p class="coupon-redeem-message ${redeemOk ? 'is-ok' : ''}" role="status" aria-live="polite">${esc(redeemMessage)}</p>
@@ -181,13 +182,40 @@
       const data = await env.request('/api/slot/claim', { method: 'POST', body: { code } });
       coupons = Array.isArray(data.coupons) ? data.coupons : coupons;
       redeemOk = true;
+      redeemDraft = '';
       redeemMessage = t(`已领取：${label(data.coupon)}`, `Added: ${label(data.coupon)}`);
     } catch (error) {
       redeemOk = false;
+      redeemDraft = code;
       redeemMessage = error.message || t('兑换失败，请再试一次。', 'Could not redeem. Please try again.');
     }
     changed();
   }
+
+  // 兑换码边输边补成 MK-XXXX-XXXX：开头的 MK- 和横杠自动有，小写转大写，整个码粘进来也认
+  function formatCodeInput(input) {
+    const alnum = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const strip = (raw, bare) => {
+      let body = raw.startsWith('MK') && !(bare && raw.length === 8) ? raw.slice(2) : raw;
+      if (body.length > 8 && body.startsWith('MK')) body = body.slice(2);   // 已经有 MK- 又粘了一个带 MK- 的完整码
+      return body;
+    };
+    const old = input.value;
+    const body = strip(alnum(old), !/^\s*MK-/i.test(old)).slice(0, 8);
+    const tail = alnum(old.slice(input.selectionEnd ?? old.length)).length;   // 光标后面还有几个字符，改完按它放回去
+    const next = `MK-${body.slice(0, 4)}${body.length > 4 ? `-${body.slice(4)}` : ''}`;
+    if (next === old) return;
+    input.value = next;
+    const before = Math.max(0, body.length - tail);
+    const caret = 3 + before + (before > 4 ? 1 : 0);
+    if (document.activeElement === input) input.setSelectionRange(caret, caret);
+  }
+  const codeInput = (event) => (event.target.id === 'couponCodeInput' ? event.target : null);
+  document.addEventListener('input', (event) => { const input = codeInput(event); if (input && !event.isComposing) formatCodeInput(input); });
+  document.addEventListener('compositionend', (event) => { const input = codeInput(event); if (input) formatCodeInput(input); });
+  document.addEventListener('focusin', (event) => { const input = codeInput(event); if (input && !input.value) formatCodeInput(input); });
+  // 什么都没输就离开：把自动补的 MK- 收掉，露出格式提示
+  document.addEventListener('focusout', (event) => { const input = codeInput(event); if (input && input.value === 'MK-') input.value = ''; });
 
   document.addEventListener('submit', (event) => {
     const form = event.target.closest && event.target.closest('[data-coupon-redeem]');

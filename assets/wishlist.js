@@ -10,7 +10,6 @@
   // list：后台给的全部进行中的活动；poll：弹窗里正开着的那一个
   let list=[], poll, timer, busy=false, login=false, loginRound=null, request=0;
   let showingInvitation = false;
-  let lockedScrollY = null;
   let slotCleanup = null;
 
   // 这台设备的匿名编号：只用来让后台数「多少人看过」，不含任何个人信息
@@ -36,32 +35,17 @@
       .then(()=>{ try{localStorage.setItem(key,'1');}catch{} }).catch(()=>{});
   }
   function showWishDialog() {
-    const root = document.documentElement;
-    const scrollY = window.scrollY;
     dialog.showModal();
-    lockedScrollY = scrollY;
-    root.style.setProperty('--wish-scroll-top', `-${scrollY}px`);
-    root.classList.add('wish-scroll-locked');
+    window.MakkiePageLock?.sync();   // 背后的页面由 assets/page-lock.js 统一钉住
     if(showingInvitation) dialog.querySelector('[data-wish-enter]').focus({preventScroll:true});
     reportSeen();
   }
 
-  function restoreWishScroll() {
-    if(lockedScrollY === null || dialog.open) return;
-    const root = document.documentElement;
-    const scrollY = lockedScrollY;
-    lockedScrollY = null;
-    root.classList.remove('wish-scroll-locked');
-    root.style.removeProperty('--wish-scroll-top');
-    window.scrollTo({top:scrollY,behavior:'instant'});
-  }
-
   function closeWishDialog() {
     dialog.close();
-    restoreWishScroll();
+    window.MakkiePageLock?.sync();
   }
 
-  dialog.addEventListener('close', restoreWishScroll);
   dialog.addEventListener('touchmove', event => {
     if(!event.target.closest('.wish-list,.wish-head,.slot-stage') && event.cancelable) event.preventDefault();
   }, {passive:false});
