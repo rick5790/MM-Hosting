@@ -79,6 +79,8 @@
     const loggedIn = () => Boolean(siteState.auth?.user);
     let busy = false;
     let disposed = false;
+    // 测试模式的活动：后台要看到测试密码才给名额、才让抽
+    const testQuery = ctx.testCode ? `&test=${encodeURIComponent(ctx.testCode)}` : '';
 
     dialog.classList.add('wish-slot');
     dialog.innerHTML = `
@@ -139,7 +141,7 @@
         return;
       }
       try {
-        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}`);
+        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`);
         if (disposed) return;
         if (!state.remaining) { main.hidden = true; return setStatus(t('这期盲盒已经抽完了，下次早点来。', 'This round is all gone. Come earlier next time.')); }
         if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
@@ -179,7 +181,7 @@
       startReels();
       try {
         const [data] = await Promise.all([
-          siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId() } }),
+          siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } }),
           wait(reduced() ? 0 : 900)
         ]);
         if (disposed) return;

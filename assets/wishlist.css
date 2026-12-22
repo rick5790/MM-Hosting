@@ -1,12 +1,13 @@
 /* 首页活动入口：悬在首屏字标和标语之间。配色、描边跟预定卡片一套；点开是弹窗。
    展开（每期第一次看到时）→ .is-attn 闪一下、摇一摇 → .is-mini 收成小条留在原处。 */
+.wish-entry-dock[hidden] { display:none; }
 .wish-entry-dock {
   position:absolute; left:0; right:0; z-index:2; bottom:clamp(3.4rem,6vw,5.4rem);
-  display:flex; justify-content:center; padding:0 14px; pointer-events:none;
+  display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px; padding:0 14px; pointer-events:none;
 }
 /* wishlist.js 量出字标和标语之间的中点后加 is-placed：改用 top 定位，自身上移一半 */
 .wish-entry-dock.is-placed { bottom:auto; transform:translateY(-50%); }
-#wishEntry:not([hidden]) {
+.wish-entry:not([hidden]) {
   position:relative; overflow:hidden; pointer-events:auto;
   display:flex; align-items:center; justify-content:space-between; gap:14px;
   box-sizing:border-box; max-width:min(100%,560px); padding:12px 14px 12px 18px;
@@ -16,50 +17,81 @@
   box-shadow:inset 0 0 0 4px #ffffff0a,0 10px 28px #2b190a47;
   transition:padding .5s cubic-bezier(.2,.8,.2,1),gap .5s cubic-bezier(.2,.8,.2,1),border-width .5s,box-shadow .5s;
 }
-#wishEntry .wish-banner-copy { display:flex; align-items:center; gap:12px; min-width:0; }
-#wishEntry small {
+.wish-entry .wish-banner-copy { display:flex; align-items:center; gap:12px; min-width:0; }
+.wish-entry small {
   flex:none; padding:.28rem .8rem; border:1px solid #a8834d; border-radius:2rem;
   font:600 .7rem/1.4 Inter,sans-serif; letter-spacing:.11em; color:#f1d095; white-space:nowrap;
   transition:padding .5s,font-size .5s;
 }
-#wishEntry strong {
+.wish-entry strong {
   min-width:0; max-width:22em; font-size:17px; font-weight:700; line-height:1.35; color:#ffe9bd; overflow-wrap:anywhere;
   transition:font-size .5s cubic-bezier(.2,.8,.2,1),max-width .5s cubic-bezier(.2,.8,.2,1);
 }
-#wishEntry .wish-banner-cta {
+.wish-entry .wish-banner-cta {
   flex:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 16px;
   border-radius:999px; background:#ffe5ae; color:#3a2210; font-size:14px; font-weight:700; white-space:nowrap;
   transition:min-height .5s,padding .5s,gap .5s,font-size .5s;
 }
-#wishEntry .wish-banner-cta-text { display:inline-block; max-width:8em; overflow:hidden; transition:max-width .5s cubic-bezier(.2,.8,.2,1),opacity .3s; }
-#wishEntry:focus-visible { outline:3px solid #ffe5ae; outline-offset:3px; }
-@media (hover:hover) and (pointer:fine) { #wishEntry:hover .wish-banner-cta { background:#fff1cf; } }
+.wish-entry .wish-banner-cta-text { display:inline-block; max-width:8em; overflow:hidden; transition:max-width .5s cubic-bezier(.2,.8,.2,1),opacity .3s; }
+.wish-entry:focus-visible { outline:3px solid #ffe5ae; outline-offset:3px; }
+@media (hover:hover) and (pointer:fine) { .wish-entry:hover .wish-banner-cta { background:#fff1cf; } }
 
 /* 收起后的小条：标签 + 一行标题 + 箭头 */
-#wishEntry.is-mini:not([hidden]) { gap:8px; padding:5px 6px 5px 6px; border-width:1.5px; box-shadow:inset 0 0 0 3px #ffffff0a,0 6px 18px #2b190a3d; }
-#wishEntry.is-mini .wish-banner-copy { gap:8px; }
-#wishEntry.is-mini small { padding:.2rem .6rem; font-size:.66rem; }
-#wishEntry.is-mini strong { max-width:11em; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-#wishEntry.is-mini .wish-banner-cta { min-height:28px; padding:0 9px; gap:0; font-size:13px; }
-#wishEntry.is-mini .wish-banner-cta-text { max-width:0; opacity:0; }
+.wish-entry.is-mini:not([hidden]) { gap:8px; padding:5px 6px 5px 6px; border-width:1.5px; box-shadow:inset 0 0 0 3px #ffffff0a,0 6px 18px #2b190a3d; }
+.wish-entry.is-mini .wish-banner-copy { gap:8px; }
+.wish-entry.is-mini small { padding:.2rem .6rem; font-size:.66rem; }
+.wish-entry.is-mini strong { max-width:11em; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wish-entry.is-mini .wish-banner-cta { min-height:28px; padding:0 9px; gap:0; font-size:13px; }
+.wish-entry.is-mini .wish-banner-cta-text { max-width:0; opacity:0; }
 
 @media (max-width:420px) {
-  #wishEntry:not([hidden]) { padding:10px 10px 10px 14px; gap:10px; }
-  #wishEntry .wish-banner-copy { gap:9px; }
-  #wishEntry small { padding:.22rem .65rem; }
-  #wishEntry strong { font-size:15.5px; }
-  #wishEntry .wish-banner-cta { padding:0 13px; min-height:38px; }
+  .wish-entry:not([hidden]) { padding:10px 10px 10px 14px; gap:10px; }
+  .wish-entry .wish-banner-copy { gap:9px; }
+  .wish-entry small { padding:.22rem .65rem; }
+  .wish-entry strong { font-size:15.5px; }
+  .wish-entry .wish-banner-cta { padding:0 13px; min-height:38px; }
 }
+
+/* 公告横条：贴在导航条下面、铺满整宽，一直悬着。标题粗一点，内容跟在后面；放不下就省略，点开看全文 */
+.wish-bar-dock:not([hidden]) {
+  position:fixed; left:0; right:0; top:68px; z-index:119; display:flex; flex-direction:column;
+  background:linear-gradient(90deg,#301b10,#3b2611 50%,#301b10); border-bottom:1px solid #cba567;
+  box-shadow:0 6px 18px #2b190a2e;
+}
+.wish-entry.is-bar:not([hidden]) {
+  flex:1 1 auto; max-width:none; min-height:38px; padding:7px 16px; gap:10px;
+  justify-content:center; border:0; border-radius:0; background:none; box-shadow:none;
+  text-align:left; animation:none;
+}
+.wish-entry.is-bar small { padding:.16rem .6rem; font-size:.64rem; }
+.wish-entry.is-bar strong { flex:none; max-width:46%; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wish-entry.is-bar .wish-bar-note {
+  min-width:0; font-size:13.5px; line-height:1.35; color:#ecd9b4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+@media (max-width:600px) {
+  .wish-entry.is-bar:not([hidden]) { padding:7px 12px; gap:8px; justify-content:flex-start; }
+  .wish-entry.is-bar strong { font-size:13.5px; }
+  .wish-entry.is-bar .wish-bar-note { font-size:13px; }
+}
+
+/* 同时有两个以上入口：小条里的标题再短一点，窄屏上能并排 */
+.wish-entry-dock.is-multi { gap:8px; padding:0 10px; }
+.wish-entry-dock.is-multi .wish-entry.is-mini:not([hidden]) { gap:6px; padding:4px 5px; }
+.wish-entry-dock.is-multi .wish-entry.is-mini .wish-banner-copy { gap:6px; }
+.wish-entry-dock.is-multi .wish-entry.is-mini small { padding:.16rem .45rem; letter-spacing:.06em; }
+.wish-entry-dock.is-multi .wish-entry.is-mini strong { max-width:5.4em; font-size:12.5px; }
+.wish-entry-dock.is-multi .wish-entry.is-mini .wish-banner-cta { min-height:24px; padding:0 7px; font-size:12px; }
+.wish-bar-dock .wish-entry.is-bar + .wish-entry.is-bar { border-top:1px solid #cba56740; }
 
 /* 闪一下：一道亮光从左扫到右；摇一摇：左右轻晃两轮。只在允许动效时播 */
 @media (prefers-reduced-motion:no-preference) {
-  #wishEntry.is-attn { animation:wishEntryShake 4.4s ease-in-out both; }
-  #wishEntry.is-attn::after {
+  .wish-entry.is-attn { animation:wishEntryShake 4.4s ease-in-out both; }
+  .wish-entry.is-attn::after {
     content:''; position:absolute; top:0; bottom:0; left:0; width:46%; pointer-events:none;
     background:linear-gradient(100deg,transparent,#fff3d033 35%,#fff6dcb3 50%,#fff3d033 65%,transparent);
     transform:translateX(-120%) skewX(-18deg); animation:wishEntryShine 1.5s ease-in-out .15s 3 both;
   }
-  #wishEntry.is-mini { animation:wishEntryFloat 3.6s ease-in-out infinite; }
+  .wish-entry.is-mini { animation:wishEntryFloat 3.6s ease-in-out infinite; }
 }
 @keyframes wishEntryShine { to { transform:translateX(340%) skewX(-18deg); } }
 @keyframes wishEntryShake {
@@ -112,7 +144,7 @@ html.wish-scroll-locked body {
 }
 @keyframes wish-pop {45% {transform:translateY(-5px) scale(1.3) rotate(-10deg)}}
 
-#wishEntry { max-width:100%; overflow-wrap:anywhere; }
+.wish-entry { max-width:100%; overflow-wrap:anywhere; }
 /* 标题区是滚动容器，在弹性列里默认可被压到 0：列表一长副标题就被截掉，所以不许收缩 */
 .wish-head { flex-shrink:0; text-align:left; max-height:45dvh; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; padding-right:58px; }
 .wish-head .wish-centered { text-align:center; padding-left:36px; }
@@ -195,3 +227,14 @@ html.wish-scroll-locked body {
   font-weight:650;
 }
 .wish-invitation-actions [data-wish-enter] { background:#7c6561; color:#fffaf6; }
+
+/* 测试中的活动：输密码的小窗 */
+.wish-gate-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:4px 22px 22px; }
+.wish-gate-form input { min-width:0; min-height:46px; box-sizing:border-box; padding:0 14px; border:1px solid rgba(124,101,97,.3); border-radius:14px; background:#fff; color:#2d1f0f; font:700 17px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.14em; text-transform:uppercase; text-align:center; }
+.wish-gate-form input::placeholder { font-family:inherit; font-weight:500; letter-spacing:.04em; color:#b9a79b; }
+.wish-gate-form button { min-height:46px; padding:0 20px; border:0; border-radius:999px; background:#7c6561; color:#fffaf6; font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
+.wish-gate-form button:disabled { opacity:.55; cursor:default; }
+.wish-gate-error { grid-column:1 / -1; min-height:18px; margin:0; font-size:13px; line-height:1.4; color:#b3452f; text-align:center; }
+.wish-gate-error:empty { min-height:0; }
+/* 测试中的入口：虚线描边，一眼看出还没对外 */
+.wish-entry.is-test:not([hidden]) { border-style:dashed; }

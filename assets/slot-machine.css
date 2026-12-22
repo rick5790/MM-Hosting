@@ -2,6 +2,8 @@
 .wish-dialog.wish-slot { width:min(400px,94vw); background:#fffaf4; }
 .wish-slot .wish-head { background:none; border:0; padding-bottom:6px; text-align:center; padding-left:58px; }
 .wish-slot .wish-head h2 { margin:6px 0 4px; }
+/* 左右内距已经对称（各 58px 让开关闭按钮）；通用样式给居中标题另加的左内距在这里要去掉，否则标题会比老虎机偏右 */
+.wish-slot .wish-head h2, .wish-slot .wish-head p, .wish-slot .wish-head .wish-centered { text-align:center; padding-left:0; padding-right:0; }
 .slot-stage { position:relative; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 0; }
 .slot-machine { position:relative; width:min(250px,64vw); margin:0 auto; aspect-ratio:1045 / 1506; }
 .slot-machine-art { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; -webkit-user-drag:none; }

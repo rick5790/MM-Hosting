@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261221-hero-pill2">
-<link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot1">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261221-multi2">
+<link rel="stylesheet" href="assets/slot-machine.css?v=20261221-slot-center">
 <link rel="stylesheet" href="assets/coupons.css?v=20261221-slot4">
 <meta name="site-version" content="7.8">
 <title>Makkie Mua（MakkieMua）| 洛杉矶手作创意甜品</title>
@@ -2305,6 +2305,8 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
     </button>
   </div>
 </nav>
+<!-- 公告横条：每条进行中的公告一行，贴在导航条下面一直悬着（assets/wishlist.js / wishlist.css） -->
+<div class="wish-bar-dock" id="wishBarDock" hidden></div>
 
 <div class="mobile-drawer" id="mobileDrawer" hidden>
   <div class="mobile-drawer-backdrop" data-mobile-drawer-close></div>
@@ -2755,7 +2757,7 @@ html.has-side-navigation .mobile-drawer.is-open .mobile-drawer-panel{transform:t
   </h1>
   <div class="hero-tagline">Butter Off With Makkie<sup class="hero-tagline-mark">®</sup></div>
   <!-- 活动入口（公告 / 投票 / 盲盒）：悬在首屏字标和标语之间，样式和动效在 assets/wishlist.css -->
-  <div class="wish-entry-dock"><button type="button" id="wishEntry" hidden aria-haspopup="dialog"></button></div>
+  <div class="wish-entry-dock" id="wishEntryDock" hidden></div>
   <div class="hero-links">
     <a href="index.html" class="btn-chip">主页</a>
     <a href="collection.html" class="btn-chip">Makkie 图鉴</a>
@@ -7817,7 +7819,7 @@ document.addEventListener('makkie:collectionready', () => {
 applyBilingualLanguage(bilingualLanguage);
 </script>
 <script src="assets/coupons.js?v=20261221-slot4"></script>
-<script src="assets/slot-machine.js?v=20261221-slot1"></script>
-<script src="assets/wishlist.js?v=20261221-hero-pill2"></script>
+<script src="assets/slot-machine.js?v=20261221-test"></script>
+<script src="assets/wishlist.js?v=20261221-multi"></script>
 </body>
 </html>
