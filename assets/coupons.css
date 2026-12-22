@@ -3,6 +3,38 @@
 .coupon-box-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:15px; color:#2d1f0f; }
 .coupon-box-head span { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
 .coupon-list { list-style:none; margin:.7rem 0 0; padding:0; display:grid; gap:8px; }
+/* 能用的券叠成一摞（参考手机钱包里的卡）：每张只露出上面一条，后一张压住前一张的下沿；点一张展开，别的收起。纸色跟稀有度。 */
+.coupon-stack { list-style:none; margin:.7rem 0 0; padding:0; }
+.coupon-pass { position:relative; border-radius:16px; overflow:hidden; color:var(--coupon-ink); max-height:50px; transition:max-height 320ms cubic-bezier(.22,1,.36,1), margin 320ms cubic-bezier(.22,1,.36,1);
+  --coupon-paper:#f4f1ea; --coupon-paper2:#e3ded3; --coupon-ink:#3a2a20;
+  background:linear-gradient(180deg,var(--coupon-paper) 0%,var(--coupon-paper) 56px,color-mix(in srgb,var(--coupon-paper) 70%,#fff) 100%); box-shadow:0 -2px 8px #52350e26, 0 2px 6px #52350e1f; }
+.coupon-pass + .coupon-pass { margin-top:-8px; }
+.coupon-pass.is-open { max-height:320px; margin-bottom:22px; }
+.coupon-pass.is-open + .coupon-pass { margin-top:0; }
+.coupon-pass:last-child.is-open { margin-bottom:0; }
+.coupon-pass[data-tier="blue"] { --coupon-paper:#d6e8ff; --coupon-paper2:#b3d3fb; --coupon-ink:#123a6b; }
+.coupon-pass[data-tier="purple"] { --coupon-paper:#e6d8fc; --coupon-paper2:#cfb8f5; --coupon-ink:#3b1f6e; }
+.coupon-pass[data-tier="orange"] { --coupon-paper:#ffe2c6; --coupon-paper2:#ffc998; --coupon-ink:#6b3410; }
+.coupon-pass[data-tier="red"] { --coupon-paper:#ffd3d5; --coupon-paper2:#fbaeb2; --coupon-ink:#6e1418; }
+.coupon-pass[data-tier="gold"] { --coupon-paper:#ffe89a; --coupon-paper2:#ffcf4a; --coupon-ink:#4a3005; }
+.coupon-pass[data-tier="teal"] { --coupon-paper:#c4fbf3; --coupon-paper2:#6fe9da; --coupon-ink:#06302c; }
+.coupon-pass:is([data-tier="gold"],[data-tier="teal"]) { background:linear-gradient(115deg,var(--coupon-paper) 0%,#ffffff 30%,var(--coupon-paper) 50%,var(--coupon-paper2) 100%); }
+.coupon-pass-head { display:flex; align-items:center; gap:10px; width:100%; min-height:46px; padding:6px 14px; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.coupon-pass-head:focus-visible { outline:2px solid var(--coupon-ink); outline-offset:-3px; border-radius:16px; }
+.coupon-pass-kind { flex:none; padding:2px 8px; border-radius:999px; background:var(--coupon-paper2); font-size:11px; font-weight:800; letter-spacing:.08em; }
+.coupon-pass-head strong { flex:1 1 auto; min-width:0; font-size:15.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.coupon-pass-arrow { flex:none; font-size:18px; line-height:1; opacity:.6; transition:rotate 240ms ease; }
+.coupon-pass.is-open .coupon-pass-arrow { rotate:90deg; }
+.coupon-pass-body { display:grid; gap:8px; justify-items:center; padding:6px 16px 18px; border-top:1.5px dashed color-mix(in srgb,var(--coupon-ink) 40%,transparent); margin-top:6px; text-align:center; }
+.coupon-pass-body p { margin:8px 0 0; font-size:13px; line-height:1.5; opacity:.85; }
+.coupon-pass-code { display:grid; gap:1px; padding:8px 14px; border:1px dashed color-mix(in srgb,var(--coupon-ink) 55%,transparent); border-radius:10px; background:#ffffff59; }
+.coupon-pass-code small { font-size:10px; letter-spacing:.1em; opacity:.7; }
+.coupon-pass-code b { font:700 17px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; user-select:all; -webkit-user-select:all; }
+.coupon-pass-body > small { font-size:12px; opacity:.75; font-variant-numeric:tabular-nums; }
+@media (prefers-reduced-motion:reduce) { .coupon-pass, .coupon-pass-arrow { transition:none; } }
+/* 「查看已使用的券」：小字链接，点开下面才列出用过的 */
+.coupon-spent-toggle { display:block; margin:14px auto 0; padding:6px 10px; border:0; background:none; color:#8a6f5b; font:inherit; font-size:13px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.coupon-spent[hidden] { display:none; }
 /* 钱包里的券：一张小票，纸色跟稀有度走（和 assets/slot-machine.css 里抽到时那张票同一套颜色），左边一条票根竖排写类型 */
 .coupon-row { display:grid; grid-template-columns:34px minmax(0,1fr); border-radius:14px; overflow:hidden; color:var(--coupon-ink);
   --coupon-paper:#f4f1ea; --coupon-paper2:#e3ded3; --coupon-ink:#3a2a20;
