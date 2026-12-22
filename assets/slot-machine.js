@@ -16,7 +16,14 @@
     free: { symbol: 'napoleon', tier: 'purple' },   // 免费甜品一个 → 开心莓满拿破仑酥
     off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
   };
-  const lookOf = (coupon) => PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
+  // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
+  const TIER_NAMES = ['yellow', 'orange', 'purple', 'gold'];
+  let activeTiers = null;
+  const lookOf = (coupon) => {
+    const base = PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
+    const chosen = activeTiers && coupon ? activeTiers[coupon.kind] : '';
+    return TIER_NAMES.includes(chosen) ? { symbol: base.symbol, tier: chosen } : base;
+  };
   const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
   const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
   const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
@@ -58,6 +65,81 @@
   function slotSound() {
     if (!sharedSound) { sharedSound = new Audio(SOUND_URL); sharedSound.preload = 'auto'; }
     return sharedSound;
+  }
+
+  // 礼炮：礼物盒掉出来的那一刻，从屏幕左下、右下两角往中间喷彩纸，颜色跟稀有度走，越好的奖喷得越多。
+  // 金色另外带星星，拆开礼物盒时再喷一轮。系统开了减少动态效果时不喷。
+  const CONFETTI = {
+    yellow: { count: 44, colors: ['#f6e27a', '#fff3b0', '#ffffff', '#f2c94c'] },
+    orange: { count: 78, colors: ['#f2994a', '#ffc48a', '#fff1dc', '#e8742a'] },
+    purple: { count: 116, colors: ['#a06be0', '#d2b4ff', '#ffffff', '#ff9ad5', '#7c4ad0'] },
+    gold: { count: 190, colors: ['#ffb800', '#ffd76a', '#fff2b0', '#ffffff', '#d99a00', '#ffe082'], stars: true }
+  };
+  function fireConfetti(host, tier) {
+    const spec = CONFETTI[tier];
+    if (!spec || !host || !host.isConnected) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'slot-confetti';
+    canvas.setAttribute('aria-hidden', 'true');
+    host.appendChild(canvas);
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const width = window.innerWidth, height = window.innerHeight;
+    canvas.width = width * ratio; canvas.height = height * ratio;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) { canvas.remove(); return; }
+    ctx.scale(ratio, ratio);
+    const pieces = [];
+    const power = Math.max(9, Math.min(19, height / 46));
+    for (let index = 0; index < spec.count; index += 1) {
+      const left = index % 2 === 0;
+      // 左炮朝右上、右炮朝左上，角度和力道各自散开一点
+      const angle = (left ? -Math.PI / 3.1 : -Math.PI + Math.PI / 3.1) + (Math.random() - 0.5) * 0.85;
+      const speed = power * (0.55 + Math.random() * 0.75);
+      pieces.push({
+        x: left ? -8 : width + 8, y: height * (0.86 + Math.random() * 0.1),
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: 5 + Math.random() * 6, spin: (Math.random() - 0.5) * 0.5, turn: Math.random() * Math.PI,
+        color: spec.colors[index % spec.colors.length],
+        shape: spec.stars && index % 4 === 0 ? 'star' : index % 3 === 0 ? 'dot' : 'strip',
+        delay: Math.random() * 180, life: 1
+      });
+    }
+    const star = (size) => {
+      ctx.beginPath();
+      for (let point = 0; point < 10; point += 1) {
+        const radius = point % 2 ? size * 0.42 : size;
+        ctx.lineTo(Math.cos(point * Math.PI / 5 - Math.PI / 2) * radius, Math.sin(point * Math.PI / 5 - Math.PI / 2) * radius);
+      }
+      ctx.closePath(); ctx.fill();
+    };
+    const startedAt = performance.now();
+    let last = startedAt;
+    function frame(now) {
+      if (!canvas.isConnected) return;
+      const step = Math.min(2.2, (now - last) / 16.7); last = now;
+      const elapsed = now - startedAt;
+      ctx.clearRect(0, 0, width, height);
+      let alive = 0;
+      for (const piece of pieces) {
+        if (elapsed < piece.delay) { alive += 1; continue; }
+        piece.vy += 0.34 * step; piece.vx *= Math.pow(0.992, step);
+        piece.x += piece.vx * step; piece.y += piece.vy * step; piece.turn += piece.spin * step;
+        if (elapsed > 1700) piece.life -= 0.022 * step;
+        if (piece.life <= 0 || piece.y > height + 30) continue;
+        alive += 1;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, piece.life));
+        ctx.translate(piece.x, piece.y); ctx.rotate(piece.turn);
+        ctx.fillStyle = piece.color;
+        if (piece.shape === 'star') star(piece.size * 0.95);
+        else if (piece.shape === 'dot') { ctx.beginPath(); ctx.arc(0, 0, piece.size * 0.42, 0, Math.PI * 2); ctx.fill(); }
+        else ctx.fillRect(-piece.size / 2, -piece.size * 0.22 * Math.abs(Math.cos(piece.turn * 1.7)) - 1, piece.size, piece.size * 0.44 * Math.abs(Math.cos(piece.turn * 1.7)) + 2);
+        ctx.restore();
+      }
+      if (alive && elapsed < 4200) requestAnimationFrame(frame); else canvas.remove();
+    }
+    requestAnimationFrame(frame);
   }
 
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,6 +202,7 @@
 
   function render(dialog, poll, ctx) {
     const round = poll.round;
+    activeTiers = poll.tiers && typeof poll.tiers === 'object' ? poll.tiers : null;
     const loggedIn = () => Boolean(siteState.auth?.user);
     let busy = false;
     let disposed = false;
@@ -242,6 +325,8 @@
 
     async function spin() {
       if (busy) return;
+      // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
+      if (!loggedIn()) { ctx.login(); return; }
       busy = true;
       setSpinEnabled(false);
       setStatus(t('转起来了…', 'Spinning…'));
@@ -259,6 +344,7 @@
         await stopReels(startedAt);
         if (disposed) return;
         machine.classList.add('is-won');
+        fireConfetti(dialog, look.tier);
         box.hidden = false;
         box.dataset.coupon = '1';
         box._slot = data;
@@ -282,6 +368,7 @@
         const data = box._slot;
         box._slot = null;
         box.classList.add('is-open');
+        if (lookOf(data.coupon).tier === 'gold') fireConfetti(dialog, 'gold');
         setTimeout(() => { if (!disposed) showCard(data.coupon, Boolean(data.claimed)); }, reduced() ? 0 : 380);
         return;
       }

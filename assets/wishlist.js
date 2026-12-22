@@ -427,7 +427,13 @@
   });
   window.MakkieWish={
     start:()=>load(null,true),
-    cancelLogin(){login=false;},
+    // 从活动里去登录、但没登就把登录窗关了：回到刚才那个活动的弹窗
+    cancelLogin(){
+      if(!login) return;
+      login=false;
+      const round=loginRound; loginRound=null;
+      if(round!==null) setTimeout(()=>load(round),0);
+    },
     resume(){
       if(!login)return false;
       login=false;

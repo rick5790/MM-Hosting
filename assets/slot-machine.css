@@ -83,24 +83,48 @@
 
 /* 稀有度的颜色：黄（普通）→ 橙 → 紫 → 金（最好）。抽到什么奖由 slot-machine.js 的 PRIZE_LOOK 决定。
    转轮停稳后格子描上这个颜色，礼物盒带同色的光，券卡的边框也是它。 */
-.slot-machine[data-tier="yellow"], .slot-card[data-tier="yellow"] { --slot-tier:#f2c94c; --slot-tier-glow:#f2c94c99; }
+.slot-machine[data-tier="yellow"], .slot-card[data-tier="yellow"] { --slot-tier:#f3dc6b; --slot-tier-glow:#f3dc6b66; }
 .slot-machine[data-tier="orange"], .slot-card[data-tier="orange"] { --slot-tier:#f2994a; --slot-tier-glow:#f2994aa6; }
 .slot-machine[data-tier="purple"], .slot-card[data-tier="purple"] { --slot-tier:#a06be0; --slot-tier-glow:#a06be0b3; }
-.slot-machine[data-tier="gold"], .slot-card[data-tier="gold"] { --slot-tier:#ffd76a; --slot-tier-glow:#ffcf4dcc; }
+.slot-machine[data-tier="gold"], .slot-card[data-tier="gold"] { --slot-tier:#ffb800; --slot-tier-glow:#ffc93ce6; }
 .slot-reel::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; box-shadow:inset 0 0 0 3px var(--slot-tier,transparent), inset 0 0 10px 1px var(--slot-tier-glow,transparent); transition:opacity .28s ease; }
 .slot-machine[data-tier] .slot-reel.is-landed::after { opacity:1; }
+/* 黄色是最普通的一档：细一点的浅黄线，不发光，好和金色拉开 */
+.slot-machine[data-tier="yellow"] .slot-reel::after { box-shadow:inset 0 0 0 2px var(--slot-tier); }
 .slot-machine[data-tier].is-won .slot-box svg { filter:drop-shadow(0 2px 2px #3b1f1440) drop-shadow(0 0 7px var(--slot-tier-glow)); }
 .slot-card[data-tier] { border-color:var(--slot-tier); box-shadow:0 0 0 1px var(--slot-tier-glow), 0 0 22px -4px var(--slot-tier-glow); }
-/* 金色是最好的：边框换成流动的金属渐变，其他三档是纯色 */
-.slot-machine[data-tier="gold"] .slot-reel.is-landed::after { box-shadow:inset 0 0 0 3px #ffd76a, inset 0 0 14px 2px #fff1b8cc, inset 0 0 0 5px #b8860b55; }
-.slot-card[data-tier="gold"] { border-color:transparent; background:
-  radial-gradient(ellipse at 88% 5%,#57401c,transparent 58%) padding-box,
-  linear-gradient(150deg,#301b10,#271907 72%,#402912) padding-box,
-  linear-gradient(120deg,#b8860b,#ffe9a8 28%,#d4a017 50%,#fff3c4 72%,#b8860b) border-box; background-size:auto,auto,220% 100%; }
+.slot-card[data-tier="yellow"] { box-shadow:inset 0 0 0 4px #ffffff0a,0 8px 24px #52350e33; }
+
+/* 金色是最好的一档，要一眼看出不一样：
+   转轮格子是一圈厚的金属渐变边（深金—亮金—白金），格子里铺一层淡金底、扫过一道高光，整块屏幕往外发金光；
+   礼物盒的光更大；券卡是 3px 的流动金边，奖名用金色渐变字，顶上挂一条「大奖」。 */
+.slot-machine[data-tier="gold"] .slot-reel.is-landed { background:linear-gradient(#fff7d6,#ffe9a3 50%,#fff7d6); }
+.slot-machine[data-tier="gold"] .slot-reel.is-landed::after {
+  inset:0; padding:5px; box-shadow:inset 0 0 12px 2px #fff4c2;
+  background:linear-gradient(135deg,#a8740a,#ffd24a 22%,#fff6c9 40%,#e2a211 58%,#fff1b0 78%,#a8740a) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.slot-reel::before { content:''; position:absolute; z-index:1; top:-20%; bottom:-20%; left:-60%; width:45%; pointer-events:none; opacity:0;
+  background:linear-gradient(100deg,transparent,#ffffffd9 50%,transparent); transform:skewX(-16deg); }
+.slot-machine[data-tier="gold"].is-won .slot-screen { filter:drop-shadow(0 0 9px #ffc93cf2) drop-shadow(0 0 20px #ffb80099); }
+.slot-machine[data-tier="gold"].is-won .slot-box svg { filter:drop-shadow(0 2px 2px #3b1f1440) drop-shadow(0 0 10px #ffc93c) drop-shadow(0 0 22px #ffb800b3); }
+.slot-card[data-tier="gold"] { position:relative; border:3px solid transparent; background:
+  radial-gradient(ellipse at 88% 5%,#6a4a12,transparent 60%) padding-box,
+  linear-gradient(150deg,#3a2408,#2a1a05 70%,#4a3010) padding-box,
+  linear-gradient(120deg,#a8740a,#ffe07a 22%,#fff6c9 38%,#e2a211 55%,#fff1b0 74%,#a8740a) border-box;
+  background-size:auto,auto,220% 100%; box-shadow:0 0 0 1px #ffc93c80, 0 0 34px -2px #ffb800cc, inset 0 0 26px -10px #ffd76a; }
+.slot-card[data-tier="gold"] .slot-card-prize { background:linear-gradient(100deg,#ffd24a,#fff6c9 45%,#ffb800 90%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.slot-card[data-tier="gold"]::before { content:'✦ 大奖 ✦'; display:inline-block; margin:0 auto 8px; padding:3px 14px; border-radius:999px; font-size:12px; font-weight:800; letter-spacing:.18em; color:#3a2408; background:linear-gradient(100deg,#ffd24a,#fff6c9 50%,#ffb800); }
+html[lang^="en"] .slot-card[data-tier="gold"]::before, body[data-lang="en"] .slot-card[data-tier="gold"]::before { content:'✦ TOP PRIZE ✦'; }
 @media (prefers-reduced-motion:no-preference) {
-  .slot-machine[data-tier="gold"] .slot-reel.is-landed::after { animation:slot-gold-pulse 1.5s ease-in-out infinite; }
+  .slot-machine[data-tier="gold"] .slot-reel.is-landed::before { opacity:1; animation:slot-gold-sweep 1.7s ease-in-out .15s infinite; }
+  .slot-machine[data-tier="gold"].is-won .slot-screen { animation:slot-gold-glow 1.4s ease-in-out infinite; }
   .slot-card[data-tier="gold"] { animation:slot-gold-flow 3.2s linear infinite; }
 }
-@keyframes slot-gold-pulse { 50% { box-shadow:inset 0 0 0 3px #fff1b8, inset 0 0 18px 4px #ffe9a8, inset 0 0 0 5px #b8860b55; } }
+@keyframes slot-gold-sweep { 0% { left:-60%; } 60%,100% { left:130%; } }
+@keyframes slot-gold-glow { 50% { filter:drop-shadow(0 0 14px #ffd76a) drop-shadow(0 0 30px #ffb800cc); } }
 @keyframes slot-gold-flow { to { background-position:0 0,0 0,220% 0; } }
 
+/* 礼炮彩纸：铺满整个屏幕的一层画布，不挡点击 */
+.slot-confetti { position:fixed; inset:0; width:100vw; height:100vh; z-index:5; pointer-events:none; }
