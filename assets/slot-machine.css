@@ -1,5 +1,10 @@
 /* 首页活动弹窗里的老虎机。机器是一张图，转轮、按钮、出货口按图上的位置用百分比叠上去。 */
-.wish-dialog.wish-slot { width:min(400px,94vw); background:#fffaf4; }
+/* 背景不用一整片白：奶油到淡粉的暖色渐变，机器背后一团柔光，上面撒一层很淡的小圆点 */
+.wish-dialog.wish-slot { width:min(400px,94vw); background:
+  radial-gradient(circle at 50% 46%,#fffdf8 0%,#fffdf800 46%),
+  radial-gradient(#ffffff8c 1.6px,#ffffff00 2.2px) 0 0 / 22px 22px,
+  radial-gradient(#f6b9c633 1.6px,#f6b9c600 2.2px) 11px 11px / 22px 22px,
+  linear-gradient(165deg,#fff3e4 0%,#fde6d6 52%,#f9d6cf 100%); }
 .wish-slot .wish-head { background:none; border:0; padding-bottom:6px; text-align:center; padding-left:58px; }
 .wish-slot .wish-head h2 { margin:6px 0 4px; }
 /* 左右内距已经对称（各 58px 让开关闭按钮）；通用样式给居中标题另加的左内距在这里要去掉，否则标题会比老虎机偏右 */
@@ -101,7 +106,7 @@
 @keyframes slot-open { to { transform:translateY(-40%) scale(1.7); opacity:0; } }
 
 /* 结果卡片：盖在机器上 */
-.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:#fffaf4f2; animation:slot-card-in 320ms ease-out both; }
+.slot-result { position:absolute; inset:0; display:grid; place-items:center; padding:8px 18px; background:linear-gradient(180deg,#fff1e400 0%,#fff1e4f2 10%,#fff1e4f2 90%,#fff1e400 100%); animation:slot-card-in 320ms ease-out both; }
 .slot-result[hidden] { display:none; }
 @keyframes slot-card-in { from { opacity:0; transform:scale(.94); } }
 
