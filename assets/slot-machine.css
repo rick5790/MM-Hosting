@@ -46,19 +46,23 @@
 .slot-lever { position:absolute; left:85.5%; top:33%; width:19%; height:31%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:1; }
 .slot-lever:disabled { cursor:default; }
 .slot-lever:focus-visible { outline:3px solid #7c4a2a; outline-offset:2px; border-radius:14px; }
-.slot-lever-base { position:absolute; left:0; bottom:4%; width:58%; height:34%; border-radius:14% 40% 40% 14% / 20% 44% 44% 20%;
-  background:linear-gradient(180deg,#fbeee4 0%,#f1dccd 55%,#dcc0ae 100%); box-shadow:inset 0 2px 0 #fffaf5, inset 0 -3px 4px #c9a89466, 0 3px 6px #5a3a2440; }
-.slot-lever-base::after { content:''; position:absolute; left:50%; top:50%; width:38%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
-  background:radial-gradient(circle at 35% 30%,#fff1d2,#d8a868 60%,#a9773a); box-shadow:0 1px 2px #5a3a2466; }
-.slot-lever-arm { position:absolute; left:23%; bottom:21%; width:12%; height:74%; transform-origin:50% 100%; rotate:24deg; transition:rotate 180ms ease-out; }
+/* 可爱版：圆圆的奶油色底座（中间一颗金色铆钉）、粉白相间的糖果棒做杆、顶上一颗亮晶晶的红色桃心（和机器上那排桃心呼应）。
+   桃心平时像心跳一样一下一下地鼓，告诉人拉这里。 */
+.slot-lever-base { position:absolute; left:0; bottom:5%; width:60%; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle at 36% 30%,#fffaf4 0%,#f7e4d6 48%,#e3c5b3 100%); box-shadow:inset 0 -3px 5px #c9a89466, 0 3px 6px #5a3a2440; }
+.slot-lever-base::after { content:''; position:absolute; left:50%; top:50%; width:36%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff4da,#e3b574 60%,#b98445); box-shadow:0 1px 2px #5a3a2466; }
+.slot-lever-arm { position:absolute; left:21%; bottom:20%; width:18%; height:60%; transform-origin:50% 100%; rotate:24deg; transition:rotate 180ms ease-out; filter:drop-shadow(0 3px 4px #5a1a1447); }
 .slot-lever-arm::before { content:''; position:absolute; inset:0; border-radius:999px;
-  background:linear-gradient(90deg,#b98a4e 0%,#f5dcae 38%,#fff4d9 52%,#d9b072 78%,#a9773a 100%); box-shadow:0 2px 4px #5a3a2440; }
-.slot-lever-arm i { position:absolute; left:50%; top:0; width:360%; aspect-ratio:1; translate:-50% -55%; border-radius:50%;
-  background:radial-gradient(circle at 34% 30%,#ffb1a8 0%,#f0564b 34%,#cf2f28 66%,#961c19 100%); box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466; }
-.slot-lever-arm i::after { content:''; position:absolute; left:22%; top:16%; width:30%; height:22%; border-radius:50%; background:#ffffffb3; filter:blur(1px); }
-/* 没在摇的时候红球外面一圈提示光，告诉人拉这里 */
-.slot-lever:not(:disabled) .slot-lever-arm i { animation:slot-knob-pulse 1.6s ease-out infinite; }
-@keyframes slot-knob-pulse { 0% { box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466, 0 0 0 0 #e2574c99; } 70%,100% { box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466, 0 0 0 10px #e2574c00; } }
+  background:linear-gradient(90deg,#ffffff00 0%,#ffffffa6 30%,#ffffff00 55%,#7a2a3a26 100%), repeating-linear-gradient(135deg,#fff8f1 0 4px,#ffb3c2 4px 8px);
+  box-shadow:inset 0 0 0 1px #f09bb04d; }
+.slot-lever-arm i { position:absolute; left:50%; top:0; width:330%; aspect-ratio:1; translate:-50% -62%; rotate:-24deg;
+  background:radial-gradient(circle at 32% 28%,#ffd0cb 0%,#ff6f6a 30%,#e43a3f 62%,#b01f2c 100%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.slot-lever-arm i::after { content:''; position:absolute; left:20%; top:20%; width:24%; height:17%; border-radius:50%; background:#ffffffd9; rotate:-28deg; filter:blur(.6px); }
+.slot-lever:not(:disabled) .slot-lever-arm i { animation:slot-knob-beat 1.3s ease-in-out infinite; }
+@keyframes slot-knob-beat { 0%,100% { scale:1; } 12% { scale:1.2; } 24% { scale:1; } 36% { scale:1.14; } 48% { scale:1; } }
 .slot-lever:active:not(:disabled) .slot-lever-arm { rotate:60deg; }
 .slot-machine.is-pulled .slot-lever-arm { animation:slot-lever-pull 900ms cubic-bezier(.3,.1,.3,1) both; }
 @keyframes slot-lever-pull { 0% { rotate:24deg; } 35% { rotate:150deg; } 55% { rotate:150deg; } 100% { rotate:24deg; } }
