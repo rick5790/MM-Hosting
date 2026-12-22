@@ -106,13 +106,13 @@
     const rest = live.length > 1 ? `<button type="button" class="coupon-stack-rest" data-coupon-pass-all aria-label="${esc(t('收起，看全部优惠券', 'Back to all coupons'))}">
           <span class="coupon-stack-pile" aria-hidden="true">${live.slice(0, 4).map((coupon) => `<i data-tier="${tierOf(coupon)}"></i>`).join('')}</span>
           <span>${esc(t(`全部 ${live.length} 张`, `All ${live.length}`))}</span></button>` : '';
-    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('没有可用的优惠券了。', 'No coupons left to use.'))}</p>` : '')}
+    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('暂无可用优惠券', 'No coupons available'))}</p>` : '')}
         ${spent.length ? `<button type="button" class="coupon-spent-toggle" data-coupon-spent-toggle aria-expanded="${spentOpen}">${esc(spentOpen ? t('收起已使用的券', 'Hide used coupons') : t('查看已使用的券', 'See used coupons'))}（${spent.length}）</button>
         <ul class="coupon-list coupon-spent" ${spentOpen ? '' : 'hidden'}>${spentRows}</ul>` : ''}`.trim();
     return `
       <section class="coupon-box" data-coupon-box>
         <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
-        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('还没有优惠券。', 'No coupons yet.'))}</p>`}
+        ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('暂无可用优惠券', 'No coupons available'))}</p>`}
         ${redeemOpen ? `
         <form class="coupon-redeem" data-coupon-redeem novalidate>
           <div class="coupon-redeem-row">
