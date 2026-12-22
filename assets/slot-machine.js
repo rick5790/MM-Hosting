@@ -188,11 +188,11 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // 票根上竖着写的那个大字：这张券值多少
+  // 票根上竖着写的那个大字：这张券值多少。试吃券没有面值，票根只写「优惠券」
   function couponValue(coupon) {
     if (coupon.type === 'amount') return `$${Number(coupon.amount) || ''}`;
     if (coupon.type === 'free') return t('免单', 'FREE');
-    return t('试吃', 'TASTE');
+    return '';
   }
   // 这张券的样子：一张撕下来的票——左边是票根（面值、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
@@ -202,7 +202,7 @@
         <div class="slot-ticket">
           <div class="slot-ticket-stub" aria-hidden="true">
             <span class="slot-ticket-bars"></span>
-            <span class="slot-ticket-value"><small>${escapeHtml(t('优惠券', 'COUPON'))}</small><b>${escapeHtml(couponValue(coupon))}</b></span>
+            <span class="slot-ticket-value">${couponValue(coupon) ? `<small>${escapeHtml(t('优惠券', 'COUPON'))}</small><b>${escapeHtml(couponValue(coupon))}</b>` : `<b>${escapeHtml(t('优惠券', 'COUPON'))}</b>`}</span>
           </div>
           <div class="slot-ticket-body">
             ${TOP_TIERS.includes(lookOf(coupon).tier) ? `<p class="slot-card-kicker">✦ ${escapeHtml(t('大奖', 'TOP PRIZE'))}</p>` : ''}
