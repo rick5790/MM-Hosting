@@ -366,7 +366,7 @@
     var el = document.createElement('div');
     el.className = 'season-rider';
     el.setAttribute('aria-hidden', 'true');
-    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(72px,9vw,108px);z-index:41;pointer-events:none;'
+    el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(72px,max(min(9vw,108px),5.6vw),168px);z-index:41;pointer-events:none;'
       + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
     el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
       + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217-hat-only" alt="" decoding="async" '
@@ -417,7 +417,7 @@
 
     var furthest = window.pageYOffset || 0;   // 滑到过的最远处
     var shown = false, wasShown = false;
-    var x = 0, y = 0, placed = false, done = false, hideTimer = 0, raf = 0, lastX = 0;
+    var x = 0, y = 0, placed = false, done = false, hideTimer = 0, raf = 0, glide = 0, lastStep = 0;
 
     var finish = function () {
       if (done) return;
@@ -429,12 +429,20 @@
       }, 600);
     };
 
-    var target = function () {
+    // 电脑大屏（窗口 1024 以上，按窗口实际宽度算，拖大拖小跟着变）：横着滑满整个屏幕，左右各留一点边；
+    // 屏幕越大小人也略大一点。来回少拐一个弯，不然横跨整屏时太快看不清。手机和平板竖屏照旧。
+    var isWide = function () { return window.innerWidth >= 1024; };
+    var progress = function () {
       var max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      var p = Math.max(0, Math.min(1, furthest / max));
-      var w = window.innerWidth, h = window.innerHeight, size = el.offsetWidth || 70;
-      var swing = Math.min(w * .34, 360);
-      var phase = p * Math.PI * 5;                                     // 一路拐两个半来回
+      return Math.max(0, Math.min(1, furthest / max));
+    };
+    var target = function (at) {
+      var p = at === undefined ? progress() : at;
+      // 滑板比小人宽一半，左右各探出四分之一；宽度不算滚动条
+      var w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight, size = el.offsetWidth || 70;
+      var wide = isWide();
+      var swing = wide ? w * .5 - size * .75 - 20 : Math.min(w * .34, 360);
+      var phase = p * Math.PI * (wide ? 3 : 5);                        // 大屏一个半来回，小屏两个半
       return {
         p: p,
         x: w * .5 - size / 2 + Math.sin(phase) * swing,
@@ -454,11 +462,34 @@
         }
         return;
       }
-      var to = target();
-      if (!placed) { x = to.x; y = to.y - 40; lastX = x; placed = true; }
-      x += (to.x - x) * .12;
-      y += (to.y - y) * .12;
-      var speed = Math.abs(to.x - x) + Math.abs(to.y - y);
+      var to, speed;
+      var dt = Math.min(.05, (now - lastStep) / 1000 || 0);
+      lastStep = now;
+      if (isWide()) {
+        // 大屏：让「滑到哪儿」慢慢追上滚动进度，位置始终在曲线上，雪道是弯的；
+        // 直接朝目标点走的话，滚轮一格跨半个屏幕，会划成一条折线。按时间算，高刷新率的屏幕上速度一样。
+        if (!placed) { glide = progress(); placed = true; }
+        var from = glide;
+        glide += (progress() - glide) * (1 - Math.exp(-dt / .3));
+        to = target(glide);
+        // 一帧走得远（电脑慢、屏幕宽）时沿曲线补几个点，雪道拐弯处不出折角
+        var gapX = Math.abs(to.x - x), half = el.offsetWidth || 80;
+        if (shown && wasShown) {
+          for (var n = Math.min(16, Math.floor(gapX / 24)), k = 1; k < n; k += 1) {
+            var mid = target(from + (glide - from) * k / n);
+            track.push({ x: mid.x + half / 2, y: mid.y + half * 1.3, t: now, w: half * .15, gap: false });
+          }
+        }
+        speed = (Math.abs(to.x - x) + Math.abs(to.y - y)) * 3;
+        x = to.x; y = to.y;
+      } else {
+        to = target();
+        if (!placed) { x = to.x; y = to.y - 40; placed = true; }
+        x += (to.x - x) * .12;
+        y += (to.y - y) * .12;
+        speed = Math.abs(to.x - x) + Math.abs(to.y - y);
+        glide = to.p;
+      }
       el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
       tilt.style.transform = 'rotate(' + (to.lean * 16).toFixed(1) + 'deg) scaleX(' + (to.lean < 0 ? -1 : 1) + ')';
       spray.setAttribute('opacity', Math.min(.9, speed / 26).toFixed(2));

@@ -118,7 +118,34 @@
 .wish-dialog .slot-button--primary { background:#7c6561; color:#fffaf6; }
 .wish-dialog .slot-button:disabled { opacity:.55; cursor:default; }
 
+/* 名额发放结束：灯带从左到右一颗颗闪一下熄灭，桃心跟着灭，屏幕暗下去，摇杆慢慢垂下。
+   熄灭后的样子写在这里，动画只管从亮到灭；系统开了减少动态效果时直接就是熄灭的样子 */
+.slot-machine.is-soldout .slot-lights i:nth-child(n) { opacity:.22; box-shadow:none; filter:grayscale(.75) brightness(.7); animation:slot-light-out 620ms ease-out both; }
+.slot-machine.is-soldout .slot-lights i:nth-child(1) { animation-delay:300ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(2) { animation-delay:420ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(3) { animation-delay:540ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(4) { animation-delay:660ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(5) { animation-delay:780ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(6) { animation-delay:900ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(7) { animation-delay:1020ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(8) { animation-delay:1140ms; }
+.slot-machine.is-soldout .slot-lights i:nth-child(9) { animation-delay:1260ms; }
+@keyframes slot-light-out { 0% { opacity:1; filter:none; box-shadow:0 0 7px 2px #ffd3a8; } 30% { opacity:.3; filter:none; } 48% { opacity:1; filter:none; } }
+.slot-machine.is-soldout .slot-hearts i { animation:slot-heart-out 500ms ease-out both; }
+.slot-machine.is-soldout .slot-hearts i:nth-child(1) { animation-delay:1000ms; }
+.slot-machine.is-soldout .slot-hearts i:nth-child(2) { animation-delay:1120ms; }
+.slot-machine.is-soldout .slot-hearts i:nth-child(3) { animation-delay:1240ms; }
+.slot-machine.is-soldout .slot-hearts i:nth-child(4) { animation-delay:1360ms; }
+.slot-machine.is-soldout .slot-hearts i:nth-child(5) { animation-delay:1480ms; }
+@keyframes slot-heart-out { 0% { opacity:1; scale:1.12; } 40% { opacity:.35; } 55% { opacity:.9; } }
+.slot-machine.is-soldout .slot-reel::after { content:""; position:absolute; inset:0; background:#2a1510; opacity:.5; animation:slot-screen-out 700ms ease-in 1500ms both; }
+@keyframes slot-screen-out { from { opacity:0; } }
+.slot-machine.is-soldout .slot-lever-arm { rotate:42deg; animation:slot-lever-rest 900ms cubic-bezier(.4,0,.3,1) 1500ms both; }
+@keyframes slot-lever-rest { from { rotate:13deg; } 70% { rotate:47deg; } }
+.wish-dialog .slot-shop-link { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; text-decoration:none; }
+
 @media (prefers-reduced-motion:reduce) {
+  .slot-machine.is-soldout .slot-lights i:nth-child(n), .slot-machine.is-soldout .slot-hearts i, .slot-machine.is-soldout .slot-reel::after { animation:none; }
   .slot-strip.is-rolling, .slot-lever-arm, .slot-lever-knob, .slot-lights i, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
 }
 

@@ -11,18 +11,22 @@
   // 白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。每种奖用哪一档由后台这场活动的设置决定，下面是后台没给时的默认。
   const PRIZE_LOOK = {
     taste: { symbol: 'dubai', tier: 'white' },      // 试吃机会 → 迪拜糯曲奇
-    off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
-    off5: { symbol: 'pudding', tier: 'purple' },    // $5 折扣券 → 桂花柿子酒酿布丁奶糕
+    off1: { symbol: 'cookie', tier: 'blue' },       // $1 代金券 → 金沙双黄胖曲奇
+    off5: { symbol: 'pudding', tier: 'purple' },    // $5 代金券 → 桂花柿子酒酿布丁奶糕
     free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
-    off10: { symbol: 'basque', tier: 'gold' },      // $10 折扣券 → 斑斓芭乐巴斯克
+    off10: { symbol: 'basque', tier: 'gold' },      // $10 代金券 → 斑斓芭乐巴斯克
     none: { symbol: 'rice', tier: 'white' }         // 什么都没有：三个转轮停在不一样的甜品上（见 BLANK_SYMBOLS），不亮颜色
   };
   // 颜色以后台这场活动的设置为准（poll.tiers）；后台没给（老版本后台）就用上面的默认
   const TIER_NAMES = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
   let activeTiers = null;
   const lookOf = (coupon) => {
-    const base = PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
-    const chosen = activeTiers && coupon ? activeTiers[coupon.kind] : '';
+    // 后台自己新建的奖品没有固定名字：图案按它抵什么来，颜色用券上带的
+    const own = coupon && !PRIZE_LOOK[coupon.kind] ? (coupon.type === 'percent' ? { symbol: 'chiffon', tier: 'white' }
+      : coupon.type === 'free' ? PRIZE_LOOK.free : coupon.type === 'taste' ? PRIZE_LOOK.taste
+        : coupon.amount >= 10 ? PRIZE_LOOK.off10 : coupon.amount >= 5 ? PRIZE_LOOK.off5 : PRIZE_LOOK.off1) : null;
+    const base = own || PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
+    const chosen = (coupon && coupon.tier) || (activeTiers && coupon ? activeTiers[coupon.kind] : '');
     return TIER_NAMES.includes(chosen) ? { symbol: base.symbol, tier: chosen } : base;
   };
   const BLANK_SYMBOLS = ['chiffon', 'rice', 'cookie'];   // 没中奖时三个转轮各停一款，凑不成一排
@@ -209,6 +213,7 @@
     // 后台给这种奖写了说明就用后台的，没写用下面的默认
     const custom = coupon.hint && (coupon.hint[getUiLang()] || coupon.hint.zh);
     if (custom) return custom;
+    if (coupon.type === 'percent') return t('下单时选用，整单打折。', 'Pick it at checkout for a discount on your whole order.');
     if (coupon.type === 'amount') return t('下单时选用，直接从订单里减。', 'Pick it at checkout and it comes straight off your order.');
     if (coupon.type === 'none') return t('谢谢参与，下次再来试试手气。', 'Thanks for playing. Better luck next time.');
     if (coupon.type === 'free') return t('下单时选用，抵掉订单里最贵的一个甜品（不含整糕）。', 'Pick it at checkout: it covers the priciest dessert in your order (whole cakes excluded).');
@@ -220,9 +225,9 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // 票根上竖着写的类型：优惠券 / 抵用券。后台每种奖各选一个；老接口没给的算优惠券
+  // 票根上竖着写的类型：折扣券（整单打折）/ 代金券（抵钱）/ 抵扣券（抵甜品），叫法只在 coupons.js 里定一处
   function couponCategory(coupon) {
-    return coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON');
+    return window.MakkieCoupons.typeName(coupon);
   }
   // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
@@ -307,6 +312,7 @@
     const status = dialog.querySelector('[data-slot-status]');
     const main = dialog.querySelector('[data-slot-main]');
     const skip = dialog.querySelector('[data-slot-skip]');
+    const actions = dialog.querySelector('.slot-actions');
     // 「直接开奖」：摇的过程中可以跳过动画。activeSpin 是当前这一次摇的编号，skippedSpin 记被跳过的那一次
     let activeSpin = 0, skippedSpin = -1, skipSpin = null;
     const result = dialog.querySelector('[data-slot-result]');
@@ -322,6 +328,36 @@
     function setCongrats(on) {
       if (headTitle) { if (on) headTitle.textContent = t('恭喜', 'Congrats'); else headTitle.innerHTML = headTitleHtml; }
       if (headNote) headNote.hidden = on;
+    }
+
+    // 名额发放结束：摇杆和「摇一下」收起，灯带和桃心一颗颗熄灭、屏幕暗下去；标题和那一行字由后台设
+    let holdTimer = 0, keepHold = false;
+    function showSoldOut() {
+      const own = poll.soldOutText || {}, lang = t('zh', 'en');
+      poll.soldOut = true;   // 首屏入口跟着换成「已抽完」
+      setSpinEnabled(false);
+      main.hidden = true;
+      if (headTitle) headTitle.textContent = own.title?.[lang] || t('祝大家圣诞快乐', 'Merry Christmas');
+      if (headNote) headNote.hidden = true;
+      setStatus(own.note?.[lang] || t('这期抽完啦，谢谢大家，下次早点来。', 'This round is all gone. Thank you, and come a little earlier next time.'));
+      machine.classList.add('is-soldout');
+      actions.querySelector('[data-slot-shop]')?.remove();
+      actions.insertAdjacentHTML('beforeend', `<a class="slot-button slot-button--primary slot-shop-link" data-slot-shop href="shop.html">${escapeHtml(t('去看看甜品', 'See our desserts'))}</a>`);
+    }
+    // 点开就先留一个名额，免得几个人抢最后一个。弹窗开着时每 4 分钟续一次（最多续 6 次，约半小时）；
+    // 没摇就关掉时放回去。后台还没有这个接口时退回只问还剩几个
+    async function reserve(renewals = 0) {
+      clearTimeout(holdTimer);
+      const state = await siteApiRequest('/api/slot/hold', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
+      if (!dialog.open) letGo();   // 等回话的时候弹窗已经关了
+      if (disposed || !dialog.open) return state;
+      if (state.held && renewals < 6) holdTimer = setTimeout(() => { if (!busy && !main.hidden) reserve(renewals + 1).catch(() => {}); }, 240000);
+      return state;
+    }
+    function letGo() {
+      clearTimeout(holdTimer);
+      if (keepHold || busy) return;
+      siteApiRequest('/api/slot/release', { method: 'POST', body: { round, device: deviceId() } }).catch(() => {});
     }
 
     function showCard(coupon, claimed, note) {
@@ -370,11 +406,20 @@
         return;
       }
       try {
-        const state = await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`);
+        const state = await reserve().catch(() => siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`));
         if (disposed) return;
-        if (!state.remaining) { main.hidden = true; return setStatus(t('这期盲盒已经抽完了，下次早点来。', 'This round is all gone. Come earlier next time.')); }
+        if (!state.remaining) return showSoldOut();
         if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
+        if (state.waiting) {
+          // 剩下的都被正开着弹窗的人留着：先等着，有人放回来就能摇
+          main.hidden = true;
+          setStatus(t('剩下的名额正有人在抽，稍等一下，有空出来的会自动让你摇。', 'Others are spinning for the last ones. Hang on, it opens up if one is released.'));
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => { if (!disposed && dialog.open) init(); }, 15000);
+          return;
+        }
         // 还剩几个不告诉顾客（后台自己看得到）
+        main.hidden = false;
         setStatus('');
         setSpinEnabled(true);
       } catch (error) {
@@ -446,7 +491,7 @@
     async function spin() {
       if (busy) return;
       // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
-      if (!loggedIn()) { ctx.login(); return; }
+      if (!loggedIn()) { keepHold = true; ctx.login(); return; }   // 去登录时名额还留着
       busy = true;
       setSpinEnabled(false);
       // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
@@ -533,11 +578,15 @@
     }
 
     dialog.addEventListener('close', stopSound);
-    init();
+    dialog.addEventListener('close', letGo);
+    // 弹窗是先放内容再打开的：等它打开了再去留名额
+    setTimeout(init, 0);
     return () => {
       disposed = true;
       stopSound();
+      clearTimeout(holdTimer);
       dialog.removeEventListener('close', stopSound);
+      dialog.removeEventListener('close', letGo);
       dialog.removeEventListener('click', onClick);
       dialog.classList.remove('wish-slot');
     };
