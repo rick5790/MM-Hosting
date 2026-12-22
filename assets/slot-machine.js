@@ -10,9 +10,9 @@
   // 抽到什么奖，三个转轮就停在哪款甜品上；颜色分七档，从最普通到最稀有：
   // 白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。每种奖用哪一档由后台这场活动的设置决定，下面是后台没给时的默认。
   const PRIZE_LOOK = {
-    taste: { symbol: 'pudding', tier: 'white' },    // 试吃机会 → 桂花柿子酒酿布丁奶糕
+    taste: { symbol: 'dubai', tier: 'white' },      // 试吃机会 → 迪拜糯曲奇
     off1: { symbol: 'cookie', tier: 'blue' },       // $1 折扣券 → 金沙双黄胖曲奇
-    off5: { symbol: 'dubai', tier: 'purple' },      // $5 折扣券 → 迪拜糯曲奇
+    off5: { symbol: 'pudding', tier: 'purple' },    // $5 折扣券 → 桂花柿子酒酿布丁奶糕
     free: { symbol: 'napoleon', tier: 'orange' },   // 免费甜品一个 → 开心莓满拿破仑酥
     off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
   };
@@ -188,13 +188,11 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
-  // 票根上竖着写的那个大字：这张券值多少。试吃券没有面值，票根只写「优惠券」
-  function couponValue(coupon) {
-    if (coupon.type === 'amount') return `$${Number(coupon.amount) || ''}`;
-    if (coupon.type === 'free') return t('免单', 'FREE');
-    return '';
+  // 票根上竖着写的类型：优惠券 / 抵用券。后台每种奖各选一个；老接口没给的算优惠券
+  function couponCategory(coupon) {
+    return coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON');
   }
-  // 这张券的样子：一张撕下来的票——左边是票根（面值、条码），中间一道打孔线，右边是内容。
+  // 这张券的样子：一张撕下来的票——左边是票根（类型、条码），中间一道打孔线，右边是内容。
   // 纸的颜色跟稀有度走。抽完当场看到的，和再次打开弹窗看到的是同一张。
   function cardHtml(coupon, claimed, note) {
     return `
@@ -202,7 +200,7 @@
         <div class="slot-ticket">
           <div class="slot-ticket-stub" aria-hidden="true">
             <span class="slot-ticket-bars"></span>
-            <span class="slot-ticket-value">${couponValue(coupon) ? `<small>${escapeHtml(t('优惠券', 'COUPON'))}</small><b>${escapeHtml(couponValue(coupon))}</b>` : `<b>${escapeHtml(t('优惠券', 'COUPON'))}</b>`}</span>
+            <span class="slot-ticket-value"><b>${escapeHtml(couponCategory(coupon))}</b></span>
           </div>
           <div class="slot-ticket-body">
             <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
