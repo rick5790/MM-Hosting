@@ -101,7 +101,12 @@
           </div>
           <span class="coupon-row-stamp" data-status="${esc(coupon.status)}">${esc((STATUS[coupon.status] || (() => coupon.status))())}</span>
         </li>`).join('');
-    const rows = `${passes ? `<ul class="coupon-stack">${passes}</ul>` : (spent.length ? `<p class="coupon-empty">${esc(t('没有可用的优惠券了。', 'No coupons left to use.'))}</p>` : '')}
+    // 展开一张时（参考手机钱包点开一张卡）：这张升到最上面放大，其余的往下滑走；底下留一个「全部 N 张」的小摞，点它回到整摞
+    const focused = live.length > 1 && live.some((coupon) => Number(coupon.id) === Number(openPass));
+    const rest = live.length > 1 ? `<button type="button" class="coupon-stack-rest" data-coupon-pass-all aria-label="${esc(t('收起，看全部优惠券', 'Back to all coupons'))}">
+          <span class="coupon-stack-pile" aria-hidden="true">${live.slice(0, 4).map((coupon) => `<i data-tier="${tierOf(coupon)}"></i>`).join('')}</span>
+          <span>${esc(t(`全部 ${live.length} 张`, `All ${live.length}`))}</span></button>` : '';
+    const rows = `${passes ? `<ul class="coupon-stack ${focused ? 'is-focus' : ''}">${passes}</ul>${rest}` : (spent.length ? `<p class="coupon-empty">${esc(t('没有可用的优惠券了。', 'No coupons left to use.'))}</p>` : '')}
         ${spent.length ? `<button type="button" class="coupon-spent-toggle" data-coupon-spent-toggle aria-expanded="${spentOpen}">${esc(spentOpen ? t('收起已使用的券', 'Hide used coupons') : t('查看已使用的券', 'See used coupons'))}（${spent.length}）</button>
         <ul class="coupon-list coupon-spent" ${spentOpen ? '' : 'hidden'}>${spentRows}</ul>` : ''}`.trim();
     return `
@@ -200,15 +205,19 @@
       if (input) input.focus();
       return;
     }
-    // 点一张券：展开它、收起别的；再点一次收起。直接改页面上的类名，动画不断
+    // 点一张券：它升到最上面展开，其余的往下滑走；再点它、或点底下的「全部 N 张」，回到整摞。直接改页面上的类名，动画不断
     const pass = event.target.closest && event.target.closest('[data-coupon-pass]');
-    if (pass) {
-      const item = pass.closest('.coupon-pass');
-      const opening = !item.classList.contains('is-open');
-      item.parentElement.querySelectorAll('.coupon-pass').forEach((other) => {
+    const all = event.target.closest && event.target.closest('[data-coupon-pass-all]');
+    if (pass || all) {
+      const stack = (pass || all).closest('[data-coupon-box]').querySelector('.coupon-stack');
+      const item = pass ? pass.closest('.coupon-pass') : null;
+      const opening = Boolean(item) && !item.classList.contains('is-open');
+      const items = stack.querySelectorAll('.coupon-pass');
+      items.forEach((other) => {
         other.classList.toggle('is-open', opening && other === item);
         other.querySelector('[data-coupon-pass]').setAttribute('aria-expanded', String(opening && other === item));
       });
+      stack.classList.toggle('is-focus', opening && items.length > 1);
       openPass = opening ? Number(pass.dataset.couponPass) : null;
       return;
     }
