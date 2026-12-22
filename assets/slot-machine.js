@@ -265,6 +265,7 @@
           <img class="slot-machine-art" src="assets/images/slot/machine.webp" alt="" width="720" height="1038" decoding="async">
           <div class="slot-hearts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="slot-screen" aria-hidden="true">${[0, 1, 2].map(reelHtml).join('')}</div>
+          <div class="slot-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
           <button type="button" class="slot-lever" data-slot-spin aria-label="${escapeHtml(t('拉下摇杆，摇一次', 'Pull the lever to spin'))}"><span class="slot-lever-base"></span><span class="slot-lever-arm"><i></i></span></button>
           <div class="slot-tray"><button type="button" class="slot-box" data-slot-box hidden aria-label="${escapeHtml(t('拆开盲盒', 'Open the box'))}">${BOX}</button></div>
         </div>
