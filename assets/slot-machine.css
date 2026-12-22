@@ -80,3 +80,27 @@
 @media (prefers-reduced-motion:reduce) {
   .slot-strip.is-rolling, .slot-press span, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
 }
+
+/* 稀有度的颜色：黄（普通）→ 橙 → 紫 → 金（最好）。抽到什么奖由 slot-machine.js 的 PRIZE_LOOK 决定。
+   转轮停稳后格子描上这个颜色，礼物盒带同色的光，券卡的边框也是它。 */
+.slot-machine[data-tier="yellow"], .slot-card[data-tier="yellow"] { --slot-tier:#f2c94c; --slot-tier-glow:#f2c94c99; }
+.slot-machine[data-tier="orange"], .slot-card[data-tier="orange"] { --slot-tier:#f2994a; --slot-tier-glow:#f2994aa6; }
+.slot-machine[data-tier="purple"], .slot-card[data-tier="purple"] { --slot-tier:#a06be0; --slot-tier-glow:#a06be0b3; }
+.slot-machine[data-tier="gold"], .slot-card[data-tier="gold"] { --slot-tier:#ffd76a; --slot-tier-glow:#ffcf4dcc; }
+.slot-reel::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; box-shadow:inset 0 0 0 3px var(--slot-tier,transparent), inset 0 0 10px 1px var(--slot-tier-glow,transparent); transition:opacity .28s ease; }
+.slot-machine[data-tier] .slot-reel.is-landed::after { opacity:1; }
+.slot-machine[data-tier].is-won .slot-box svg { filter:drop-shadow(0 2px 2px #3b1f1440) drop-shadow(0 0 7px var(--slot-tier-glow)); }
+.slot-card[data-tier] { border-color:var(--slot-tier); box-shadow:0 0 0 1px var(--slot-tier-glow), 0 0 22px -4px var(--slot-tier-glow); }
+/* 金色是最好的：边框换成流动的金属渐变，其他三档是纯色 */
+.slot-machine[data-tier="gold"] .slot-reel.is-landed::after { box-shadow:inset 0 0 0 3px #ffd76a, inset 0 0 14px 2px #fff1b8cc, inset 0 0 0 5px #b8860b55; }
+.slot-card[data-tier="gold"] { border-color:transparent; background:
+  radial-gradient(ellipse at 88% 5%,#57401c,transparent 58%) padding-box,
+  linear-gradient(150deg,#301b10,#271907 72%,#402912) padding-box,
+  linear-gradient(120deg,#b8860b,#ffe9a8 28%,#d4a017 50%,#fff3c4 72%,#b8860b) border-box; background-size:auto,auto,220% 100%; }
+@media (prefers-reduced-motion:no-preference) {
+  .slot-machine[data-tier="gold"] .slot-reel.is-landed::after { animation:slot-gold-pulse 1.5s ease-in-out infinite; }
+  .slot-card[data-tier="gold"] { animation:slot-gold-flow 3.2s linear infinite; }
+}
+@keyframes slot-gold-pulse { 50% { box-shadow:inset 0 0 0 3px #fff1b8, inset 0 0 18px 4px #ffe9a8, inset 0 0 0 5px #b8860b55; } }
+@keyframes slot-gold-flow { to { background-position:0 0,0 0,220% 0; } }
+

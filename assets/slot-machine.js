@@ -5,10 +5,21 @@
 (() => {
   const t = (zh, en) => (getUiLang() === 'en' ? en : zh);
   // 转轮上的图案是 Makkie 自己的甜品：从「层层夹心」页那七张分层立体图里把甜品本体裁出来的小图
-  // （assets/images/slot/sym-*.webp，160 像素，每张 6–8KB）。三个转轮最后都停在金沙双黄胖曲奇上。
-  const SYMBOLS = ['basque', 'chiffon', 'dubai', 'pudding', 'napoleon', 'rice'];
-  const FINAL_SYMBOL = 'cookie';
-  const icon = (name) => `<img src="assets/images/slot/sym-${name}.webp?v=20261222" alt="" width="160" height="160" decoding="async" draggable="false">`;
+  // （assets/images/slot/sym-*.webp，160 像素，每张 6–8KB）。
+  const SYMBOLS = ['basque', 'chiffon', 'dubai', 'pudding', 'napoleon', 'rice', 'cookie'];
+  // 抽到什么奖，三个转轮就停在哪款甜品上；越好的奖，转轮格子、礼物盒和券卡的边框颜色越亮眼：
+  // 黄（普通）→ 橙 → 紫 → 金（最好）。对应关系只在这里改。
+  const PRIZE_LOOK = {
+    taste: { symbol: 'pudding', tier: 'yellow' },   // 试吃机会 → 桂花柿子酒酿布丁奶糕
+    off1: { symbol: 'cookie', tier: 'yellow' },     // $1 折扣券 → 金沙双黄胖曲奇
+    off5: { symbol: 'dubai', tier: 'orange' },      // $5 折扣券 → 迪拜糯曲奇
+    free: { symbol: 'napoleon', tier: 'purple' },   // 免费甜品一个 → 开心莓满拿破仑酥
+    off10: { symbol: 'basque', tier: 'gold' }       // $10 折扣券 → 斑斓芭乐巴斯克
+  };
+  const lookOf = (coupon) => PRIZE_LOOK[coupon && coupon.kind] || PRIZE_LOOK.off1;
+  const FINAL_SYMBOL = 'cookie';   // 还不知道抽到什么时最后一格先放它，知道了再换
+  const symbolSrc = (name) => `assets/images/slot/sym-${name}.webp?v=20261222`;
+  const icon = (name) => `<img src="${symbolSrc(name)}" alt="" width="160" height="160" decoding="async" draggable="false">`;
   // 掉出来的盲盒是画的：没有描边，靠上亮下暗的渐变、底下一层厚度、一块高光做出立体感；
   // 颜色只用机器上已有的奶油色和按钮红。渐变定义放在弹窗里的 SLOT_DEFS。
   const SLOT_DEFS = `<svg class="slot-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
@@ -84,7 +95,7 @@
   // 这张券的卡片：抽完当场看到的，和再次打开弹窗看到的是同一张。
   function cardHtml(coupon, claimed, note) {
     return `
-      <div class="slot-card" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
+      <div class="slot-card" data-tier="${lookOf(coupon).tier}" role="group" aria-label="${escapeHtml(couponLabel(coupon))}">
         <p class="slot-card-kicker">${escapeHtml(t('恭喜抽到', 'You got'))}</p>
         <p class="slot-card-prize">${escapeHtml(couponLabel(coupon))}</p>
         <p class="slot-card-hint">${escapeHtml(couponHint(coupon))}</p>
@@ -209,21 +220,24 @@
     // 从按下按钮那一刻（startedAt）算起，三个转轮各自在音效里的那一声上停稳
     async function stopReels(startedAt) {
       if (reduced()) {
-        strips.forEach((strip, index) => settleReel(index, 0));
+        strips.forEach((strip, index) => { settleReel(index, 0); strip.parentElement.classList.add('is-landed'); });
         await wait(60);
       } else {
         for (let index = 0; index < strips.length; index += 1) {
           await wait(Math.max(0, startedAt + REEL_STOP_MS[index] - REEL_SETTLE_MS - performance.now()));
           if (disposed) return;
           settleReel(index, REEL_SETTLE_MS);
+          const reel = strips[index].parentElement;
+          setTimeout(() => { if (!disposed) reel.classList.add('is-landed'); }, REEL_SETTLE_MS);
         }
         await wait(Math.max(0, startedAt + BOX_DROP_MS - performance.now()));
       }
       machine.classList.remove('is-spinning');
     }
     function resetReels() {
-      strips.forEach((strip) => { strip.classList.remove('is-rolling'); strip.style.transition = 'none'; strip.style.transform = ''; });
+      strips.forEach((strip) => { strip.classList.remove('is-rolling'); strip.style.transition = 'none'; strip.style.transform = ''; strip.parentElement.classList.remove('is-landed'); });
       machine.classList.remove('is-spinning');
+      delete machine.dataset.tier;
     }
 
     async function spin() {
@@ -238,6 +252,10 @@
         const data = await siteApiRequest('/api/slot/draw', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
         if (disposed) return;
         store.set(resultKey(round), { coupon: data.coupon, claimed: Boolean(data.claimed) });
+        // 知道抽到什么了：把每个转轮最后一格换成这种奖对应的甜品，停稳时再亮出稀有度的颜色
+        const look = lookOf(data.coupon);
+        strips.forEach((strip) => { const last = strip.lastElementChild && strip.lastElementChild.querySelector('img'); if (last) last.src = symbolSrc(look.symbol); });
+        machine.dataset.tier = look.tier;
         await stopReels(startedAt);
         if (disposed) return;
         machine.classList.add('is-won');
