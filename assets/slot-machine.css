@@ -139,7 +139,6 @@
 .slot-ticket-value small { font:700 10px/1 Inter,sans-serif; letter-spacing:.18em; opacity:.75; }
 .slot-ticket-value b { font-size:24px; font-weight:900; line-height:1; letter-spacing:.04em; }
 .slot-ticket-body { display:flex; flex-direction:column; justify-content:center; padding:14px 16px 14px 14px; min-width:0; }
-.slot-card-kicker { font:700 .68rem/1.4 Inter,sans-serif; letter-spacing:.14em; opacity:.72; }
 .slot-card-prize { margin-top:4px !important; font-size:clamp(21px,6.2vw,27px); font-weight:800; line-height:1.2; overflow-wrap:anywhere; }
 .slot-card-hint { margin-top:6px !important; font-size:12.5px; line-height:1.45; opacity:.82; }
 .slot-card-code { margin:10px auto 0; padding:7px 10px; border:1px dashed color-mix(in srgb,var(--slot-ink) 55%,transparent); border-radius:10px; display:grid; gap:1px; background:#ffffff59; }
@@ -150,7 +149,7 @@
 .slot-card-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px; }
 .slot-card .slot-button { background:#efe4d6; color:#3a2210; }
 .slot-card .slot-button--primary { background:#7c6561; color:#fffaf6; }
-/* 最稀有的两档：纸是带光泽的渐变，一道高光扫过，票根顶上多一个「大奖」 */
+/* 最稀有的两档：纸是带光泽的渐变，一道高光扫过 */
 .slot-card:is([data-tier="gold"],[data-tier="teal"]) .slot-ticket { background:
   linear-gradient(90deg,var(--slot-paper2) 0 62px,transparent 62px),
   linear-gradient(115deg,var(--slot-paper) 0%,#ffffff 28%,var(--slot-paper) 46%,var(--slot-paper2) 78%,var(--slot-paper) 100%); background-size:auto,240% 100%;
