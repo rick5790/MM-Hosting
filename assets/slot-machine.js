@@ -1,5 +1,5 @@
 // 首页活动弹窗里的「老虎机拆盲盒」。
-// 流程：按红色按钮 → 三个转轮滚动、依次停下 → 出货口掉出一个盲盒 → 点开盲盒看到券。
+// 流程：拉机器右侧的摇杆（或按下面的「摇一下」）→ 三个转轮滚动、依次停下 → 出货口掉出一个盲盒 → 点开盲盒看到券。
 // 抽到什么由后台决定（每种奖固定数量，抽一个少一个，没有空奖），这里只负责演出来。
 // 登录了：券直接进「我的」。没登录：给兑换码，登录后自动领取；也可以以后在「我的」里手动输入。
 (() => {
@@ -265,7 +265,7 @@
           <img class="slot-machine-art" src="assets/images/slot/machine.webp" alt="" width="720" height="1038" decoding="async">
           <div class="slot-hearts" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <div class="slot-screen" aria-hidden="true">${[0, 1, 2].map(reelHtml).join('')}</div>
-          <button type="button" class="slot-press" data-slot-spin aria-label="${escapeHtml(t('按下红色按钮，摇一次', 'Press the red button to spin'))}"><span></span></button>
+          <button type="button" class="slot-lever" data-slot-spin aria-label="${escapeHtml(t('拉下摇杆，摇一次', 'Pull the lever to spin'))}"><span class="slot-lever-base"></span><span class="slot-lever-arm"><i></i></span></button>
           <div class="slot-tray"><button type="button" class="slot-box" data-slot-box hidden aria-label="${escapeHtml(t('拆开盲盒', 'Open the box'))}">${BOX}</button></div>
         </div>
         <div class="slot-result" data-slot-result hidden></div>
@@ -414,6 +414,8 @@
       if (!loggedIn()) { ctx.login(); return; }
       busy = true;
       setSpinEnabled(false);
+      // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
+      machine.classList.remove('is-pulled'); void machine.offsetWidth; machine.classList.add('is-pulled');
       setStatus(t('转起来了…', 'Spinning…'));
       const startedAt = performance.now();
       if (!reduced()) playSound();

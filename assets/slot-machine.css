@@ -20,24 +20,53 @@
 .slot-strip.is-rolling { animation:slot-roll 420ms linear infinite; }
 @keyframes slot-roll { to { transform:translateY(-31.58%); } }
 
-/* 红色按钮：图上的位置放一个透明热区，外面一圈提示光 */
-.slot-press { position:absolute; left:62.6%; top:52.1%; width:21.900%; height:6.900%; padding:0; border:0; border-radius:22% / 46%; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.slot-press span { position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 0 #e2574c99; }
-.slot-press:not(:disabled) span { animation:slot-pulse 1.6s ease-out infinite; }
-.slot-press:active:not(:disabled) { transform:translateY(6%); }
-.slot-press:disabled { cursor:default; }
-.slot-press:focus-visible { outline:3px solid #7c4a2a; outline-offset:3px; }
+/* 摇杆：装在机器右侧，拉它开始摇。画上的四个按钮只是装饰，不能点。
+   底座贴着机身，杆子从底座往右上伸出去，顶上一个红球；拉的时候整根杆往下压再弹回。 */
+.slot-lever { position:absolute; left:90.5%; top:33%; width:19%; height:31%; padding:0; border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; z-index:1; }
+.slot-lever:disabled { cursor:default; }
+.slot-lever:focus-visible { outline:3px solid #7c4a2a; outline-offset:2px; border-radius:14px; }
+.slot-lever-base { position:absolute; left:0; bottom:6%; width:46%; height:30%; border-radius:18% 34% 34% 18% / 26% 40% 40% 26%;
+  background:linear-gradient(180deg,#fbeee4 0%,#f1dccd 55%,#dcc0ae 100%); box-shadow:inset 0 2px 0 #fffaf5, inset 0 -3px 4px #c9a89466, 0 3px 6px #5a3a2440; }
+.slot-lever-base::after { content:''; position:absolute; left:50%; top:50%; width:38%; aspect-ratio:1; translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff1d2,#d8a868 60%,#a9773a); box-shadow:0 1px 2px #5a3a2466; }
+.slot-lever-arm { position:absolute; left:17%; bottom:21%; width:12%; height:74%; transform-origin:50% 100%; rotate:24deg; transition:rotate 180ms ease-out; }
+.slot-lever-arm::before { content:''; position:absolute; inset:0; border-radius:999px;
+  background:linear-gradient(90deg,#b98a4e 0%,#f5dcae 38%,#fff4d9 52%,#d9b072 78%,#a9773a 100%); box-shadow:0 2px 4px #5a3a2440; }
+.slot-lever-arm i { position:absolute; left:50%; top:0; width:360%; aspect-ratio:1; translate:-50% -55%; border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#ffb1a8 0%,#f0564b 34%,#cf2f28 66%,#961c19 100%); box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466; }
+.slot-lever-arm i::after { content:''; position:absolute; left:22%; top:16%; width:30%; height:22%; border-radius:50%; background:#ffffffb3; filter:blur(1px); }
+/* 没在摇的时候红球外面一圈提示光，告诉人拉这里 */
+.slot-lever:not(:disabled) .slot-lever-arm i { animation:slot-knob-pulse 1.6s ease-out infinite; }
+@keyframes slot-knob-pulse { 0% { box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466, 0 0 0 0 #e2574c99; } 70%,100% { box-shadow:inset 0 -3px 5px #6d0f0d66, 0 3px 6px #5a1a1466, 0 0 0 10px #e2574c00; } }
+.slot-lever:active:not(:disabled) .slot-lever-arm { rotate:60deg; }
+.slot-machine.is-pulled .slot-lever-arm { animation:slot-lever-pull 900ms cubic-bezier(.3,.1,.3,1) both; }
+@keyframes slot-lever-pull { 0% { rotate:24deg; } 35% { rotate:150deg; } 55% { rotate:150deg; } 100% { rotate:24deg; } }
 @keyframes slot-pulse { 70% { box-shadow:0 0 0 12px #e2574c00; } 100% { box-shadow:0 0 0 0 #e2574c00; } }
 
 /* 顶上的五颗爱心：转的时候依次亮，中了全亮 */
-.slot-hearts { position:absolute; left:27.5%; top:16.2%; width:45%; height:4.6%; display:flex; justify-content:space-between; align-items:center; pointer-events:none; }
-.slot-hearts i { width:13%; aspect-ratio:1; border-radius:50%; background:radial-gradient(#fff6c9,#ffd36b00 70%); opacity:0; }
-.slot-machine.is-spinning .slot-hearts i { animation:slot-blink 600ms ease-in-out infinite; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(2) { animation-delay:120ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(3) { animation-delay:240ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(4) { animation-delay:360ms; }
-.slot-machine.is-spinning .slot-hearts i:nth-child(5) { animation-delay:480ms; }
-.slot-machine.is-won .slot-hearts i { opacity:.95; }
+.slot-hearts { position:absolute; inset:0; pointer-events:none; }
+/* 灯是整颗桃心在亮：桃心形的遮罩盖住画上的那颗心，里面是暖白到粉的光，外面一圈光晕。
+   （原来只是心中间一个小圆点，亮起来不明显。） */
+/* 五颗心的位置是在 machine.webp 上量的（中心 x：32.75 / 41.35 / 49.5 / 57.9 / 66.2，y：18.2），换图要重量 */
+.slot-hearts i { position:absolute; top:18.2%; width:6.4%; aspect-ratio:1; translate:-50% -50%; opacity:0;
+  background:radial-gradient(circle at 50% 42%,#ffffff 0%,#fff3b0 38%,#ffc4d0 78%,#ff9db1 100%);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.2C5.4 16.3 2 12.6 2 8.6 2 5.5 4.4 3.2 7.3 3.2c1.9 0 3.6 1 4.7 2.6 1.1-1.6 2.8-2.6 4.7-2.6C19.6 3.2 22 5.5 22 8.6c0 4-3.4 7.7-10 12.6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+.slot-hearts i:nth-child(1) { left:32.75%; }
+.slot-hearts i:nth-child(2) { left:41.35%; }
+.slot-hearts i:nth-child(3) { left:49.5%; }
+.slot-hearts i:nth-child(4) { left:57.9%; }
+.slot-hearts i:nth-child(5) { left:66.2%; }
+/* 光晕加在外层（遮罩会把自己身上的阴影裁掉） */
+.slot-machine.is-spinning .slot-hearts, .slot-machine.is-won .slot-hearts { filter:drop-shadow(0 0 3px #fff3b0) drop-shadow(0 0 7px #ffb3c4); }
+.slot-machine.is-spinning .slot-hearts i { animation:slot-heart-blink 520ms ease-in-out infinite; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(2) { animation-delay:104ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(3) { animation-delay:208ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(4) { animation-delay:312ms; }
+.slot-machine.is-spinning .slot-hearts i:nth-child(5) { animation-delay:416ms; }
+@keyframes slot-heart-blink { 0%,100% { opacity:.1; scale:.9; } 45%,60% { opacity:1; scale:1.18; } }
+.slot-machine.is-won .slot-hearts i { opacity:1; }
 @keyframes slot-blink { 50% { opacity:.95; } }
 
 /* 出货口和盲盒 */
@@ -67,7 +96,7 @@
 .wish-dialog .slot-button:disabled { opacity:.55; cursor:default; }
 
 @media (prefers-reduced-motion:reduce) {
-  .slot-strip.is-rolling, .slot-press span, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
+  .slot-strip.is-rolling, .slot-lever-arm, .slot-lever-arm i, .slot-machine.is-spinning .slot-hearts i, .slot-box, .slot-result { animation:none !important; }
 }
 
 /* 稀有度的颜色，从最普通到最稀有七档：白 → 蓝 → 紫 → 橙 → 红 → 金 → 青。
