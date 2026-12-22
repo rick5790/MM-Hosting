@@ -3,12 +3,33 @@
 .coupon-box-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:15px; color:#2d1f0f; }
 .coupon-box-head span { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
 .coupon-list { list-style:none; margin:.7rem 0 0; padding:0; display:grid; gap:8px; }
-.coupon-row { display:grid; gap:3px; padding:.7rem .85rem; border-radius:14px; background:#fffdfa; border:1px dashed #cba567; }
+/* 钱包里的券：一张小票，纸色跟稀有度走（和 assets/slot-machine.css 里抽到时那张票同一套颜色），左边一条票根竖排写类型 */
+.coupon-row { display:grid; grid-template-columns:34px minmax(0,1fr); border-radius:14px; overflow:hidden; color:var(--coupon-ink);
+  --coupon-paper:#f4f1ea; --coupon-paper2:#e3ded3; --coupon-ink:#3a2a20;
+  background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,var(--coupon-paper) 34px); box-shadow:0 2px 6px #52350e1f; }
+.coupon-row[data-tier="blue"] { --coupon-paper:#d6e8ff; --coupon-paper2:#b3d3fb; --coupon-ink:#123a6b; }
+.coupon-row[data-tier="purple"] { --coupon-paper:#e6d8fc; --coupon-paper2:#cfb8f5; --coupon-ink:#3b1f6e; }
+.coupon-row[data-tier="orange"] { --coupon-paper:#ffe2c6; --coupon-paper2:#ffc998; --coupon-ink:#6b3410; }
+.coupon-row[data-tier="red"] { --coupon-paper:#ffd3d5; --coupon-paper2:#fbaeb2; --coupon-ink:#6e1418; }
+.coupon-row[data-tier="gold"] { --coupon-paper:#ffe89a; --coupon-paper2:#ffcf4a; --coupon-ink:#4a3005; }
+.coupon-row[data-tier="teal"] { --coupon-paper:#c4fbf3; --coupon-paper2:#6fe9da; --coupon-ink:#06302c; }
+/* 最稀有的两档：纸带一点光泽 */
+.coupon-row:is([data-tier="gold"],[data-tier="teal"]) { background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,transparent 34px), linear-gradient(115deg,var(--coupon-paper) 0%,#ffffff 30%,var(--coupon-paper) 50%,var(--coupon-paper2) 100%); }
+.coupon-row-stub { display:flex; align-items:center; justify-content:center; writing-mode:vertical-rl; text-orientation:upright; font-size:11px; font-weight:800; letter-spacing:.1em; line-height:1;
+  border-right:1.5px dashed color-mix(in srgb,var(--coupon-ink) 50%,transparent); }
+.coupon-row-body { display:grid; gap:3px; min-width:0; padding:.7rem .85rem; }
 .coupon-row-main { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; }
-.coupon-row-main strong { font-size:15px; color:#3a2210; }
-.coupon-row-main span { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; color:#7c6561; }
-.coupon-row small { font-size:12px; color:#8a6f5b; font-variant-numeric:tabular-nums; }
-.coupon-row.is-spent { border-style:solid; border-color:rgba(124,101,97,.16); opacity:.6; }
+.coupon-row-main strong { font-size:15px; color:inherit; }
+.coupon-row-main span { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; color:inherit; opacity:.78; }
+.coupon-row small { font-size:12px; color:inherit; opacity:.75; font-variant-numeric:tabular-nums; }
+/* 用过、过期、作废的：颜色褪掉 */
+.coupon-row { position:relative; }
+.coupon-row.is-spent, .coupon-row.is-spent:is([data-tier="gold"],[data-tier="teal"]) { box-shadow:none; --coupon-paper:#f1ede6; --coupon-paper2:#e2ddd4; --coupon-ink:#5c5048; background:linear-gradient(90deg,var(--coupon-paper2) 0 34px,var(--coupon-paper) 34px); }
+.coupon-row.is-spent .coupon-row-stub, .coupon-row.is-spent .coupon-row-body { filter:grayscale(.8); opacity:.5; }
+/* 盖章：用过的盖「已使用」，过期、作废的同理。斜着盖在右边，红色双线框 */
+.coupon-row-stamp { position:absolute; right:12px; top:50%; translate:0 -50%; rotate:-12deg; padding:3px 10px; border:2px solid #c8372f; border-radius:6px; outline:1px solid #c8372f; outline-offset:2px;
+  color:#c8372f; font-size:14px; font-weight:800; letter-spacing:.14em; line-height:1.2; background:#fffaf4b3; opacity:.9; pointer-events:none; white-space:nowrap; }
+.coupon-row-stamp:not([data-status="used"]) { border-color:#7c6561; outline-color:#7c6561; color:#7c6561; }
 .coupon-empty { margin:.6rem 0 0; font-size:13px; color:#8a6f5b; }
 .coupon-redeem { margin-top:.9rem; }
 .coupon-redeem-toggle { display:block; margin:.5rem auto 0; padding:6px; border:0; background:none; color:#8a7168; font:inherit; font-size:12px; line-height:1.3; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }

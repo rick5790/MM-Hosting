@@ -52,16 +52,26 @@
   }
   const find = (id) => usable().find((coupon) => Number(coupon.id) === Number(id)) || null;
 
+  // 稀有度七档；后台没给颜色（老版本后台）时按奖的种类用默认
+  const TIERS = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
+  const DEFAULT_TIERS = { taste: 'white', off1: 'blue', off5: 'purple', free: 'orange', off10: 'gold' };
+
   // 「我的」里的优惠券一栏
   function profileHtml() {
     if (!loggedIn()) return '';
     const list = coupons || [];
     const rows = list.map((coupon) => {
       const active = coupon.status === 'active';
+      // 一张小票：颜色跟这种奖的稀有度（和抽到时那张票同一套颜色），左边票根竖排写「优惠券 / 抵用券」
+      const tier = TIERS.includes(coupon.tier) ? coupon.tier : (DEFAULT_TIERS[coupon.kind] || 'white');
       return `
-        <li class="coupon-row ${active ? '' : 'is-spent'}">
-          <div class="coupon-row-main"><strong>${esc(label(coupon))}</strong><span>${esc(coupon.code || '')}</span></div>
-          <small>${active ? `${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}` : esc((STATUS[coupon.status] || (() => coupon.status))())}</small>
+        <li class="coupon-row ${active ? '' : 'is-spent'}" data-tier="${tier}">
+          <span class="coupon-row-stub" aria-hidden="true">${esc(coupon.category === 'voucher' ? t('抵用券', 'VOUCHER') : t('优惠券', 'COUPON'))}</span>
+          <div class="coupon-row-body">
+            <div class="coupon-row-main"><strong>${esc(label(coupon))}</strong><span>${esc(coupon.code || '')}</span></div>
+            <small>${esc(t('有效期至', 'Valid until'))} ${esc(day(coupon.expiresAt))}</small>
+          </div>
+          ${active ? '' : `<span class="coupon-row-stamp" data-status="${esc(coupon.status)}">${esc((STATUS[coupon.status] || (() => coupon.status))())}</span>`}
         </li>`;
     }).join('');
     return `
