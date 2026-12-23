@@ -278,21 +278,34 @@
     return `<div class="slot-reel"><div class="slot-strip" data-slot-strip>${cells.map((name) => `<span>${icon(name)}</span>`).join('')}</div></div>`;
   }
 
-  // 「摇一下」下面的小字：每种奖的起始几率、规则、参与即同意。几率由后台按这场活动的设置算好（poll.odds），
-  // 这里不写死；后台没给（老版本后台）就不写几率那一行。同名的奖合在一起算。
-  // 后台预览里有同样的一份（admin.js 的 wishSlotTerms），改文字时一起改
-  function termsHtml(poll) {
+  // 「摇一下」下面只有一句「参与抽奖即表示同意《抽奖规则》」，点开才看到规则全文（盖在弹窗上面的一页）。
+  // 几率由后台按这场活动的设置算好（poll.odds），这里不写死；后台没给（老版本后台）就不列几率表。同名的奖合在一起算。
+  function rulesHtml(poll) {
     const odds = new Map();
     (Array.isArray(poll.odds) ? poll.odds : []).forEach((row) => { const name = t(row.zh, row.en); odds.set(name, (odds.get(name) || 0) + (Number(row.percent) || 0)); });
-    const list = [...odds].map(([name, percent]) => `<span>${escapeHtml(name)} <b>${percent > 0 && percent < 0.1 ? '&lt;0.1' : Number(percent.toFixed(1))}%</b></span>`).join(' · ');
+    const table = odds.size ? `<table><thead><tr><th scope="col">${escapeHtml(t('奖品', 'Prize'))}</th><th scope="col">${escapeHtml(t('中奖几率', 'Odds'))}</th></tr></thead><tbody>${
+      [...odds].map(([name, percent]) => `<tr><td>${escapeHtml(name)}</td><td>${percent > 0 && percent < 0.1 ? '&lt;0.1' : Number(percent.toFixed(1))}%</td></tr>`).join('')}</tbody></table>` : '';
     const times = Number(poll.perUser) || 1;
-    return `<div class="slot-terms" data-slot-terms>
-      ${list ? `<p>${escapeHtml(t('中奖几率：', 'Odds: '))}${list}</p>` : ''}
-      <p>${escapeHtml((list ? t('以上为起始几率，会随剩余奖品变化。', 'Starting odds, which change as prizes run out. ') : '')
-        + (times === 1 ? t('免费参加，每人 1 次。', 'Free to enter, 1 spin per person. ')
-          : t(`免费参加，每人最多抽 ${times} 次、得 1 张券。`, `Free to enter, up to ${times} spins and 1 coupon per person. `))
-        + t('优惠券不可兑换现金。', 'Coupons have no cash value.'))}</p>
-      <p>${escapeHtml(t('参与抽奖即表示同意以上说明。', 'By spinning, you agree to the above.'))}</p>
+    const section = (title, text, extra = '') => `<section><h4>${escapeHtml(title)}</h4>${extra}<p>${escapeHtml(text)}</p></section>`;
+    return `<div class="slot-rules" data-slot-rules role="region" aria-labelledby="slotRulesTitle" hidden>
+      <div class="slot-rules-head"><h3 id="slotRulesTitle">${escapeHtml(t('抽奖规则', 'Official Rules'))}</h3></div>
+      <div class="slot-rules-body" tabindex="0">
+        ${section(t('一、参与方式', '1. How to enter'), t(
+          `本活动免费参加，无需购买任何商品。登录 Makkie Mua 账号后即可抽奖，${times === 1 ? '每人限抽 1 次' : `每人最多抽 ${times} 次，且最多获得 1 张优惠券`}。经识别属于同一人的多个账号，合并计算。`,
+          `Free to enter; no purchase necessary. Sign in to your Makkie Mua account to spin. Limit ${times === 1 ? '1 spin per person' : `${times} spins and 1 coupon per person`}. Multiple accounts identified as belonging to one person count as one.`))}
+        ${section(t('二、奖品与中奖几率', '2. Prizes and odds'), (table ? t('以上为活动起始几率，实际几率随剩余奖品变化。', 'These are the starting odds. Actual odds change with the prizes remaining. ') : '')
+          + t('奖品数量有限，发完即止。抽奖结果由系统随机产生。', 'Prizes are limited and available while they last. Results are generated at random by our system.'), table)}
+        ${section(t('三、优惠券使用', '3. Using your coupon'), t(
+          '优惠券存入中奖账号，须在券面有效期内于下单时使用。每张限用一次，每笔订单限用一张，不可兑换现金，不找零。',
+          'Coupons are saved to the winning account and must be used at checkout before the expiry date shown. Each coupon may be used once, one coupon per order. Coupons cannot be exchanged for cash, and no change is given.'))}
+        ${section(t('四、公平参与', '4. Fair play'), t(
+          '禁止以注册多个账号、使用程序或脚本、利用系统漏洞等任何不正当方式参与抽奖。一经发现，Makkie Mua 有权取消其参与资格，并作废由此获得的优惠券。',
+          'Entering by unfair means, including multiple accounts, bots or scripts, or exploiting system errors, is prohibited. Makkie Mua may disqualify anyone who does so and void any coupons obtained.'))}
+        ${section(t('五、其他', '5. General'), t(
+          '如遇系统故障或其他无法控制的情况，Makkie Mua 有权调整、暂停或终止本活动。在适用法律允许的范围内，Makkie Mua 保留对本活动的最终解释权。',
+          'Makkie Mua may change, suspend or end this promotion in the event of a system failure or other circumstances beyond its control. To the extent permitted by applicable law, Makkie Mua reserves the right of final interpretation of this promotion.'))}
+      </div>
+      <div class="slot-rules-foot"><button type="button" class="slot-button slot-button--primary" data-slot-rules-close>${escapeHtml(t('返回抽奖', 'Back'))}</button></div>
     </div>`;
   }
 
@@ -324,7 +337,8 @@
       </div>
       <p class="slot-status" role="status" data-slot-status></p>
       <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button><button type="button" class="slot-button slot-button--skip" data-slot-skip hidden>${escapeHtml(t('直接开奖', 'Show result'))}</button></div>
-      ${termsHtml(poll)}`;
+      <p class="slot-terms" data-slot-terms>${escapeHtml(t('参与抽奖即表示同意', 'By spinning, you agree to the '))}<button type="button" data-slot-rules-open>${escapeHtml(t('《抽奖规则》', 'Official Rules'))}</button></p>
+      ${rulesHtml(poll)}`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
     const stage = dialog.querySelector('.slot-stage');
@@ -338,6 +352,20 @@
     const box = dialog.querySelector('[data-slot-box]');
     const strips = [...dialog.querySelectorAll('[data-slot-strip]')];
     const terms = dialog.querySelector('[data-slot-terms]');   // 抽完、抽过之后收起
+    // 规则页盖住整个弹窗：开着时后面的内容不能点、不能聚焦；按 Esc 先收规则页，不关弹窗
+    const rules = dialog.querySelector('[data-slot-rules]');
+    function toggleRules(open) {
+      rules.hidden = !open;
+      [...dialog.children].forEach((child) => { if (child !== rules) child.inert = open; });
+      if (open) { rules.querySelector('.slot-rules-body').scrollTop = 0; rules.querySelector('.slot-rules-body').focus({ preventScroll: true }); }
+      else terms.querySelector('button').focus({ preventScroll: true });
+    }
+    // 键盘按 Esc 走 keydown，手机返回手势走 cancel，两个都要拦
+    function onDismiss(event) {
+      if (rules.hidden || (event.type === 'keydown' && event.key !== 'Escape')) return;
+      event.preventDefault();
+      toggleRules(false);
+    }
     const setStatus = (text) => { status.textContent = text || ''; };
     const setSpinEnabled = (enabled) => dialog.querySelectorAll('[data-slot-spin]').forEach((button) => { button.disabled = !enabled; });
 
@@ -587,6 +615,8 @@
     dialog.addEventListener('click', onClick);
     function onClick(event) {
       if (disposed || !dialog.classList.contains('wish-slot')) return;
+      if (event.target.closest('[data-slot-rules-open]')) { toggleRules(true); return; }
+      if (event.target.closest('[data-slot-rules-close]')) { toggleRules(false); return; }
       if (event.target.closest('[data-slot-skip]')) { if (skipSpin) skipSpin(); return; }
       if (event.target.closest('[data-slot-spin]')) { spin(); return; }
       if (event.target.closest('[data-slot-box]') && box._slot) {
@@ -601,6 +631,8 @@
       if (event.target.closest('[data-slot-login]')) ctx.login();
     }
 
+    dialog.addEventListener('cancel', onDismiss);
+    dialog.addEventListener('keydown', onDismiss);
     dialog.addEventListener('close', stopSound);
     dialog.addEventListener('close', letGo);
     // 弹窗是先放内容再打开的：等它打开了再去留名额
@@ -609,6 +641,8 @@
       disposed = true;
       stopSound();
       clearTimeout(holdTimer);
+      dialog.removeEventListener('cancel', onDismiss);
+      dialog.removeEventListener('keydown', onDismiss);
       dialog.removeEventListener('close', stopSound);
       dialog.removeEventListener('close', letGo);
       dialog.removeEventListener('click', onClick);
