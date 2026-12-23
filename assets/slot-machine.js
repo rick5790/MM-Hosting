@@ -278,6 +278,24 @@
     return `<div class="slot-reel"><div class="slot-strip" data-slot-strip>${cells.map((name) => `<span>${icon(name)}</span>`).join('')}</div></div>`;
   }
 
+  // 「摇一下」下面的小字：每种奖的起始几率、规则、参与即同意。几率由后台按这场活动的设置算好（poll.odds），
+  // 这里不写死；后台没给（老版本后台）就不写几率那一行。同名的奖合在一起算。
+  // 后台预览里有同样的一份（admin.js 的 wishSlotTerms），改文字时一起改
+  function termsHtml(poll) {
+    const odds = new Map();
+    (Array.isArray(poll.odds) ? poll.odds : []).forEach((row) => { const name = t(row.zh, row.en); odds.set(name, (odds.get(name) || 0) + (Number(row.percent) || 0)); });
+    const list = [...odds].map(([name, percent]) => `<span>${escapeHtml(name)} <b>${percent > 0 && percent < 0.1 ? '&lt;0.1' : Number(percent.toFixed(1))}%</b></span>`).join(' · ');
+    const times = Number(poll.perUser) || 1;
+    return `<div class="slot-terms" data-slot-terms>
+      ${list ? `<p>${escapeHtml(t('中奖几率：', 'Odds: '))}${list}</p>` : ''}
+      <p>${escapeHtml((list ? t('以上为起始几率，会随剩余奖品变化。', 'Starting odds, which change as prizes run out. ') : '')
+        + (times === 1 ? t('免费参加，每人 1 次。', 'Free to enter, 1 spin per person. ')
+          : t(`免费参加，每人最多抽 ${times} 次、得 1 张券。`, `Free to enter, up to ${times} spins and 1 coupon per person. `))
+        + t('优惠券不可兑换现金。', 'Coupons have no cash value.'))}</p>
+      <p>${escapeHtml(t('参与抽奖即表示同意以上说明。', 'By spinning, you agree to the above.'))}</p>
+    </div>`;
+  }
+
   function render(dialog, poll, ctx) {
     const round = poll.round;
     activeTiers = poll.tiers && typeof poll.tiers === 'object' ? poll.tiers : null;
@@ -305,7 +323,8 @@
         <div class="slot-result" data-slot-result hidden></div>
       </div>
       <p class="slot-status" role="status" data-slot-status></p>
-      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button><button type="button" class="slot-button slot-button--skip" data-slot-skip hidden>${escapeHtml(t('直接开奖', 'Show result'))}</button></div>`;
+      <div class="slot-actions"><button type="button" class="slot-button slot-button--primary" data-slot-spin data-slot-main>${escapeHtml(t('摇一下', 'Spin'))}</button><button type="button" class="slot-button slot-button--skip" data-slot-skip hidden>${escapeHtml(t('直接开奖', 'Show result'))}</button></div>
+      ${termsHtml(poll)}`;
 
     const machine = dialog.querySelector('[data-slot-machine]');
     const stage = dialog.querySelector('.slot-stage');
@@ -318,6 +337,7 @@
     const result = dialog.querySelector('[data-slot-result]');
     const box = dialog.querySelector('[data-slot-box]');
     const strips = [...dialog.querySelectorAll('[data-slot-strip]')];
+    const terms = dialog.querySelector('[data-slot-terms]');   // 抽完、抽过之后收起
     const setStatus = (text) => { status.textContent = text || ''; };
     const setSpinEnabled = (enabled) => dialog.querySelectorAll('[data-slot-spin]').forEach((button) => { button.disabled = !enabled; });
 
@@ -337,6 +357,7 @@
       poll.soldOut = true;   // 首屏入口跟着换成「已抽完」
       setSpinEnabled(false);
       main.hidden = true;
+      terms.hidden = true;
       if (headTitle) headTitle.textContent = own.title?.[lang] || t('祝大家圣诞快乐', 'Merry Christmas');
       if (headNote) headNote.hidden = true;
       setStatus(own.note?.[lang] || t('这期抽完啦，谢谢大家，下次早点来。', 'This round is all gone. Thank you, and come a little earlier next time.'));
@@ -367,6 +388,7 @@
         result.hidden = false;
         machine.classList.add('is-done');
         main.hidden = true;
+        terms.hidden = true;
         setStatus('');
         return;
       }
@@ -375,6 +397,7 @@
       result.hidden = false;
       machine.classList.add('is-done');
       main.hidden = true;
+      terms.hidden = true;
       setStatus('');
     }
 
@@ -409,7 +432,7 @@
         const state = await reserve().catch(() => siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`));
         if (disposed) return;
         if (!state.remaining) return showSoldOut();
-        if (!state.left) { main.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
+        if (!state.left) { main.hidden = true; terms.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
         if (state.waiting) {
           // 剩下的都被正开着弹窗的人留着：先等着，有人放回来就能摇
           main.hidden = true;
@@ -485,6 +508,7 @@
       box._slot = null;
       resetReels();
       main.hidden = false;
+      terms.hidden = false;
       init();
     }
 
