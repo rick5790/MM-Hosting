@@ -11,8 +11,8 @@
 .wish-slot .wish-head h2, .wish-slot .wish-head p, .wish-slot .wish-head .wish-centered { text-align:center; padding-left:0; padding-right:0; }
 .slot-stage { position:relative; flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; padding:4px 16px 0; }
 /* 机器的宽度还要看屏幕有多高：矮屏幕（折叠屏外屏、横过来的手机）上按高度缩小，整台机器不用滚动就能看全。
-   330px 是标题、按钮和弹窗边距大约占掉的高度；0.694 = 1045 / 1506 是机器图的宽高比。最小不低于 130px */
-.slot-machine { position:relative; width:min(250px,64vw); width:max(130px,min(250px,64vw,calc((100vh - 330px) * .694))); width:max(130px,min(250px,64vw,calc((100dvh - 330px) * .694))); margin:0 auto; aspect-ratio:1045 / 1506; }
+   356px 是标题、按钮、同意那行字和弹窗边距大约占掉的高度；0.694 = 1045 / 1506 是机器图的宽高比。最小不低于 130px */
+.slot-machine { position:relative; width:min(250px,64vw); width:max(130px,min(250px,64vw,calc((100vh - 356px) * .694))); width:max(130px,min(250px,64vw,calc((100dvh - 356px) * .694))); margin:0 auto; aspect-ratio:1045 / 1506; }
 .slot-machine-art { position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; user-select:none; -webkit-user-drag:none; }
 
 /* 屏幕：图上深色那块 */
@@ -113,6 +113,24 @@
 .slot-status { flex-shrink:0; min-height:22px; margin:0; padding:8px 18px 0; text-align:center; font-size:14px; line-height:1.5; color:#785d48; }
 /* 按钮收起后这块高度不变，弹窗不会跟着跳 */
 .slot-actions { flex-shrink:0; display:flex; justify-content:center; box-sizing:border-box; min-height:74px; padding:10px 18px 18px; }
+/* 参与即同意 + 《抽奖规则》链接 */
+.slot-terms { flex-shrink:0; margin:-8px 0 0; padding:0 18px 12px; text-align:center; color:#785d48; font-size:12px; line-height:1.5; }
+.slot-terms[hidden] { display:none; }
+.wish-dialog .slot-terms button { display:inline; min-width:0; min-height:0; margin:0; padding:8px 2px; background:none; color:#5c3d28; font-size:inherit; text-decoration:underline; text-underline-offset:3px; }
+/* 规则页：盖住整个弹窗，自己滚 */
+.slot-rules { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; background:#fffaf4; color:#4a3425; text-align:left; }
+.slot-rules[hidden] { display:none; }
+.slot-rules-head { flex:none; padding:20px 22px 12px; border-bottom:1px solid #ecdcc8; text-align:center; }
+.slot-rules-head h3 { margin:0; font-size:19px; line-height:1.3; }
+.slot-rules-body { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:16px 22px; outline:none; }
+.slot-rules section + section { margin-top:16px; }
+.slot-rules h4 { margin:0 0 6px; font-size:14px; line-height:1.4; }
+.slot-rules-body p { margin:0; padding:0; font-size:13px; line-height:1.7; color:#5c4636; }
+.slot-rules table { width:100%; margin:4px 0 8px; border-collapse:collapse; font-size:13px; line-height:1.4; }
+.slot-rules th, .slot-rules td { padding:7px 4px; border-bottom:1px solid #ecdcc8; text-align:left; }
+.slot-rules th { color:#785d48; font-weight:600; }
+.slot-rules :is(th,td):last-child { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.slot-rules-foot { flex:none; padding:12px 18px 16px; border-top:1px solid #ecdcc8; text-align:center; }
 .wish-dialog .slot-button { min-width:112px; min-height:46px; padding:8px 18px; border-radius:999px; background:#f3ebe7; color:#6c544e; font-size:14px; font-weight:650; }
 .wish-dialog .slot-button[hidden] { display:none; }
 .wish-dialog .slot-button--primary { background:#7c6561; color:#fffaf6; }
@@ -251,7 +269,7 @@
 /* 电脑上放大一号：弹窗更宽、老虎机更大。屏幕不够高时不放大，免得弹窗里要滚动 */
 @media (min-width:900px) and (min-height:820px) {
   .wish-dialog.wish-slot { width:min(540px,94vw); }
-  .slot-machine { width:330px; }
+  .slot-machine { width:min(330px,calc((100vh - 366px) * .694)); width:min(330px,calc((100dvh - 366px) * .694)); }
   .wish-slot .wish-head h2 { font-size:32px; }
   .wish-slot .wish-head p { font-size:16px; }
   .slot-card { max-width:440px; margin:0 auto; }

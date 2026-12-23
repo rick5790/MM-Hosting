@@ -47,7 +47,7 @@
   }
 
   dialog.addEventListener('touchmove', event => {
-    if(!event.target.closest('.wish-list,.wish-head,.slot-stage') && event.cancelable) event.preventDefault();
+    if(!event.target.closest('.wish-list,.wish-head,.slot-stage,.slot-rules-body') && event.cancelable) event.preventDefault();
   }, {passive:false});
 
   function blocked() {
