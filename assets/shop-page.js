@@ -1861,7 +1861,7 @@
     // 每次打开结算都重新取一遍券；取到后由 makkie:coupons 事件重画这个弹窗。
     if (resetDeposit) {
       state.couponId = null;
-      if (window.MakkieCoupons) window.MakkieCoupons.load(true);
+      if (window.MakkieCoupons) { window.MakkieCoupons.clearMessage(); window.MakkieCoupons.load(true); }
     }
     const itemsTotal = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
     const coupon = window.MakkieCoupons && state.couponId ? window.MakkieCoupons.find(state.couponId) : null;
@@ -1891,7 +1891,7 @@
         ${window.MakkieCoupons ? (() => { const html = window.MakkieCoupons.checkoutHtml(state.couponId, items, itemsTotal); return html ? `<div class="confirm-section">${html}</div>` : ''; })() : ''}
         <div class="confirm-section confirm-total-row">
           <span class="confirm-heading">${escapeHtml(c.total)}</span>
-          <span class="confirm-total">${escapeHtml(formatMoney(total))} <span class="confirm-total-cur">USD</span></span>
+          <span class="confirm-total">${couponDiscount > 0 ? `<s class="confirm-total-was">${escapeHtml(formatMoney(itemsTotal))}</s>` : ''}${escapeHtml(formatMoney(total))} <span class="confirm-total-cur">USD</span></span>
         </div>
         ${getDepositBalance() > 0 ? `<div class="confirm-section">${renderCheckoutBalance(total)}</div>` : ''}
         <div class="confirm-section">

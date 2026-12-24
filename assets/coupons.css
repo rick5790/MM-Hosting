@@ -96,12 +96,40 @@
 
 .coupon-checkout { display:grid; gap:8px; }
 .coupon-checkout-head { font-size:13px; font-weight:700; letter-spacing:.04em; color:#8a6f5b; }
-.coupon-pick { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; width:100%; min-height:46px; padding:8px 12px; border:1px solid rgba(124,101,97,.22); border-radius:14px; background:#fffdfa; color:#2d1f0f; font:inherit; font-size:14px; text-align:left; cursor:pointer; }
-.coupon-pick.is-active { border-color:#7c6561; background:#f7efe6; }
-.coupon-pick-dot { width:18px; height:18px; box-sizing:border-box; border-radius:50%; border:2px solid #b9a79b; }
-.coupon-pick.is-active .coupon-pick-dot { border-color:#3a2210; background:radial-gradient(#3a2210 0 45%,transparent 50%); }
-.coupon-pick-title { font-weight:650; min-width:0; overflow-wrap:anywhere; }
-.coupon-pick-detail { font-weight:700; color:#3f8a54; font-variant-numeric:tabular-nums; white-space:nowrap; }
+/* 每张可选的券是 .coupon-row 那张票的缩小版（纸色、票根都从那里来），这里只排里面的内容 */
+.coupon-pick { width:100%; border:0; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.coupon-row.coupon-pick { grid-template-columns:46px minmax(0,1fr) auto auto; align-items:center; gap:0; padding:0; min-height:78px; transition:box-shadow 200ms ease;
+  background:linear-gradient(90deg,var(--coupon-paper2) 0 46px,var(--coupon-paper) 46px); box-shadow:none;
+  /* 和抽到时那张票一样的缺口：左右两侧正中、打孔线上下。缺口会把外阴影裁掉，所以选中用内描边 */
+  -webkit-mask-image:radial-gradient(circle 6px at 0 50%,transparent 97%,#000),radial-gradient(circle 6px at 100% 50%,transparent 97%,#000),radial-gradient(circle 5px at 46px 0,transparent 97%,#000),radial-gradient(circle 5px at 46px 100%,transparent 97%,#000);
+  -webkit-mask-composite:source-in;
+  mask-image:radial-gradient(circle 6px at 0 50%,transparent 97%,#000),radial-gradient(circle 6px at 100% 50%,transparent 97%,#000),radial-gradient(circle 5px at 46px 0,transparent 97%,#000),radial-gradient(circle 5px at 46px 100%,transparent 97%,#000);
+  mask-composite:intersect; }
+.coupon-row.coupon-pick:is([data-tier="gold"],[data-tier="teal"]) { background:linear-gradient(90deg,var(--coupon-paper2) 0 46px,transparent 46px), linear-gradient(115deg,var(--coupon-paper) 0%,#ffffff 30%,var(--coupon-paper) 50%,var(--coupon-paper2) 100%); }
+.coupon-pick-stub { align-self:stretch; display:flex; align-items:center; justify-content:center; gap:5px; border-right:1.5px dashed color-mix(in srgb,var(--coupon-ink) 50%,transparent); }
+.coupon-pick-stub i { align-self:stretch; width:8px; margin:12px 0; opacity:.75; background:repeating-linear-gradient(180deg,var(--coupon-ink) 0 1.5px,transparent 1.5px 3px,var(--coupon-ink) 3px 4px,transparent 4px 6px,var(--coupon-ink) 6px 8px,transparent 8px 10px); }
+.coupon-pick-stub b { writing-mode:vertical-rl; text-orientation:upright; font-size:11.5px; font-weight:900; line-height:1; letter-spacing:.08em; white-space:nowrap; }
+.coupon-pick-stub:lang(en) b { text-orientation:mixed; font-size:10px; }
+.coupon-pick-body { display:grid; gap:2px; min-width:0; padding:9px 8px 9px 12px; }
+.coupon-pick-body strong { font-size:14.5px; line-height:1.3; overflow-wrap:anywhere; }
+.coupon-pick-code { font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; white-space:nowrap; opacity:.82; }
+.coupon-row .coupon-pick-body small { font-size:11px; }
+.coupon-pick-day { white-space:nowrap; }
+.coupon-pick-detail { font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.coupon-pick-dot { width:20px; height:20px; margin:0 12px 0 10px; box-sizing:border-box; border-radius:50%; border:2px solid color-mix(in srgb,var(--coupon-ink,#7c6561) 45%,transparent); background:#ffffff8c; }
+.coupon-pick.is-active .coupon-pick-dot { border-color:var(--coupon-ink,#3a2210); background:radial-gradient(var(--coupon-ink,#3a2210) 0 45%,#fff 50%); }
+.coupon-row.coupon-pick.is-active { box-shadow:inset 0 0 0 2px var(--coupon-ink); }
+.coupon-pick:focus-visible { outline:2px solid var(--coupon-ink,#3a2210); outline-offset:-5px; }
+.coupon-pick--none { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:0 0 0 14px; border-radius:14px; background:#fffdfa; box-shadow:inset 0 0 0 1px rgba(124,101,97,.22); color:#2d1f0f; font-size:14px; }
+.coupon-pick--none.is-active { background:#f7efe6; box-shadow:inset 0 0 0 1px #7c6561; }
+.coupon-pick-title { font-weight:650; }
+.coupon-checkout-redeem .coupon-redeem { margin-top:2px; }
+.coupon-checkout-redeem .coupon-redeem-toggle { min-height:36px; margin:0 auto; font-size:13px; }
+.coupon-checkout-redeem .coupon-redeem-message { text-align:center; }
+.coupon-redeem-label { display:block; margin:0 0 6px; font-size:13px; color:#8a6f5b; }
+.confirm-total-was { margin-right:6px; font-size:.62em; font-weight:500; color:#9a8577; }
+/* 结算弹窗的 × 跟着标题一起滚走，不再浮在券和金额上面；底部「返回修改」一直在，照样能关 */
+#orderConfirmOverlay .portal-close { position:relative; }
 .my-order-coupon strong { color:#3f8a54; }
 .wallet-entry-name { display:inline-flex; align-items:center; gap:.55rem; }
 .wallet-entry-icon { display:block; flex:none; }
