@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<link rel="stylesheet" href="assets/wishlist.css?v=20261222-locked">
+<link rel="stylesheet" href="assets/wishlist.css?v=20261224-soldout">
 <link rel="stylesheet" href="assets/slot-machine.css?v=20261222-rules">
 <link rel="stylesheet" href="assets/coupons.css?v=20261224-ticket">
 <meta name="site-version" content="7.8">
@@ -4212,7 +4212,7 @@ async function siteApiRequest(url, options = {}) {
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.ok === false) {
-    throw new Error(payload.message || payload.detail || `Request failed (${response.status})`);
+    throw Object.assign(new Error(payload.message || payload.detail || `Request failed (${response.status})`), { status: response.status });
   }
   return payload.data !== undefined ? payload.data : payload;
 }
@@ -7821,7 +7821,7 @@ document.addEventListener('makkie:collectionready', () => {
 applyBilingualLanguage(bilingualLanguage);
 </script>
 <script src="assets/coupons.js?v=20261224-ticket"></script>
-<script src="assets/slot-machine.js?v=20261222-rules"></script>
-<script src="assets/wishlist.js?v=20261222-rules"></script>
+<script src="assets/slot-machine.js?v=20261224-hold-1min"></script>
+<script src="assets/wishlist.js?v=20261224-soldout"></script>
 </body>
 </html>

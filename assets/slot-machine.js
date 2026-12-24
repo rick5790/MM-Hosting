@@ -393,14 +393,13 @@
       actions.querySelector('[data-slot-shop]')?.remove();
       actions.insertAdjacentHTML('beforeend', `<a class="slot-button slot-button--primary slot-shop-link" data-slot-shop href="shop.html">${escapeHtml(t('去看看甜品', 'See our desserts'))}</a>`);
     }
-    // 点开就先留一个名额，免得几个人抢最后一个。弹窗开着时每 4 分钟续一次（最多续 6 次，约半小时）；
+    // 点开就先留一个名额，免得几个人抢最后一个。留多久由后台定（1 分钟），到时间就让给别人，不续；
     // 没摇就关掉时放回去。后台还没有这个接口时退回只问还剩几个
-    async function reserve(renewals = 0) {
+    async function reserve() {
       clearTimeout(holdTimer);
       const state = await siteApiRequest('/api/slot/hold', { method: 'POST', body: { round, device: deviceId(), test: ctx.testCode || undefined } });
       if (!dialog.open) letGo();   // 等回话的时候弹窗已经关了
       if (disposed || !dialog.open) return state;
-      if (state.held && renewals < 6) holdTimer = setTimeout(() => { if (!busy && !main.hidden) reserve(renewals + 1).catch(() => {}); }, 240000);
       return state;
     }
     function letGo() {
@@ -464,7 +463,7 @@
         if (state.waiting) {
           // 剩下的都被正开着弹窗的人留着：先等着，有人放回来就能摇
           main.hidden = true;
-          setStatus(t('剩下的名额正有人在抽，稍等一下，有空出来的会自动让你摇。', 'Others are spinning for the last ones. Hang on, it opens up if one is released.'));
+          setStatus(t('有人正在试手气，请稍等。', 'Someone is trying their luck. Please wait a moment.'));
           clearTimeout(holdTimer);
           holdTimer = setTimeout(() => { if (!disposed && dialog.open) init(); }, 15000);
           return;
@@ -545,6 +544,7 @@
       // 要先登录才能抽：弹出登录窗；登录好了会回到这里，没登就关掉登录窗也会回到这里
       if (!loggedIn()) { keepHold = true; ctx.login(); return; }   // 去登录时名额还留着
       busy = true;
+      let recheck = false;
       setSpinEnabled(false);
       // 摇杆压下去再弹回（不管是拉的摇杆还是按的「摇一下」）
       machine.classList.remove('is-pulled'); void machine.offsetWidth; machine.classList.add('is-pulled');
@@ -605,11 +605,14 @@
         resetReels();
         stopSound();
         if (!disposed) { main.hidden = true; setStatus(error.message); }
+        recheck = error.status === 409;
       } finally {
         skipSpin = null;
         skip.hidden = true;
         busy = false;
       }
+      // 留的名额过了时间、被别人占了或抽走了：重新问一次，该等的接着等，抽完了就显示抽完
+      if (recheck && !disposed && dialog.open) init();
     }
 
     dialog.addEventListener('click', onClick);
@@ -633,6 +636,9 @@
 
     dialog.addEventListener('cancel', onDismiss);
     dialog.addEventListener('keydown', onDismiss);
+    // 弹窗开着、还没摇的时候被别人抽完了：当场换成抽完的样子。正在摇、已经在看券的不动
+    const onSoldOut = (event) => { if (event.detail === round && !disposed && !busy && !main.hidden) { clearTimeout(holdTimer); showSoldOut(); } };
+    document.addEventListener('makkie:slot-soldout', onSoldOut);
     dialog.addEventListener('close', stopSound);
     dialog.addEventListener('close', letGo);
     // 弹窗是先放内容再打开的：等它打开了再去留名额
@@ -641,6 +647,7 @@
       disposed = true;
       stopSound();
       clearTimeout(holdTimer);
+      document.removeEventListener('makkie:slot-soldout', onSoldOut);
       dialog.removeEventListener('cancel', onDismiss);
       dialog.removeEventListener('keydown', onDismiss);
       dialog.removeEventListener('close', stopSound);
