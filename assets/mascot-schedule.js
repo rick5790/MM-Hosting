@@ -46,10 +46,28 @@
     return selectEdition(dateKey || losAngelesDateKey());
   };
 
+  // 下雪和积雪比圣诞放得久：每年 12/15 到次年 1/10。圣诞帽小人、圣诞树这些圣诞元素仍只到 12/25（selectEdition）。
+  var snowsOn = function (dateKey) {
+    var monthDay = dateKey.slice(5);
+    return monthDay >= '12-15' || monthDay <= '01-10';
+  };
+
+  // 预览：?snow=1 强制下雪，?snow=0 强制不下；指定了 ?mascot= 时，圣诞和跨年带雪，其他不带。
+  var requestedSnow = function (search, dateKey) {
+    var forced = String(search || '').match(/(?:^|[?&])snow=([01])(?:&|$)/);
+    if (forced) return forced[1] === '1';
+    var match = String(search || '').match(/(?:^|[?&])mascot=([^&]+)/);
+    var preview = match ? decodeURIComponent(match[1]) : '';
+    if (Object.prototype.hasOwnProperty.call(videos, preview)) return preview === 'christmas' || preview === 'new-year';
+    return snowsOn(dateKey || losAngelesDateKey());
+  };
+
   root.MakkieMascotSchedule = {
     videos: videos,
     losAngelesDateKey: losAngelesDateKey,
     selectEdition: selectEdition,
-    requestedEdition: requestedEdition
+    requestedEdition: requestedEdition,
+    snowsOn: snowsOn,
+    requestedSnow: requestedSnow
   };
 }(typeof window !== 'undefined' ? window : globalThis));

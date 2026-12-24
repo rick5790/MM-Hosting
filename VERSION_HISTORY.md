@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-24 [PR #107](https://github.com/rick5790/MM-Hosting/pull/107) 已合并并上线（线上 `shop.html` 已是新缓存标签）。随后分支 `feat/snow-until-jan10` 基于该 main 推送并开 PR，未合并、未发布：下雪和积雪每年 12/15 到次年 1/10，圣诞帽小人和圣诞树装饰仍到 12/25。本地 CI 通过；真 iPhone、微信未验证。
+
 2026-12-24 前端分支 `feat/checkout-coupon` 基于 fetch 后的 `origin/main` `33c3c61` 推送并开 PR，未合并、未发布。内容：结账页票券样式的优惠券（自动选最划算的、点一下取消、可输兑换码）、余额与总额合成一块、圣诞预定页付款图标压字修复（见 FIX-20261224-01）。本地 CI 通过；真 iPhone、微信未验证。
 
 2026-12-17 [PR #86](https://github.com/rick5790/MM-Hosting/pull/86) 已合并，origin/main 为 `59960c0`（GitHub 显示合并时间 2026-12-17T06:22:44Z）；线上页面没有逐项核对。随后本地分支 `fix/story-copy-snow-scroll` 基于该 main：关于我们英文文案重写、首页版权行不再上浮、滚动页面时雪花被搅乱并在停下后恢复（见 FIX-20261217-01）。本地 CI 通过，未推送、未开 PR、未发布。

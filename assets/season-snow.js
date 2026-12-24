@@ -1,11 +1,13 @@
-// 圣诞档期全站飘雪：日期与圣诞版小人共用 MakkieMascotSchedule（12/15–12/25，洛杉矶时间），
-// ?mascot=christmas 可强制预览。画在一张固定全屏、不挡点击的画布上：
+// 冬季全站飘雪：每年 12/15 到次年 1/10（洛杉矶时间，MakkieMascotSchedule.snowsOn），?snow=1 可强制预览。
+// 圣诞元素（圣诞树的星星彩球、滑雪小人的圣诞帽）只跟圣诞版小人放到 12/25，之后换成普通雪松和平常的小人；?mascot=christmas 预览圣诞版。
+// 画在一张固定全屏、不挡点击的画布上：
 // 远处的雪小、慢、淡，近处的雪大、快、略虚，随一阵阵的风横向飘；滚动页面时会被搅乱，停下后慢慢恢复。
 (function () {
   'use strict';
 
   var schedule = window.MakkieMascotSchedule;
-  if (!schedule || schedule.requestedEdition(location.search) !== 'christmas') return;
+  if (!schedule || !schedule.requestedSnow(location.search)) return;
+  var festive = schedule.requestedEdition(location.search) === 'christmas';
   // 开了「减弱动态效果」的设备：不飘雪、不出滑雪的小人，但静止的积雪和字样照常显示。
   var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -189,7 +191,7 @@
   };
 
   // 页面最底下的积雪：滑到底时一层厚雪堆在屏幕底边，顶到版权那行字的下面；
-  // 左边插一块滑雪板，右边一棵小圣诞树。页脚下留白按雪堆高度加高，不挡文字和点击。
+  // 左边插一块滑雪板，右边一棵小圣诞树（过了圣诞是没有装饰的雪松）。页脚下留白按雪堆高度加高，不挡文字和点击。
   var drift = function (attempt) {
     var footer = document.querySelector('footer');
     if (!footer) {
@@ -228,11 +230,12 @@
       + 'stroke-width="2.5" stroke-linejoin="round"/>'
       + '<path d="M46 56q14 9 28 0M38 90q22 11 44 0M24 122q36 10 72 0" fill="none" stroke="#ffffff" '
       + 'stroke-width="6" stroke-linecap="round" opacity=".95"/>'
-      + '<path d="M60 2l3.6 7.6 8.3 1.1-6 5.8 1.5 8.3L60 20.900l-7.400 3.900 1.500-8.300-6-5.800 8.300-1.100z" fill="#ffd66b" '
+      + (festive ? '<path d="M60 2l3.6 7.6 8.3 1.1-6 5.8 1.5 8.3L60 20.900l-7.400 3.900 1.500-8.300-6-5.800 8.300-1.100z" fill="#ffd66b" '
       + 'stroke="#b98a2c" stroke-width="1.2"/>'
       + '<circle cx="52" cy="46" r="4" fill="#d6282e"/><circle cx="70" cy="72" r="4" fill="#ffd66b"/>'
       + '<circle cx="44" cy="80" r="4" fill="#d6282e"/><circle cx="78" cy="106" r="4" fill="#d6282e"/>'
       + '<circle cx="56" cy="104" r="4" fill="#ffd66b"/><circle cx="34" cy="110" r="4" fill="#7fc4e8"/>'
+        : '<path d="M51 28L60 14L69 28q-9 6-18 0z" fill="#ffffff" opacity=".95"/>')
       + '</svg>';
 
     bank.innerHTML =
@@ -369,7 +372,7 @@
     el.style.cssText = 'position:fixed;left:0;top:0;width:clamp(72px,max(min(9vw,108px),5.6vw),168px);z-index:41;pointer-events:none;'
       + 'opacity:0;transition:opacity .45s ease;will-change:transform,opacity;';
     el.innerHTML = '<div class="season-rider-tilt" style="transform-origin:50% 92%">'
-      + '<img src="assets/images/brand/makkie-christmas-snowboard.png?v=20261217-hat-only" alt="" decoding="async" '
+      + '<img src="assets/images/brand/' + (festive ? 'makkie-christmas-snowboard.png?v=20261217-hat-only' : 'makkie-snowboard.png?v=20261224') + '" alt="" decoding="async" '
       + 'style="display:block;width:100%;height:auto;position:relative;z-index:1">'
       + '<svg viewBox="0 0 150 34" style="display:block;width:150%;margin:-13% 0 0 -25%;overflow:visible">'
       + '<g class="season-rider-spray" fill="#fff" opacity="0"><circle cx="6" cy="20" r="6"/><circle cx="-8" cy="12" r="4.5"/>'

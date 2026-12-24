@@ -42,6 +42,16 @@ if (schedule.requestedEdition('?mascot=unknown', '2026-09-25') !== 'mid-autumn')
   failures.push('invalid mascot preview override did not fall back to the date schedule');
 }
 
+// 下雪每年 12/15 到次年 1/10，和小人的档期分开
+for (const [date, expected] of [['2026-12-14', false], ['2026-12-15', true], ['2026-12-25', true], ['2026-12-26', true],
+  ['2027-01-01', true], ['2027-01-10', true], ['2027-01-11', false], ['2027-06-01', false], ['2027-12-15', true], ['2028-01-10', true], ['2028-01-11', false]]) {
+  if (schedule.snowsOn(date) !== expected) failures.push(`snow ${date}: expected ${expected}`);
+}
+if (!schedule.requestedSnow('?snow=1', '2026-06-01') || schedule.requestedSnow('?snow=0', '2026-12-20')
+  || !schedule.requestedSnow('?mascot=christmas', '2026-06-01') || schedule.requestedSnow('?mascot=default', '2026-12-20')) {
+  failures.push('snow preview overrides are wrong');
+}
+
 const beforeMidnight = schedule.losAngelesDateKey(new Date('2026-09-25T06:30:00Z'));
 const afterMidnight = schedule.losAngelesDateKey(new Date('2026-09-25T07:30:00Z'));
 if (beforeMidnight !== '2026-09-24' || afterMidnight !== '2026-09-25') {
