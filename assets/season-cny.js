@@ -1,6 +1,7 @@
 // 农历新年全站装饰：档期跟新年版小人走（MakkieMascotSchedule 的 cny），?mascot=cny 可强制预览。
-// 首页灯笼和「羊年大吉」印章、飘落的梅花瓣、大卡片的如意角花、底部祥云 + 年桔树 + 小羊、
-// 首页往下滑时 Makkie 骑小羊跳过、滑到底放一次烟花。全部不挡点击。
+// 首页灯笼和「羊年大吉」印章、飘落的梅花瓣、大卡片的如意角花、底部祥云 + 年桔树 + 小羊和 Makkie 坐云上的 2027、
+// 首页往下滑时它俩坐着祥云飘下来、滑到底放一次烟花。全部不挡点击。
+// 小羊和 Makkie 的图在 assets/images/holidays/cny-2027-*.webp；用户定的：羊不用 Makkie 的脸，Makkie 也不加羊角羊毛。
 (function () {
   'use strict';
 
@@ -28,32 +29,19 @@
   };
 
   // ---------- 图样 ----------
-  var lantern = function (text) {
+  var lantern = function (text, id) {
+    var red = 'url(#season-red-' + id + ')', gold = 'url(#season-gold-' + id + ')';
     return '<svg viewBox="0 0 90 170" style="display:block;width:100%;overflow:visible">'
-      + '<path d="M45 -400V22" stroke="#8a5a2c" stroke-width="2.4"/>'
-      + '<path d="M37 122h16v8H37zM45 130v10M39 140h12l2 26H37z" fill="' + RED + '" stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"/>'
-      + '<path d="M42 143v21M48 143v21" stroke="' + GOLD + '" stroke-width="1.6"/>'
-      + '<ellipse cx="45" cy="72" rx="41" ry="43" fill="' + RED + '" stroke="' + INK + '" stroke-width="2.6"/>'
-      + '<ellipse cx="45" cy="72" rx="26" ry="43" fill="none" stroke="#e2584a" stroke-width="2"/>'
-      + '<path d="M16 50c3-9 9-14 16-17" fill="none" stroke="#ff9a86" stroke-width="4" stroke-linecap="round" opacity=".75"/>'
-      + '<rect x="26" y="22" width="38" height="11" rx="3.500" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="2.200"/>'
-      + '<rect x="26" y="112" width="38" height="11" rx="3.500" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="2.200"/>'
-      + '<text x="45" y="85" text-anchor="middle" font-size="37" font-weight="700" fill="#ffe2a0" '
+      + '<defs><linearGradient id="season-red-' + id + '" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#e5352c"/><stop offset=".55" stop-color="#c8201f"/><stop offset="1" stop-color="#981318"/></linearGradient>'
+      + '<linearGradient id="season-gold-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".45" stop-color="#efb84e"/><stop offset=".7" stop-color="#ffe49a"/><stop offset="1" stop-color="#c8852a"/></linearGradient></defs>'
+      + '<path d="M45 -400V22M36 122V152M45 122V164M54 122V152" stroke="#c98a2c" stroke-width="3" stroke-linecap="round"/>'
+      + '<ellipse cx="45" cy="72" rx="42" ry="40" fill="' + red + '" stroke="#8c2a24" stroke-width="2.6"/>'
+      + '<path d="M21 40Q5 72 21 104M69 40Q85 72 69 104" fill="none" stroke="#f3c46a" stroke-width="2.2"/>'
+      + '<rect x="26" y="23" width="38" height="11" rx="3.500" fill="' + gold + '" stroke="#8c2a24" stroke-width="2.200"/>'
+      + '<rect x="26" y="110" width="38" height="11" rx="3.500" fill="' + gold + '" stroke="#8c2a24" stroke-width="2.200"/>'
+      + '<text x="45" y="85" text-anchor="middle" font-size="36" font-weight="700" fill="#ffe2a0" '
       + 'font-family="Kaiti SC,STKaiti,KaiTi,Songti SC,serif">' + text + '</text></svg>';
   };
-
-  var sheep = '<path d="M46 98l-2 24M66 102l-1 21M92 102l1 21M110 97l3 24" stroke="' + INK + '" stroke-width="7" stroke-linecap="round"/>'
-    + '<path d="M28 84C10 82 8 60 24 56 20 38 42 28 54 38 62 22 86 22 92 36 108 28 124 42 118 56 132 66 124 86 108 84 102 100 82 102 74 94 62 106 42 102 40 90 36 92 30 90 28 84Z" '
-    + 'fill="#fff7e8" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>'
-    + '<path d="M44 60c4-7 13-6 14 1M70 50c5-6 13-4 13 3M58 78c4-6 12-5 13 1" fill="none" stroke="#dcc6a2" stroke-width="3" stroke-linecap="round"/>'
-    + '<path d="M104 48c-13-4-20 4-16 12 5 4 12 1 16-4zM140 48c13-4 20 4 16 12-5 4-12 1-16-4z" fill="#f0b98a" stroke="' + INK + '" stroke-width="2.6"/>'
-    + '<path d="M101 54c-2-22 43-22 41 0 3 26-9 36-20.500 36S98 80 101 54Z" fill="#f4c88f" stroke="' + INK + '" stroke-width="3"/>'
-    + '<path d="M100 44c-6-14 10-22 17-13 7-9 19-4 18 4 9 0 11 9 6 13-7 6-15 2-19-2-6 6-17 6-22-2Z" fill="#fff7e8" stroke="' + INK + '" stroke-width="2.800" stroke-linejoin="round"/>'
-    + '<ellipse cx="113" cy="62" rx="2.900" ry="4.200" fill="#3a1f12"/><ellipse cx="131" cy="62" rx="2.900" ry="4.200" fill="#3a1f12"/>'
-    + '<path d="M117 71q5 5 10 0" fill="none" stroke="#3a1f12" stroke-width="2.600" stroke-linecap="round"/>'
-    + '<ellipse cx="107" cy="71" rx="4.600" ry="3.200" fill="#f39a9a"/><ellipse cx="137" cy="71" rx="4.600" ry="3.200" fill="#f39a9a"/>'
-    + '<path d="M103 84q18 13 37 0l2 8q-20 14-41 0z" fill="' + RED + '" stroke="' + INK + '" stroke-width="2.400"/>'
-    + '<circle cx="121.500" cy="101" r="6.500" fill="' + GOLD + '" stroke="' + INK + '" stroke-width="2.200"/><path d="M121.500 101v5" stroke="' + INK + '" stroke-width="2"/>';
 
   var kumquat = (function () {
     var fruit = [[60, 26], [44, 46], [74, 44], [34, 68], [59, 62], [86, 66], [24, 90], [47, 88], [72, 86], [97, 90]];
@@ -70,8 +58,8 @@
 
   // 祥云：一格可以左右无缝重复，屏幕多宽都不变形
   var cloudTile = function (fill, line, swirl) {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100">'
-      + '<path d="M-72 104V60C-70 34 -2 34 0 60C2 28 64 28 66 60C68 38 118 38 120 60C122 26 184 26 186 60C188 36 238 36 240 60C242 28 304 28 306 60V104Z" fill="' + fill + '" stroke="' + line + '" stroke-width="3"/>'
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100"><defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + fill[0] + '"/><stop offset="1" stop-color="' + fill[1] + '"/></linearGradient></defs>'
+      + '<path d="M-72 104V60C-70 34 -2 34 0 60C2 28 64 28 66 60C68 38 118 38 120 60C122 26 184 26 186 60C188 36 238 36 240 60C242 28 304 28 306 60V104Z" fill="url(#c)" stroke="' + line + '" stroke-width="3"/>'
       + (swirl ? '<g fill="none" stroke="' + line + '" stroke-width="2.600" stroke-linecap="round">'
         + '<path d="M46 74c0-24 38-26 38-4 0 14-22 14-22 2 0-6 8-8 11-3"/><path d="M152 78c0-24 38-26 38-4 0 14-22 14-22 2 0-6 8-8 11-3"/>'
         + '<path d="M100 84c4-14 26-14 28 0M206 84c4-14 24-14 28-2M6 84c4-12 22-14 26-2"/></g>' : '') + '</svg>';
@@ -92,7 +80,7 @@
     hang();
     window.addEventListener('resize', hang);
     [['l1', '新'], ['l2', '年'], ['r2', '快'], ['r1', '乐']].forEach(function (item, i) {
-      add(rail, 'season-lantern season-lantern--' + item[0], '', lantern(item[1])).style.animationDelay = (-i * 1.3) + 's';
+      add(rail, 'season-lantern season-lantern--' + item[0], '', lantern(item[1], item[0])).style.animationDelay = (-i * 1.3) + 's';
     });
     var last = box.querySelector('.season-lantern--r1 text');
     var sync = function () { last.textContent = matchMedia(wide).matches ? '乐' : '春'; };
@@ -136,7 +124,7 @@
     });
   };
 
-  // ---------- 页面最底：祥云、年桔树、小羊 ----------
+  // ---------- 页面最底：祥云、一对年桔树、小羊和 Makkie 坐云上 ----------
   var bankBottom = null;
   var bank = function () {
     var footer = document.querySelector('footer');
@@ -144,19 +132,21 @@
     var base = parseFloat(getComputedStyle(footer).paddingBottom) || 0;
     var el = add(document.body, 'season-cny-bank', '',
       '<div class="season-cloud season-cloud--back"></div>'
-      + '<svg class="season-kumquat" viewBox="0 0 120 156" style="overflow:visible">' + kumquat + '</svg>'
-      + '<svg class="season-sheep" viewBox="0 0 164 126" style="overflow:visible">' + sheep + '</svg>'
-      + '<div class="season-cloud season-cloud--front"></div>');
-    var height = 0;
+      + '<svg class="season-kumquat season-kumquat--l" viewBox="0 0 120 156" style="overflow:visible">' + kumquat + '</svg>'
+      + '<svg class="season-kumquat season-kumquat--r" viewBox="0 0 120 156" style="overflow:visible">' + kumquat + '</svg>'
+      + '<div class="season-cloud season-cloud--front"></div>'
+      + '<img class="season-scene" src="assets/images/holidays/cny-2027-scene.webp?v=20261224" alt="" width="900" height="670" decoding="async">');
+    var height = 0, scene = el.querySelector('.season-scene'), tall = 0;
     var place = function () {
       var left = Math.max(0, document.documentElement.scrollHeight - innerHeight - (pageYOffset || 0));
-      el.style.transform = 'translate3d(0,' + Math.min(left, height * 2.4).toFixed(1) + 'px,0)';
+      el.style.transform = 'translate3d(0,' + Math.min(left, tall + 30).toFixed(1) + 'px,0)';
       bankBottom = left;
     };
     var layout = function () {
       height = Math.round(Math.max(58, Math.min(98, innerWidth * .07)));
       el.style.height = height + 'px';
-      footer.style.paddingBottom = (base + height * .8 + 8) + 'px';
+      tall = Math.max(height * 2.2, scene.offsetWidth * 670 / 900);
+      footer.style.paddingBottom = (base + tall + 12) + 'px';
       place();
     };
     layout();
@@ -210,9 +200,9 @@
       }
     };
 
-    // Makkie 骑小羊：只在首页，跟着滚动从上往下一蹦一蹦跳过去，停下就淡出；每次打开只演一次
+    // 小羊和 Makkie 坐祥云：只在首页，跟着滚动从上往下飘，停下就淡出；每次打开只演一次
     var rider = document.querySelector('.hero') ? add(document.body, 'season-rider', '',
-      '<div class="season-ride-flip"><img src="assets/images/brand/makkie-cny.png?v=20261224" alt="" decoding="async"><svg viewBox="0 0 164 126" style="overflow:visible">' + sheep + '</svg></div>') : null;
+      '<img src="assets/images/holidays/cny-2027-ride.webp?v=20261224" alt="" decoding="async">') : null;
     var far = pageYOffset || 0, glide = 0, shownUntil = 0, done = false, lastX = 0;
     var progress = function () { return Math.min(1, far / Math.max(1, document.documentElement.scrollHeight - innerHeight)); };
     glide = progress();
@@ -224,17 +214,18 @@
     var ride = function (now, dt) {
       if (!rider) return;
       glide += (progress() - glide) * (1 - Math.exp(-dt / .28));
+      // 快到底时先收掉，页底已经有一对了，不要同时出现两只羊
+      if (bankBottom !== null && bankBottom < 320) done = true;
       var on = !done && now < shownUntil;
       rider.style.opacity = on ? '1' : '0';
       if (!on) return;
       var w = rider.offsetWidth, span = W >= 1024 ? W * .5 - w * .6 - 20 : Math.min(W * .32, 340);
       var phase = glide * Math.PI * (W >= 1024 ? 3 : 5);
-      var hop = Math.abs(Math.sin(now / 165)) * w * .16;
-      var x = W * .5 - w / 2 + Math.sin(phase) * span, y = 92 + glide * Math.max(0, H - 92 - w * 1.75) - hop;
-      rider.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + (Math.cos(now / 165) * 4).toFixed(1) + 'deg)';
-      rider.firstChild.style.transform = 'scaleX(' + (Math.cos(phase) < 0 ? -1 : 1) + ')';
+      var bob = Math.sin(now / 420) * w * .04;
+      var x = W * .5 - w / 2 + Math.sin(phase) * span, y = 92 + glide * Math.max(0, H - 92 - w * 1.4) + bob;
+      rider.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) rotate(' + (Math.cos(phase) * 5).toFixed(1) + 'deg)';
       if (Math.abs(x - lastX) > 1.5) for (var i = 0; i < 2; i += 1) {
-        sparks.push({ x: x + w * rand(.2, .8), y: y + w * rand(1, 1.25), vx: rand(-14, 14), vy: rand(-10, 24), life: rand(.6, 1.3), age: 0, r: rand(1.2, 2.8), color: Math.random() < .3 ? '#e8707f' : '#f2c14e' });
+        sparks.push({ x: x + w * rand(.2, .8), y: y + w * rand(.62, .8), vx: rand(-14, 14), vy: rand(-10, 24), life: rand(.6, 1.3), age: 0, r: rand(1.2, 2.8), color: Math.random() < .3 ? '#e8707f' : '#f2c14e' });
       }
       lastX = x;
     };
@@ -281,19 +272,20 @@
     + '.season-seal{position:absolute;z-index:3;rotate:7deg;filter:drop-shadow(0 2px 4px #4a120e55)}.season-seal svg{display:block;width:100%}'
     + '.season-corner{position:absolute;z-index:2;line-height:0}.season-corner svg{display:block;width:100%}'
     + '.season-corner--l{left:0;top:0;width:clamp(84px,11vw,138px)}.season-corner--r{right:14px;top:14px;width:clamp(28px,3.4vw,44px);opacity:.9}'
-    + '.season-cny-bank{position:fixed;left:0;right:0;bottom:0;z-index:39;will-change:transform;transform:translate3d(0,240%,0)}'
+    + '.season-cny-bank{position:fixed;left:0;right:0;bottom:0;z-index:39;will-change:transform;transform:translate3d(0,100vh,0)}'
     + '.season-cloud{position:absolute;left:0;right:0;bottom:0;background-repeat:repeat-x;background-position:50% 100%}'
     + '.season-cloud--back{height:112%;background-size:auto 100%;background-position:calc(50% + 70px) 100%}.season-cloud--front{height:84%;background-size:auto 100%}'
-    + '.season-kumquat{position:absolute;left:clamp(12px,6vw,96px);bottom:34%;height:176%}.season-sheep{position:absolute;right:clamp(12px,6vw,96px);bottom:46%;height:112%}'
-    + '.season-rider{position:fixed;left:0;top:0;width:clamp(84px,max(min(10vw,118px),6.2vw),180px);z-index:41;opacity:0;transition:opacity .4s ease;will-change:transform,opacity}'
-    + '.season-ride-flip{position:relative}.season-ride-flip img{position:relative;display:block;width:66%;margin:0 0 -40% 2%}.season-ride-flip svg{position:relative;display:block;width:100%}'
+    + '.season-kumquat{position:absolute;bottom:40%;height:clamp(84px,11vw,168px)}.season-kumquat--l{left:clamp(6px,7vw,130px)}.season-kumquat--r{right:clamp(6px,7vw,130px)}'
+    + '.season-scene{position:absolute;left:50%;bottom:4px;width:clamp(196px,25vw,360px);height:auto;transform:translateX(-50%)}'
+    + '.season-rider{position:fixed;left:0;top:0;width:clamp(118px,max(min(13vw,160px),8.5vw),240px);z-index:41;opacity:0;transition:opacity .4s ease;will-change:transform,opacity}'
+    + '.season-rider img{display:block;width:100%;height:auto}'
     + '@media (prefers-reduced-motion:reduce){.season-lantern{animation:none}}';
   document.head.appendChild(css);
 
   var boot = function () {
     hero(); corners(); bank();
-    document.querySelector('.season-cloud--back') && (document.querySelector('.season-cloud--back').style.backgroundImage = cloudTile('#d9a441', '#a8701c', false));
-    document.querySelector('.season-cloud--front') && (document.querySelector('.season-cloud--front').style.backgroundImage = cloudTile(RED, '#f3c873', true));
+    document.querySelector('.season-cloud--back') && (document.querySelector('.season-cloud--back').style.backgroundImage = cloudTile(['#e5352c', '#981318'], '#f3c46a', false));
+    document.querySelector('.season-cloud--front') && (document.querySelector('.season-cloud--front').style.backgroundImage = cloudTile(['#fff2c4', '#eeb24a'], '#a8641c', true));
     if (!still) motion();
     // 图鉴、动态是后渲染的，晚出现的大卡片补上角花
     if (window.MutationObserver) new MutationObserver(corners).observe(document.body, { childList: true, subtree: true });
