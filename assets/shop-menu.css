@@ -255,9 +255,21 @@ body.holiday-shop[data-page="shop"] .shop-pill.is-open {
   border-color: #dbb57166;
 }
 @media (max-width: 440px) {
-  .holiday-shop #orderConfirmOverlay .confirm-pay-card:not(.confirm-pay-card--unavailable) {
+  .holiday-shop #orderConfirmOverlay .confirm-pay-card {
     grid-template-columns: 40px minmax(0, 1fr) auto;
     padding-inline: .65rem;
-    gap: .45rem;
+    gap: .55rem;
+  }
+  .holiday-shop #orderConfirmOverlay .confirm-pay-card--unavailable {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  /* 图标跟着上面 40px 的列一起缩，否则会伸出去压住旁边的字 */
+  .holiday-shop #orderConfirmOverlay .confirm-pay-logo {
+    width: 40px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .holiday-shop #orderConfirmOverlay .confirm-pay-logo img {
+    padding: 6px;
   }
 }
