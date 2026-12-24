@@ -56,8 +56,8 @@ want assets/subpages.css '.shop-submit-button:disabled{background:#b8afa9;' \
 want shop.html 'assets/shop-page.js?v=20261224-ticket' \
   '空购物车确认按钮变更必须刷新 shop-page.js 缓存'
 
-want assets/shop-menu.css '.holiday-shop #orderConfirmOverlay .confirm-pay-logo {' \
-  '节日结算窄屏把付款图标那列缩到 40px，图标也要一起缩，否则压住旁边的字'
+want assets/subpages.css '  .confirm-pay-logo{width:40px;height:34px;border-radius:10px;}' \
+  '结算窄屏把付款图标那列缩到 40px，图标也要一起缩，否则压住旁边的字'
 
 # ---------- 下单卡片的丝绸背景 ----------
 shop_media_rule=$(sed -n '/^\.shop-card-media{/,/^}/p' assets/subpages.css)

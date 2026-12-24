@@ -1781,6 +1781,25 @@ body[data-page="shop"] .shop-pill.is-open{background:#edf8ef;border-color:rgba(8
   .my-order-who{gap:.4rem;}
 }
 
+/* 手机上付款图标缩小，Zelle 邮箱放得进一行。列宽和图标要一起改，只缩列会让图标压住旁边的字（FIX-20261224-01） */
+@media (max-width:440px){
+  .confirm-pay-card{grid-template-columns:40px minmax(0,1fr) auto;gap:.55rem;padding-inline:.65rem;}
+  .confirm-pay-card--unavailable{grid-template-columns:40px minmax(0,1fr);}
+  .confirm-pay-logo{width:40px;height:34px;border-radius:10px;}
+  .confirm-pay-logo img{padding:6px;}
+  .confirm-pay-value{font-size:clamp(11px,calc((100vw - 208px) / 11.8),15px);}
+  .confirm-pay-copy{padding-inline:.85rem;}
+}
+/* 更窄的手机：图标、间距、复制按钮再收一点，邮箱仍是一行 */
+@media (max-width:359px){
+  .confirm-pay-card{grid-template-columns:34px minmax(0,1fr) auto;gap:.4rem;padding-inline:.55rem;}
+  .confirm-pay-card--unavailable{grid-template-columns:34px minmax(0,1fr);}
+  .confirm-pay-logo{width:34px;height:30px;}
+  .confirm-pay-logo img{padding:5px;}
+  .confirm-pay-value{font-size:clamp(11px,calc((100vw - 187px) / 11.8),13px);}
+  .confirm-pay-copy{padding-inline:.65rem;font-size:12px;}
+}
+
 .empty.compact{padding:1rem;border-radius:16px;background:rgba(124,101,97,.05);color:#8a7467;font-size:14px;text-align:center;}
 .pickup-current{
   display:flex;
