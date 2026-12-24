@@ -116,13 +116,11 @@
 .coupon-row .coupon-pick-body small { font-size:11px; }
 .coupon-pick-day { white-space:nowrap; }
 .coupon-pick-detail { font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; white-space:nowrap; }
-.coupon-pick-dot { width:20px; height:20px; margin:0 12px 0 10px; box-sizing:border-box; border-radius:50%; border:2px solid color-mix(in srgb,var(--coupon-ink,#7c6561) 45%,transparent); background:#ffffff8c; }
-.coupon-pick.is-active .coupon-pick-dot { border-color:var(--coupon-ink,#3a2210); background:radial-gradient(var(--coupon-ink,#3a2210) 0 45%,#fff 50%); }
+.coupon-pick-dot { width:22px; height:22px; margin:0 12px 0 10px; box-sizing:border-box; border-radius:50%; border:2px solid color-mix(in srgb,var(--coupon-ink,#7c6561) 45%,transparent); background:#ffffff8c; }
+.coupon-pick.is-active .coupon-pick-dot { border-color:var(--coupon-ink); background:var(--coupon-ink); }
+.coupon-pick.is-active .coupon-pick-dot::after { content:""; display:block; width:5px; height:9px; margin:1px auto 0; border:solid #fff; border-width:0 2px 2px 0; rotate:45deg; }
 .coupon-row.coupon-pick.is-active { box-shadow:inset 0 0 0 2px var(--coupon-ink); }
 .coupon-pick:focus-visible { outline:2px solid var(--coupon-ink,#3a2210); outline-offset:-5px; }
-.coupon-pick--none { display:flex; align-items:center; justify-content:space-between; min-height:44px; padding:0 0 0 14px; border-radius:14px; background:#fffdfa; box-shadow:inset 0 0 0 1px rgba(124,101,97,.22); color:#2d1f0f; font-size:14px; }
-.coupon-pick--none.is-active { background:#f7efe6; box-shadow:inset 0 0 0 1px #7c6561; }
-.coupon-pick-title { font-weight:650; }
 .coupon-checkout-redeem .coupon-redeem { margin-top:2px; }
 .coupon-checkout-redeem .coupon-redeem-toggle { min-height:36px; margin:0 auto; font-size:13px; }
 .coupon-checkout-redeem .coupon-redeem-message { text-align:center; }

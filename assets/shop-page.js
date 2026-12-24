@@ -443,6 +443,7 @@
     note: '',
     useDeposit: false,
     couponId: null,
+    couponAuto: true,   // 顾客还没自己点过券：自动选最划算的
     lastCreatedOrder: null,
     error: '',
     pickupConfirmed: false,
@@ -1855,9 +1856,14 @@
     // 每次打开结算都重新取一遍券；取到后由 makkie:coupons 事件重画这个弹窗。
     if (resetDeposit) {
       state.couponId = null;
+      state.couponAuto = true;
       if (window.MakkieCoupons) { window.MakkieCoupons.clearMessage(); window.MakkieCoupons.load(true); }
     }
     const itemsTotal = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
+    if (state.couponAuto && window.MakkieCoupons) {
+      const best = window.MakkieCoupons.best(items, itemsTotal);
+      state.couponId = best ? Number(best.id) : null;
+    }
     const coupon = window.MakkieCoupons && state.couponId ? window.MakkieCoupons.find(state.couponId) : null;
     if (!coupon) state.couponId = null;
     const couponDiscount = coupon ? window.MakkieCoupons.discountFor(coupon, items, itemsTotal) : 0;
@@ -2486,6 +2492,7 @@
     const confirmOpen = () => orderConfirmOverlay && !orderConfirmOverlay.hidden;
     document.addEventListener('makkie:coupon-pick', (event) => {
       state.couponId = event.detail.id;
+      state.couponAuto = false;
       if (confirmOpen()) renderOrderConfirmOverlay();
     });
     document.addEventListener('makkie:coupons', () => {

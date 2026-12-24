@@ -253,6 +253,7 @@ body.holiday-shop[data-page="shop"] .shop-pill.is-open {
 .holiday-shop #orderConfirmOverlay .confirm-actionbar {
   background: #301e0f;
   border-color: #dbb57166;
+  box-shadow: 0 -14px 26px #301e0fcc;
 }
 @media (max-width: 440px) {
   .holiday-shop #orderConfirmOverlay .confirm-pay-card {

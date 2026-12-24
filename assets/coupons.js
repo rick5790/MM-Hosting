@@ -170,7 +170,7 @@
   }
   const walletTitle = () => t('钱包', 'Wallet');
 
-  // 结算页的选券。每张是钱包里那张票的缩小版（.coupon-row：同一套纸色、票根），多了兑换码、这单能减多少和选中的圆点。
+  // 结算页的选券。每张是钱包里那张票的缩小版（.coupon-row：同一套纸色、票根），多了兑换码、这单能减多少和选中的勾。
   // 登录了但没有可用的券：只留「找不到你的券？」这一行，点开输入兑换码。
   function checkoutHtml(selectedId, items, total) {
     if (!loggedIn()) return '';
@@ -187,12 +187,15 @@
       <div class="coupon-checkout">
         <div class="coupon-checkout-head">${esc(t('优惠券', 'Coupon'))}</div>
         ${list.map(ticket).join('')}
-        ${list.length ? `
-      <button type="button" class="coupon-pick coupon-pick--none ${active(0) ? 'is-active' : ''}" data-coupon-pick="0" aria-pressed="${active(0)}">
-        <span class="coupon-pick-title">${esc(t('这次不用', 'Not this time'))}</span><span class="coupon-pick-dot" aria-hidden="true"></span>
-      </button>` : ''}
         <div class="coupon-checkout-redeem">${redeemHtml('checkout')}</div>
       </div>`;
+  }
+
+  // 进结算时自动选哪张：这单减得最多的；减得一样多就用面额小的、先到期的，大券留着。
+  function best(items, total) {
+    return usable().map((coupon) => ({ coupon, off: discountFor(coupon, items, total) }))
+      .sort((a, b) => b.off - a.off || (Number(a.coupon.amount) || 0) - (Number(b.coupon.amount) || 0) || (a.coupon.expiresAt || Infinity) - (b.coupon.expiresAt || Infinity))
+      .map((entry) => entry.coupon)[0] || null;
   }
 
   async function redeem(form) {
@@ -290,7 +293,8 @@
     if (event.target.closest && event.target.closest('[data-coupon-spent-toggle]')) { spentOpen = !spentOpen; changed(); return; }
     const pick = event.target.closest && event.target.closest('[data-coupon-pick]');
     if (pick && redeemOk) { redeemMessage = ''; redeemOk = false; }   // 换了券，「已选上」那句就不对了
-    if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(pick.dataset.couponPick) || null } }));
+    // 点选中的那张就是取消，不另放「这次不用」
+    if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: pick.getAttribute('aria-pressed') === 'true' ? null : Number(pick.dataset.couponPick) || null } }));
   });
 
   // 「我的」开着的时候，券有变化就原地重画这一栏
@@ -300,7 +304,7 @@
   });
 
   window.MakkieCoupons = {
-    load, usable, find, discountFor, typeName, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
+    load, usable, find, best, discountFor, typeName, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
     configure(options) { Object.assign(env, options); },
     reset() { coupons = null; redeemMessage = ''; redeemOk = false; redeemOpen = false; },
     clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; redeemDraft = ''; }
