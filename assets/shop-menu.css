@@ -227,6 +227,29 @@ body.holiday-shop[data-page="shop"] .shop-pill.is-open {
   background: #fff7e8;
   color: #392512;
 }
+/* 节日页结算是深色底：券、兑换码、余额开关这几行换成浅色字 */
+.holiday-shop #orderConfirmOverlay :is(.coupon-checkout-head, .coupon-redeem-toggle, .coupon-redeem-label,
+  .checkout-balance-copy small, .confirm-total-was) {
+  color: #e6cda3;
+}
+.holiday-shop #orderConfirmOverlay .checkout-balance-line {
+  color: #fff4dc;
+}
+.holiday-shop #orderConfirmOverlay .checkout-balance-switch {
+  background: #6d533a;
+}
+.holiday-shop #orderConfirmOverlay .checkout-balance-line.is-active .checkout-balance-switch {
+  background: #d9ad5a;
+}
+.holiday-shop #orderConfirmOverlay .confirm-sum {
+  border-color: #dbb57144;
+}
+.holiday-shop #orderConfirmOverlay .coupon-redeem-message {
+  color: #ffb39f;
+}
+.holiday-shop #orderConfirmOverlay .coupon-redeem-message.is-ok {
+  color: #a9dfb4;
+}
 .holiday-shop #orderConfirmOverlay .confirm-actionbar {
   background: #301e0f;
   border-color: #dbb57166;
