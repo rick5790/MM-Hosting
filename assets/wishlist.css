@@ -247,6 +247,12 @@ nav:not(.is-engaged) + .wish-bar-dock .wish-entry.is-bar { text-shadow:0 1px 6px
 .wish-gate-error { grid-column:1 / -1; min-height:18px; margin:0; font-size:13px; line-height:1.4; color:#b3452f; text-align:center; }
 .wish-gate-error:empty { min-height:0; }
 /* 测试中的入口：虚线描边，一眼看出还没对外 */
+/* 盲盒抽完了：深棕金的条换成安静的米色，不发光、不上下浮，一眼看得出已经结束 */
+.wish-entry.is-soldout:not([hidden]) { color:#7a6656; border-color:#cdbda9; background:#f1e8dc; box-shadow:0 4px 12px #2b190a1f; animation:none; }
+.wish-entry.is-soldout::after { display:none; }
+.wish-entry.is-soldout small { color:#7a6656; border-color:#bda994; background:none; }
+.wish-entry.is-soldout strong { color:#6a5647; text-shadow:none; }
+.wish-entry.is-soldout .wish-banner-cta { color:#6a5647; background:#e2d5c4; box-shadow:none; }
 .wish-entry.is-test:not([hidden]) { border-style:dashed; }
 /* 测试中、还没输密码：只有四个小字，没有底色、边框和动效；点击范围仍有 44px 高 */
 .wish-entry.is-locked:not([hidden]) { min-height:44px; padding:0 16px; justify-content:center; border:0; background:none; box-shadow:none; overflow:visible; animation:none; transition:none; }

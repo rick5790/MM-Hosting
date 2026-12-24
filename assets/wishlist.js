@@ -142,6 +142,28 @@
     placeDock();
     [...dock.children].forEach(intro);
   }
+  // 页面开着时每 20 秒问一下盲盒还有没有：抽完了，首屏入口和开着的弹窗当场换成「已抽完」，不用刷新；后台又加了名额也会换回来
+  let stockBusy=false;
+  async function checkSlotStock(){
+    if(document.hidden||stockBusy) return;
+    const slots=list.filter(activity=>activity.type==='slot'&&!activity.locked&&shows(activity));
+    if(!slots.length) return;
+    stockBusy=true;
+    try{
+      for(const {round} of slots){
+        const code=codeOf(round);
+        const state=await siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${code?`&test=${encodeURIComponent(code)}`:''}`);
+        const activity=list.find(item=>item.round===round), gone=Number(state?.remaining)===0;
+        if(!activity||!Number.isFinite(Number(state?.remaining))||Boolean(activity.soldOut)===gone) continue;
+        activity.soldOut=gone;
+        if(poll?.round===round) poll.soldOut=gone;
+        renderEntries();
+        if(gone) document.dispatchEvent(new CustomEvent('makkie:slot-soldout',{detail:round}));
+      }
+    }catch{}finally{ stockBusy=false; }   // 断网就等下一次
+  }
+  setInterval(checkSlotStock,20000);
+  document.addEventListener('visibilitychange',checkSlotStock);
   // 公告太长、一行放不下时自动滚动：把内容接上一份自己，匀速往左走，走完一份正好接上，看不出接缝。
   // 速度按长度算，约每秒 42 像素。放得下的不滚。系统开了减少动态效果时不滚，末尾用省略号。
   function fitBars(){
