@@ -276,13 +276,10 @@
       balanceReminderTitle: '账户余额',
       balanceUseTitle: '使用账户余额',
       balanceUseAvailable: '可用余额',
-      balanceUseApply: '使用全部余额',
-      balanceUseRemove: '本单不使用',
       balanceUseApplied: '本单余额抵扣',
       balanceAfterOrder: '下单后剩余余额',
       amountDue: '还需支付',
       balanceCovered: '余额已覆盖本单，无需另外付款。',
-      balanceUseNote: '只能选择使用全部可用余额或不使用，不能输入部分金额。余额高于订单金额时只扣本单金额。',
       adminTitle: '隐藏管理员入口',
       adminSub: '这里可以查看当前预定状态，并手动切换开放与关闭。',
       adminOpenLabel: '预定状态',
@@ -422,13 +419,10 @@
       balanceReminderTitle: 'Account balance',
       balanceUseTitle: 'Use account balance',
       balanceUseAvailable: 'Available balance',
-      balanceUseApply: 'Use full balance',
-      balanceUseRemove: 'Do not use',
       balanceUseApplied: 'Balance applied',
       balanceAfterOrder: 'Balance after order',
       amountDue: 'Amount due',
       balanceCovered: 'Your balance covers this order. No additional payment is needed.',
-      balanceUseNote: 'Use all available balance or none; partial amounts are not supported. If your balance exceeds the order total, only the order total is deducted.',
       adminTitle: 'Hidden Admin Entry',
       adminSub: 'Use this panel to check the preorder state and switch it on or off manually.',
       adminOpenLabel: 'Preorder Status',
@@ -449,6 +443,7 @@
     note: '',
     useDeposit: false,
     couponId: null,
+    couponAuto: true,   // 顾客还没自己点过券：自动选最划算的
     lastCreatedOrder: null,
     error: '',
     pickupConfirmed: false,
@@ -1861,9 +1856,14 @@
     // 每次打开结算都重新取一遍券；取到后由 makkie:coupons 事件重画这个弹窗。
     if (resetDeposit) {
       state.couponId = null;
-      if (window.MakkieCoupons) window.MakkieCoupons.load(true);
+      state.couponAuto = true;
+      if (window.MakkieCoupons) { window.MakkieCoupons.clearMessage(); window.MakkieCoupons.load(true); }
     }
     const itemsTotal = items.reduce((sum, item) => sum + (item.unitPrice || 0) * item.quantity, 0);
+    if (state.couponAuto && window.MakkieCoupons) {
+      const best = window.MakkieCoupons.best(items, itemsTotal);
+      state.couponId = best ? Number(best.id) : null;
+    }
     const coupon = window.MakkieCoupons && state.couponId ? window.MakkieCoupons.find(state.couponId) : null;
     if (!coupon) state.couponId = null;
     const couponDiscount = coupon ? window.MakkieCoupons.discountFor(coupon, items, itemsTotal) : 0;
@@ -1889,11 +1889,13 @@
           </div>
         </div>
         ${window.MakkieCoupons ? (() => { const html = window.MakkieCoupons.checkoutHtml(state.couponId, items, itemsTotal); return html ? `<div class="confirm-section">${html}</div>` : ''; })() : ''}
-        <div class="confirm-section confirm-total-row">
-          <span class="confirm-heading">${escapeHtml(c.total)}</span>
-          <span class="confirm-total">${escapeHtml(formatMoney(total))} <span class="confirm-total-cur">USD</span></span>
+        <div class="confirm-section confirm-sum">
+          ${renderCheckoutBalance(total)}
+          <div class="confirm-total-row">
+            <span class="confirm-heading">${escapeHtml(depositApplied > 0 ? c.amountDue : c.total)}</span>
+            <span class="confirm-total" role="status">${amountDue < itemsTotal ? `<s class="confirm-total-was">${escapeHtml(formatMoney(itemsTotal))}</s>` : ''}${escapeHtml(formatMoney(amountDue))} <span class="confirm-total-cur">USD</span></span>
+          </div>
         </div>
-        ${getDepositBalance() > 0 ? `<div class="confirm-section">${renderCheckoutBalance(total)}</div>` : ''}
         <div class="confirm-section">
           <div class="confirm-heading">${escapeHtml(c.payment)}</div>
           <div class="confirm-stock-warning" role="note"><strong>${escapeHtml(c.payAfterOrderTitle)}</strong><span>${escapeHtml(c.payAfterOrder)}</span></div>
@@ -1977,33 +1979,21 @@
       </div>`;
   }
 
+  // 余额和总额是同一块：上面一行是余额开关，下面就是还要付的钱，不再另外列一张明细。
   function renderCheckoutBalance(total) {
     const balance = getDepositBalance();
     if (balance <= 0) return '';
     const c = copy();
     const applied = state.useDeposit ? Math.min(balance, total) : 0;
-    const balanceAfter = Math.max(0, balance - applied);
-    const amountDue = Math.max(0, total - applied);
+    const detail = state.useDeposit
+      ? `${c.balanceAfterOrder} ${formatMoney(Math.max(0, balance - applied))}`
+      : `${c.balanceUseAvailable} ${formatMoney(balance)}`;
     return `
-      <div class="checkout-balance-card">
-        <div class="checkout-balance-head">
-          <div class="checkout-balance-copy">
-            <strong>${escapeHtml(c.balanceUseTitle)}</strong>
-            ${escapeHtml(c.balanceUseAvailable)}：${escapeHtml(formatMoney(balance))}
-          </div>
-          <button class="checkout-balance-toggle ${state.useDeposit ? 'is-active' : ''}" type="button" data-confirm-action="deposit" aria-pressed="${state.useDeposit ? 'true' : 'false'}">
-            ${escapeHtml(state.useDeposit ? c.balanceUseRemove : c.balanceUseApply)}
-          </button>
-        </div>
-        ${state.useDeposit ? `
-          <div class="checkout-balance-math" role="status">
-            <div class="checkout-balance-row"><span>${escapeHtml(c.total)}</span><strong>${escapeHtml(formatMoney(total))}</strong></div>
-            <div class="checkout-balance-row"><span>${escapeHtml(c.balanceUseApplied)}</span><strong>−${escapeHtml(formatMoney(applied))}</strong></div>
-            <div class="checkout-balance-row"><span>${escapeHtml(c.balanceAfterOrder)}</span><strong>${escapeHtml(formatMoney(balanceAfter))}</strong></div>
-            <div class="checkout-balance-row is-due"><span>${escapeHtml(c.amountDue)}</span><strong>${escapeHtml(formatMoney(amountDue))}</strong></div>
-          </div>` : ''}
-        <div class="checkout-balance-note">${escapeHtml(c.balanceUseNote)}</div>
-      </div>`;
+          <button class="checkout-balance-line ${state.useDeposit ? 'is-active' : ''}" type="button" role="switch" aria-checked="${state.useDeposit ? 'true' : 'false'}" data-confirm-action="deposit">
+            <span class="checkout-balance-copy"><strong>${escapeHtml(c.balanceUseTitle)}</strong><small>${escapeHtml(detail)}</small></span>
+            <span class="checkout-balance-off">${applied > 0 ? `−${escapeHtml(formatMoney(applied))}` : ''}</span>
+            <span class="checkout-balance-switch" aria-hidden="true"></span>
+          </button>`;
   }
 
   async function submitWebOrder() {
@@ -2502,6 +2492,7 @@
     const confirmOpen = () => orderConfirmOverlay && !orderConfirmOverlay.hidden;
     document.addEventListener('makkie:coupon-pick', (event) => {
       state.couponId = event.detail.id;
+      state.couponAuto = false;
       if (confirmOpen()) renderOrderConfirmOverlay();
     });
     document.addEventListener('makkie:coupons', () => {

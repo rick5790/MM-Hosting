@@ -63,11 +63,32 @@
   const TIERS = ['white', 'blue', 'purple', 'orange', 'red', 'gold', 'teal'];
   const DEFAULT_TIERS = { taste: 'white', off1: 'blue', off5: 'purple', free: 'orange', off10: 'gold' };
 
+  const tierOf = (coupon) => (TIERS.includes(coupon.tier) ? coupon.tier : (DEFAULT_TIERS[coupon.kind] || 'white'));
+
+  // 兑换码输入：平时是一行小字，点开才是输入框。钱包和结算页共用，place 只区分文案和输入框 id。
+  function redeemHtml(place) {
+    const checkout = place === 'checkout';
+    const message = `<p class="coupon-redeem-message ${redeemOk ? 'is-ok' : ''}" role="status" aria-live="polite">${esc(redeemMessage)}</p>`;
+    if (!redeemOpen) {
+      return `${checkout ? message : ''}<button type="button" class="coupon-redeem-toggle" data-coupon-redeem-open>${esc(checkout
+        ? t('找不到你的券？在这里输入兑换码', 'Can’t find your coupon? Enter its code')
+        : t('有兑换码？', 'Have a code?'))}</button>`;
+    }
+    return `
+        <form class="coupon-redeem" data-coupon-redeem="${place}" novalidate>
+          ${checkout ? `<label class="coupon-redeem-label" for="couponCodeCheckout">${esc(t('找不到你的券？在这里输入兑换码', 'Can’t find your coupon? Enter its code'))}</label>` : ''}
+          <div class="coupon-redeem-row">
+            <input id="${checkout ? 'couponCodeCheckout' : 'couponCodeInput'}" data-coupon-code name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(redeemDraft)}" placeholder="MK-XXXX-XXXX" aria-label="${esc(t('兑换码', 'Coupon code'))}">
+            <button type="submit">${esc(checkout ? t('使用', 'Apply') : t('兑换', 'Redeem'))}</button>
+          </div>
+          ${message}
+        </form>`;
+  }
+
   // 「我的」里的优惠券一栏
   function profileHtml() {
     if (!loggedIn()) return '';
     const list = coupons || [];
-    const tierOf = (coupon) => (TIERS.includes(coupon.tier) ? coupon.tier : (DEFAULT_TIERS[coupon.kind] || 'white'));
     const kindOf = typeName;
     const hintOf = (coupon) => {
       const custom = coupon.hint && (coupon.hint[lang()] || coupon.hint.zh);
@@ -118,15 +139,7 @@
       <section class="coupon-box" data-coupon-box>
         <div class="coupon-box-head"><strong>${esc(t('我的优惠券', 'My coupons'))}</strong>${list.length ? `<span>${usable().length} ${esc(t('张可用', 'available'))}</span>` : ''}</div>
         ${coupons === null ? `<p class="coupon-empty">${esc(t('加载中…', 'Loading…'))}</p>` : rows ? rows : `<p class="coupon-empty">${esc(t('暂无可用优惠券', 'No coupons available'))}</p>`}
-        ${redeemOpen ? `
-        <form class="coupon-redeem" data-coupon-redeem novalidate>
-          <div class="coupon-redeem-row">
-            <input id="couponCodeInput" name="code" type="text" inputmode="latin" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(redeemDraft)}" placeholder="MK-XXXX-XXXX" aria-label="${esc(t('兑换码', 'Coupon code'))}">
-            <button type="submit">${esc(t('兑换', 'Redeem'))}</button>
-          </div>
-          <p class="coupon-redeem-message ${redeemOk ? 'is-ok' : ''}" role="status" aria-live="polite">${esc(redeemMessage)}</p>
-        </form>` : `
-        <button type="button" class="coupon-redeem-toggle" data-coupon-redeem-open>${esc(t('有兑换码？', 'Have a code?'))}</button>`}
+        ${redeemHtml('wallet')}
       </section>`;
   }
 
@@ -157,23 +170,32 @@
   }
   const walletTitle = () => t('钱包', 'Wallet');
 
-  // 结算页的选券。没有可用的券就什么都不显示。
+  // 结算页的选券。每张是钱包里那张票的缩小版（.coupon-row：同一套纸色、票根），多了兑换码、这单能减多少和选中的勾。
+  // 登录了但没有可用的券：只留「找不到你的券？」这一行，点开输入兑换码。
   function checkoutHtml(selectedId, items, total) {
+    if (!loggedIn()) return '';
     const list = usable();
-    if (!loggedIn() || !list.length) return '';
-    const option = (id, title, detail) => `
-      <button type="button" class="coupon-pick ${Number(selectedId || 0) === Number(id) ? 'is-active' : ''}" data-coupon-pick="${esc(id)}" aria-pressed="${Number(selectedId || 0) === Number(id)}">
-        <span class="coupon-pick-dot" aria-hidden="true"></span><span class="coupon-pick-title">${esc(title)}</span><span class="coupon-pick-detail">${esc(detail)}</span>
+    const active = (id) => Number(selectedId || 0) === Number(id);
+    const ticket = (coupon) => `
+      <button type="button" class="coupon-row coupon-pick ${active(coupon.id) ? 'is-active' : ''}" data-tier="${tierOf(coupon)}" data-coupon-pick="${esc(coupon.id)}" aria-pressed="${active(coupon.id)}">
+        <span class="coupon-pick-stub" lang="${lang()}"><i aria-hidden="true"></i><b>${esc(typeName(coupon))}</b></span>
+        <span class="coupon-pick-body"><strong>${esc(label(coupon))}</strong><span class="coupon-pick-code">${esc(coupon.code || '')}</span><small>${esc(t('有效期至', 'Valid until'))} <span class="coupon-pick-day">${esc(day(coupon.expiresAt))}</span></small></span>
+        <span class="coupon-pick-detail">${esc(coupon.type === 'taste' ? t('自提时领', 'At pickup') : `−${money(discountFor(coupon, items, total))}`)}</span>
+        <span class="coupon-pick-dot" aria-hidden="true"></span>
       </button>`;
     return `
       <div class="coupon-checkout">
         <div class="coupon-checkout-head">${esc(t('优惠券', 'Coupon'))}</div>
-        ${list.map((coupon) => {
-          const off = discountFor(coupon, items, total);
-          return option(coupon.id, label(coupon), coupon.type === 'taste' ? t('自提时领试吃', 'Tasting at pickup') : `−${money(off)}`);
-        }).join('')}
-        ${option(0, t('这次不用', 'Not this time'), '')}
+        ${list.map(ticket).join('')}
+        <div class="coupon-checkout-redeem">${redeemHtml('checkout')}</div>
       </div>`;
+  }
+
+  // 进结算时自动选哪张：这单减得最多的；减得一样多就用面额小的、先到期的，大券留着。
+  function best(items, total) {
+    return usable().map((coupon) => ({ coupon, off: discountFor(coupon, items, total) }))
+      .sort((a, b) => b.off - a.off || (Number(a.coupon.amount) || 0) - (Number(b.coupon.amount) || 0) || (a.coupon.expiresAt || Infinity) - (b.coupon.expiresAt || Infinity))
+      .map((entry) => entry.coupon)[0] || null;
   }
 
   async function redeem(form) {
@@ -185,14 +207,28 @@
     try {
       const data = await env.request('/api/slot/claim', { method: 'POST', body: { code } });
       coupons = Array.isArray(data.coupons) ? data.coupons : coupons;
+      const got = data.coupon || {};
+      // 自己账号里的旧码后台也会认，但用过、过期的不能当成领到了
+      if (got.status && got.status !== 'active') {
+        const why = (STATUS[got.status] || (() => got.status))();
+        throw new Error(t(`这张券${why}`, `This coupon is ${why.toLowerCase()}`));
+      }
       redeemOk = true;
       redeemDraft = '';
-      redeemMessage = t(`已领取：${label(data.coupon)}`, `Added: ${label(data.coupon)}`);
+      if (form.dataset.couponRedeem === 'checkout') {
+        // 结算页：输入框收起，直接把这张券选上
+        redeemOpen = false;
+        redeemMessage = t(`已选上：${label(got)}`, `Applied: ${label(got)}`);
+        document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(got.id) || null } }));
+      } else {
+        redeemMessage = t(`已领取：${label(got)}`, `Added: ${label(got)}`);
+      }
     } catch (error) {
       redeemOk = false;
       redeemDraft = code;
       redeemMessage = error.message || t('兑换失败，请再试一次。', 'Could not redeem. Please try again.');
     }
+    button.disabled = false;   // 结算页只改变了的地方：同样的错误连着两次时内容没变、不会重画，要自己恢复
     changed();
   }
 
@@ -214,7 +250,7 @@
     const caret = 3 + before + (before > 4 ? 1 : 0);
     if (document.activeElement === input) input.setSelectionRange(caret, caret);
   }
-  const codeInput = (event) => (event.target.id === 'couponCodeInput' ? event.target : null);
+  const codeInput = (event) => (event.target.matches && event.target.matches('[data-coupon-code]') ? event.target : null);
   document.addEventListener('input', (event) => { const input = codeInput(event); if (input && !event.isComposing) formatCodeInput(input); });
   document.addEventListener('compositionend', (event) => { const input = codeInput(event); if (input) formatCodeInput(input); });
   document.addEventListener('focusin', (event) => { const input = codeInput(event); if (input && !input.value) formatCodeInput(input); });
@@ -231,9 +267,10 @@
     const open = event.target.closest && event.target.closest('[data-coupon-redeem-open]');
     if (open) {
       redeemOpen = true;
-      const slot = open.closest('[data-coupon-slot]');
+      redeemMessage = ''; redeemOk = false;
+      const place = open.closest('[data-coupon-slot], .coupon-checkout-redeem');
       changed();
-      const input = (slot || document).querySelector('#couponCodeInput');
+      const input = (place && place.isConnected ? place : document).querySelector('[data-coupon-code]');
       if (input) input.focus();
       return;
     }
@@ -255,7 +292,9 @@
     }
     if (event.target.closest && event.target.closest('[data-coupon-spent-toggle]')) { spentOpen = !spentOpen; changed(); return; }
     const pick = event.target.closest && event.target.closest('[data-coupon-pick]');
-    if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: Number(pick.dataset.couponPick) || null } }));
+    if (pick && redeemOk) { redeemMessage = ''; redeemOk = false; }   // 换了券，「已选上」那句就不对了
+    // 点选中的那张就是取消，不另放「这次不用」
+    if (pick) document.dispatchEvent(new CustomEvent('makkie:coupon-pick', { detail: { id: pick.getAttribute('aria-pressed') === 'true' ? null : Number(pick.dataset.couponPick) || null } }));
   });
 
   // 「我的」开着的时候，券有变化就原地重画这一栏
@@ -265,9 +304,9 @@
   });
 
   window.MakkieCoupons = {
-    load, usable, find, discountFor, typeName, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
+    load, usable, find, best, discountFor, typeName, profileHtml, checkoutHtml, walletEntryHtml, walletHtml, walletTitle,
     configure(options) { Object.assign(env, options); },
     reset() { coupons = null; redeemMessage = ''; redeemOk = false; redeemOpen = false; },
-    clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; }
+    clearMessage() { redeemMessage = ''; redeemOk = false; redeemOpen = false; redeemDraft = ''; }
   };
 })();

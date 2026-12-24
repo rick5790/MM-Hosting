@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2026-12-24 前端分支 `feat/checkout-coupon` 基于 fetch 后的 `origin/main` `33c3c61` 推送并开 PR，未合并、未发布。内容：结账页票券样式的优惠券（自动选最划算的、点一下取消、可输兑换码）、余额与总额合成一块、圣诞预定页付款图标压字修复（见 FIX-20261224-01）。本地 CI 通过；真 iPhone、微信未验证。
+
 2026-12-17 [PR #86](https://github.com/rick5790/MM-Hosting/pull/86) 已合并，origin/main 为 `59960c0`（GitHub 显示合并时间 2026-12-17T06:22:44Z）；线上页面没有逐项核对。随后本地分支 `fix/story-copy-snow-scroll` 基于该 main：关于我们英文文案重写、首页版权行不再上浮、滚动页面时雪花被搅乱并在停下后恢复（见 FIX-20261217-01）。本地 CI 通过，未推送、未开 PR、未发布。
 
 2026-12-16 前端分支 `fix/holiday-home-polish-ga` 基于 fetch 后的 `origin/main` `032ca6e`，提交 `c488a5f` 已推送，沿用 7.8。内容：首页三张入口卡对齐、英文菜单补 Our Story、圣诞版 Makkie 重做、全站飘雪与页脚积雪、甜品动态换成 12 月的帖子、GA4 埋点补全、页脚 821–1023px 横向滚动（见 FIX-20261216-01、-02）。本地完整 CI（`sh scripts/ci/run-checks.sh`）通过，Chrome 1440 / 860 / 390px 模拟通过。[PR #86](https://github.com/rick5790/MM-Hosting/pull/86) 已创建，目标为 `main`，open、未合并、未发布。Safari / iOS、微信、真机 GPU 和真实 GA 后台待验。
