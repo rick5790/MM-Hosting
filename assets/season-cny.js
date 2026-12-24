@@ -29,19 +29,24 @@
   };
 
   // ---------- 图样 ----------
-  var lantern = function (text, id) {
-    var red = 'url(#season-red-' + id + ')', gold = 'url(#season-gold-' + id + ')';
-    return '<svg viewBox="0 0 90 170" style="display:block;width:100%;overflow:visible">'
-      + '<defs><linearGradient id="season-red-' + id + '" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#e5352c"/><stop offset=".55" stop-color="#c8201f"/><stop offset="1" stop-color="#981318"/></linearGradient>'
-      + '<linearGradient id="season-gold-' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".45" stop-color="#efb84e"/><stop offset=".7" stop-color="#ffe49a"/><stop offset="1" stop-color="#c8852a"/></linearGradient></defs>'
-      + '<path d="M45 -400V22M36 122V152M45 122V164M54 122V152" stroke="#c98a2c" stroke-width="3" stroke-linecap="round"/>'
-      + '<ellipse cx="45" cy="72" rx="42" ry="40" fill="' + red + '" stroke="#8c2a24" stroke-width="2.6"/>'
-      + '<path d="M21 40Q5 72 21 104M69 40Q85 72 69 104" fill="none" stroke="#f3c46a" stroke-width="2.2"/>'
-      + '<rect x="26" y="23" width="38" height="11" rx="3.500" fill="' + gold + '" stroke="#8c2a24" stroke-width="2.200"/>'
-      + '<rect x="26" y="110" width="38" height="11" rx="3.500" fill="' + gold + '" stroke="#8c2a24" stroke-width="2.200"/>'
-      + '<text x="45" y="85" text-anchor="middle" font-size="36" font-weight="700" fill="#ffe2a0" '
-      + 'font-family="Kaiti SC,STKaiti,KaiTi,Songti SC,serif">' + text + '</text></svg>';
-  };
+  // 一串三个透光小灯笼 + 中国结 + 流苏（用户选的 C 款，不写字）。渐变只定义一份，放在 hero() 的灯笼框里。
+  var lanternDefs = '<svg width="0" height="0" style="position:absolute"><defs>'
+    + '<linearGradient id="season-lr" x1="0" x2="1"><stop offset="0" stop-color="#8e0f16"/><stop offset=".3" stop-color="#d4261f"/><stop offset=".5" stop-color="#f04a33"/><stop offset=".72" stop-color="#cf231e"/><stop offset="1" stop-color="#860d14"/></linearGradient>'
+    + '<radialGradient id="season-lg" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a3c" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a2c" stop-opacity="0"/></radialGradient>'
+    + '<linearGradient id="season-ly" x1="0" x2="1"><stop offset="0" stop-color="#b9771f"/><stop offset=".4" stop-color="#ffe9a6"/><stop offset=".6" stop-color="#f3c45c"/><stop offset="1" stop-color="#a86817"/></linearGradient></defs></svg>';
+  var lantern = (function () {
+    var one = function (y, k) {
+      return '<g transform="translate(45 ' + y + ') scale(' + k + ')"><circle r="44" fill="url(#season-lg)" opacity=".4"/>'
+        + '<path d="M-12 -23H12C32 -18 36 -8 36 0S32 18 12 23H-12C-32 18 -36 8 -36 0S-32 -18 -12 -23Z" fill="url(#season-lr)"/><ellipse rx="27" ry="19" fill="url(#season-lg)"/>'
+        + '<path d="M-6 -23Q-26 0 -6 23M6 -23Q26 0 6 23M0 -23V23" fill="none" stroke="#8b1016" stroke-width="1.200" opacity=".55"/>'
+        + '<rect x="-14.500" y="-26.500" width="29" height="5" rx="2.500" fill="url(#season-ly)"/><rect x="-14.500" y="21.500" width="29" height="5" rx="2.500" fill="url(#season-ly)"/></g>';
+    };
+    return '<svg viewBox="0 0 90 240" style="display:block;width:100%;overflow:visible">'
+      + '<path d="M45 -400V168" stroke="#b9822f" stroke-width="2.600"/>' + one(34, 1.05) + one(88, .86) + one(137, .68)
+      + '<g transform="translate(45 178)" fill="none" stroke="#d4261f" stroke-width="4" stroke-linejoin="round"><path d="M0 -13L13 0L0 13L-13 0ZM-13 0C-26 -8 -22 -18 -8 -8M13 0C26 -8 22 -18 8 -8M-13 0C-26 8 -22 18 -8 8M13 0C26 8 22 18 8 8M-6 -6L6 6M6 -6L-6 6"/></g>'
+      + '<circle cx="45" cy="178" r="3" fill="#ffe08a"/><path d="M41 202h8l4 34q-8 5 -16 0z" fill="#b81c1c"/><rect x="40.500" y="204" width="9" height="3.500" fill="url(#season-ly)"/>'
+      + '<path d="M43 210l-1.500 26M45 210v27M47 210l1.500 26" stroke="#f06a4c" stroke-width=".9" opacity=".8"/><circle cx="45" cy="197" r="4.500" fill="url(#season-ly)" stroke="#7a1218"/></svg>';
+  }());
 
   var kumquat = (function () {
     var fruit = [[60, 26], [44, 46], [74, 44], [34, 68], [59, 62], [86, 66], [24, 90], [47, 88], [72, 86], [97, 90]];
@@ -71,21 +76,16 @@
     var box = document.querySelector('.hero');
     if (!box) return;
     if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
-    var wide = '(min-width:900px)';
-    // 四只：新 年 | 快 乐；手机只留外侧两只，写「新」「春」
+    // 电脑四串，手机只留外侧两串
     // 灯笼装在导航栏下面的框里，绳子不穿过导航文字
-    var rail = add(box, 'season-lanterns', '');
+    var rail = add(box, 'season-lanterns', '', lanternDefs);
     var nav = document.querySelector('nav');
     var hang = function () { rail.style.top = (nav ? nav.offsetHeight : 0) + 'px'; };
     hang();
     window.addEventListener('resize', hang);
-    [['l1', '新'], ['l2', '年'], ['r2', '快'], ['r1', '乐']].forEach(function (item, i) {
-      add(rail, 'season-lantern season-lantern--' + item[0], '', lantern(item[1], item[0])).style.animationDelay = (-i * 1.3) + 's';
+    ['l1', 'l2', 'r2', 'r1'].forEach(function (id, i) {
+      add(rail, 'season-lantern season-lantern--' + id, '', lantern).style.animationDelay = (-i * 1.3) + 's';
     });
-    var last = box.querySelector('.season-lantern--r1 text');
-    var sync = function () { last.textContent = matchMedia(wide).matches ? '乐' : '春'; };
-    sync();
-    window.addEventListener('resize', sync);
 
     var art = box.querySelector('img.hero-wordmark-art');
     if (art && art.parentNode) {
