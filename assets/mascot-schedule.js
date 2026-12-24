@@ -35,7 +35,7 @@
     // 圣诞和跨年展示期会在 12/22–25 重叠；离节日更近的圣诞优先。
     if (monthDay >= '12-15' && monthDay <= '12-25') return 'christmas';
     if (monthDay >= '12-22' || monthDay === '01-01') return 'new-year';
-    if (dateKey >= '2027-01-27' && dateKey <= '2027-02-11') return 'cny';
+    if (dateKey >= '2027-01-27' && dateKey <= '2027-02-20') return 'cny';
     return 'default';
   };
 
