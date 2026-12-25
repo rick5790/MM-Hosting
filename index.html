@@ -123,6 +123,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webk
 
 nav{display:flex;align-items:center;gap:1rem;padding:0 1rem;background-color:transparent;border-bottom:1px solid transparent;position:fixed;top:0;left:0;right:0;z-index:120;min-height:68px;overflow:visible;touch-action:pan-y;transform:translateZ(0);backface-visibility:hidden;transition:background-color .25s cubic-bezier(.22,1,.36,1),border-color .25s cubic-bezier(.22,1,.36,1);}
 nav.is-engaged{background-color:var(--dark);border-bottom-color:rgba(255,255,255,.06);}
+/* 承重 · 勿删：有些 App 的内置浏览器把标题栏叠在网页上，导航条被推到标题栏下面，页面却仍从标题栏后面滑过，
+   会从导航条上方透出来。这一截跟导航条同色往上接，挡住它；普通浏览器里在屏幕外，看不见。FIX-20261225-01 */
+nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:200px;background-color:inherit;pointer-events:none;}
 .nav-menu{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(245,237,224,.06);color:var(--bg);cursor:pointer;flex:0 0 auto;}
 .nav-menu-lines,.nav-menu-lines::before,.nav-menu-lines::after{display:block;position:relative;width:18px;height:2px;border-radius:999px;background:currentColor;transition:transform .22s ease,opacity .18s ease;}
 .nav-menu-lines::before,.nav-menu-lines::after{content:'';position:absolute;left:0;}
