@@ -175,6 +175,10 @@ want index.html '.shop-shell--mid-autumn.is-active .mid-autumn-shop-rabbit' \
 # ---------- iPhone / Duo / 折叠屏布局 ----------
 want index.html '(min-width:981px) and (max-width:1180px) and (pointer:coarse)' \
   '展开触屏超过 980px 后又退回拥挤桌面导航，浏览器工具栏会挤占首屏'
+want index.html "nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;" \
+  '标题栏叠在网页上的 App 内置浏览器里，页面内容会从导航条上方透出来'
+want assets/subpages.css "nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;" \
+  '标题栏叠在网页上的 App 内置浏览器里，页面内容会从导航条上方透出来'
 want index.html 'nav .top-tabs{display:none;}' \
   '展开屏幕的页面入口未收进现有汉堡菜单，顶部仍有两行导航'
 want index.html 'padding-top:calc(var(--home-nav-height,68px) + 1.5rem);' \
@@ -210,7 +214,7 @@ want index.html "const mobileTabsQuery = window.matchMedia('(max-width: 820px), 
   '展开折叠屏和 iPhone 横屏又会误用桌面导航，容易挤出视口'
 
 for html in collection.html contact.html instagram.html intro.html layers.html privacy.html shop.html terms.html; do
-  want "$html" 'assets/subpages.css?v=20261217-drawer-pill' \
+  want "$html" 'assets/subpages.css?v=20261225-nav-top' \
     '子页面仍可能从浏览器缓存拿到 6.7 样式，看不到折叠屏修复'
   want "$html" 'assets/subpages.js?v=20261217-holiday-cover' \
     '子页面需要加载新版共享语言与图鉴逻辑'

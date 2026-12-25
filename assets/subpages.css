@@ -39,6 +39,9 @@ nav{
   transform:translateZ(0);
   backface-visibility:hidden;
 }
+/* 承重 · 勿删：有些 App 的内置浏览器把标题栏叠在网页上，导航条被推到标题栏下面，页面却仍从标题栏后面滑过，
+   会从导航条上方透出来。这一截跟导航条同色往上接，挡住它；普通浏览器里在屏幕外，看不见。FIX-20261225-01 */
+nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:200px;background-color:inherit;pointer-events:none;}
 .nav-menu{
   display:none;
   align-items:center;
