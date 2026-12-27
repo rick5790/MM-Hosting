@@ -34,6 +34,7 @@ echo '::group::Holiday mascot schedule'
 node scripts/ci/check-mascot-schedule.mjs
 node scripts/ci/check-duo-navigation.mjs
 node scripts/ci/check-cake-i18n.mjs
+node scripts/ci/check-order-current.mjs
 echo '::endgroup::'
 
 echo '::group::HTML, CSS, JavaScript, and local links'
