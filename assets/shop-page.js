@@ -119,8 +119,10 @@
   function saveOrderSeen(map) {
     try { localStorage.setItem(ORDER_SEEN_KEY, JSON.stringify(map)); } catch (e) {}
   }
-  // 当前订单 = 下单后 12 小时内；超过后自动归入历史订单，不改变订单状态。
+  // 当前订单：留到自提日 + 2 天过完，完成或取消的再留 12 小时；规则在 assets/order-history.js 的 isCurrent。
+  // 那个脚本没加载时，退回「下单 12 小时内」。只决定显示在哪一栏，不改变订单状态。
   function isThisWeek(order) {
+    if (window.MakkieOrderHistory && window.MakkieOrderHistory.isCurrent) return window.MakkieOrderHistory.isCurrent(order);
     const createdMs = parseUtcTimestamp(order && (order.created_at || order.createdAt));
     return Number.isFinite(createdMs) && Date.now() < createdMs + 12 * 60 * 60 * 1000;
   }
@@ -1401,6 +1403,8 @@
     const info = getOrderStatusInfo(order);
     const cancelled = info.status === 'cancelled';
     const paid = String(order.payment_status || order.paymentStatus || 'non_paid') === 'paid';
+    // 订单状态已经说了付没付款的（待付款、超时未付款、已付款），左下角不再重复写一遍。
+    const payLabel = paid ? (info.status === 'paid' ? '' : c.paymentPaid) : (['cancelled', 'activity'].includes(info.status) ? c.paymentUnpaid : '');
     const num = order.groupOrderNumberText || (order.orderNumber ? `${order.orderNumber}` : `${order.id}`);
     const dateText = formatOrderDate(order.created_at || order.createdAt);
     const nickname = order.userNickname || order.customer_name || getSavedNickname();
@@ -1519,7 +1523,7 @@
         ${updatedHtml}
         ${cancelReasonHtml}
         <div class="my-order-foot">
-          <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(paid ? c.paymentPaid : c.paymentUnpaid)}</span>
+          <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(payLabel)}</span>
           <span class="my-order-total">${escapeHtml(totalText)}</span>
         </div>
         ${cancelHtml}
