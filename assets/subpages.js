@@ -547,9 +547,9 @@
       {
         key: 'phone',
         label: { zh: '电话', en: 'Phone' },
-        value: '408-646-8740',
+        value: '949-278-1060',
         action: { zh: '电话 / 短信', en: 'Call / Text' },
-        href: 'tel:4086468740'
+        href: 'tel:9492781060'
       }
     ]
   };
