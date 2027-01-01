@@ -30,7 +30,7 @@
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/page-lock.js?v=20261222-lock"></script>
-<script src="assets/account-auth.js?v=20261222-autofill"></script>
+<script src="assets/account-auth.js?v=20261231-contact"></script>
 <script src="assets/order-history.js?v=20261227-until-pickup"></script>
 <script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks2">
@@ -4643,6 +4643,39 @@ function renderProfileCompleteForm() {
   });
 }
 
+// 下单前没有手机号或邮箱：先补，存好回到原来那一步（resume）。
+function askOrderContact(resume) {
+  const back = () => {
+    closeOverlay(profileOverlay, profileOverlayBody);
+    resume();
+  };
+  window.MakkieAccountAuth.render(profileOverlayBody, {
+    mode: 'complete',
+    forOrder: true,
+    hideEmail: Boolean(siteState.auth && siteState.auth.user && siteState.auth.user.login_type === 'google'),
+    lang: getUiLang() === 'zh' ? 'zh' : 'en',
+    request: siteApiRequest,
+    onAuth: (auth) => {
+      saveSiteAuth(auth);
+      renderShop();
+      back();
+    },
+    onBack: back,
+    copy: getOrderCopy()
+  });
+  openOverlay(profileOverlay);
+}
+
+function orderNeedsContact() {
+  return Boolean(window.MakkieAccountAuth && !window.MakkieAccountAuth.hasContact(siteState.auth && siteState.auth.user));
+}
+
+function backToCakeReview() {
+  cakeFlow.step = 'review';
+  renderCakeStep();
+  openOverlay(cakeOverlay);
+}
+
 function renderProfileLoginForm() {
   const copy = getOrderCopy();
   const nickname = getSavedNickname();
@@ -5295,6 +5328,10 @@ async function submitWebOrder() {
   }
   const noteInput = document.getElementById('orderNoteInput');
   if (noteInput) siteState.note = noteInput.value;
+  if (orderNeedsContact()) {
+    askOrderContact(renderOrderReviewOverlay);
+    return;
+  }
   const pickup = getPickup();
   const nickname = siteState.auth && siteState.auth.user ? (siteState.auth.user.profile?.nickname || siteState.auth.user.nickname || '') : '';
   const result = await siteApiRequest('/api/orders', {
@@ -5826,7 +5863,10 @@ document.addEventListener('click', async (event) => {
       renderOrderReviewOverlay();
     }
     if (reviewAction.dataset.reviewAction === 'submit') {
-      await submitWebOrder().catch((error) => renderOrderSubmitError(error));
+      await submitWebOrder().catch((error) => {
+        if (window.MakkieAccountAuth?.isContactError(error)) askOrderContact(renderOrderReviewOverlay);
+        else renderOrderSubmitError(error);
+      });
     }
   }
   if (submitErrorClose) {
@@ -6824,6 +6864,10 @@ async function submitCakeOrder(button) {
   if (!cake || !cakeFlow.selected) return;
   const notesEl = document.getElementById('cakeNotes');
   if (notesEl) cakeFlow.notes = notesEl.value;
+  if (orderNeedsContact()) {
+    askOrderContact(backToCakeReview);
+    return;
+  }
   const nickname = (siteState.auth.user.profile && siteState.auth.user.profile.nickname) || siteState.auth.user.nickname || '';
   cakeFlow.submitting = true;
   if (button) { button.disabled = true; button.textContent = getCakeCopy().submitting; }
@@ -6851,7 +6895,8 @@ async function submitCakeOrder(button) {
       loadCakeUnavailableDates();
       renderCakeStep();
     }
-    alert(cakeErrorMessage(error, getCakeCopy().submitFailed));
+    if (window.MakkieAccountAuth?.isContactError(error)) askOrderContact(backToCakeReview);
+    else alert(cakeErrorMessage(error, getCakeCopy().submitFailed));
   } finally {
     cakeFlow.submitting = false;
   }

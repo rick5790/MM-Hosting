@@ -11,7 +11,7 @@
   'use strict';
 
   // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随请求交给后台存档。
-  var POLICY_VERSION = '2026-12-19';
+  var POLICY_VERSION = '2026-12-31';
 
   var COPY = {
     zh: {
@@ -25,6 +25,7 @@
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
+      orderTitle: '下单前留个联系方式', orderSub: '手机号或邮箱填一个就行，订单有变动或取货时好联系你。只需填这一次。', orderSave: '保存，继续下单',
       phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
       editTitle: '修改资料', editSub: '请尽量提供完整资料，方便自提和查询哦',
  nickLabel: '昵称', errNickEdit: '请填写昵称',
@@ -43,6 +44,7 @@
       legalTerms: 'Terms & Conditions', legalAfter: '',
       completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
+      orderTitle: 'Add a way to reach you', orderSub: 'A phone number or an email is enough, so we can reach you about your order or pickup. You only need to do this once.', orderSave: 'Save and continue',
       phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
       editTitle: 'Edit profile', editSub: 'Please fill in as much as you can. It makes pickup and order lookup easier.',
  nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
@@ -196,6 +198,7 @@
   }
   var onlyKind = function (opts) {
     if (opts.hideEmail) return 'phone';
+    if (opts.forOrder) return '';
     return wantKind === 'phone' || wantKind === 'email' ? wantKind : '';
   };
 
@@ -235,15 +238,15 @@
     if (state.view === 'complete') {
       var only = onlyKind(opts);
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">'
-        + esc(only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle)) + '</div>'
-        + '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>'
+        + esc(opts.forOrder ? text.orderTitle : (only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle))) + '</div>'
+        + '<div class="portal-sub">' + esc(opts.forOrder ? text.orderSub : (only ? text.addSub : text.completeSub)) + '</div>'
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
         + contactGroup(text, values, only) + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
         + '<button class="shop-secondary-button" type="button" data-acct-back>' + esc(text.back) + '</button>'
-        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.save) + '</button>'
+        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(opts.forOrder ? text.orderSave : text.save) + '</button>'
         + '</div></form>';
       return;
     }
@@ -541,6 +544,12 @@
 
   root.MakkieAccountAuth = {
     parsePhone: parsePhone,
+    // 下单必须能联系到人：手机号、邮箱至少有一个。以前只填昵称的老账号没有，下单前要补（opts.forOrder）。
+    hasContact: function (user) {
+      return Boolean(user && (String(user.phone || '').trim() || String(user.email || '').trim()));
+    },
+    // 后台拒收没有联系方式的订单时，报错里会带「手机号或邮箱」。
+    isContactError: function (error) { return /手机号或邮箱/.test(String(error && error.message || '')); },
     // 「我的」里唯一的修改入口：一个铅笔图标，点开是昵称 / 手机号 / 邮箱同一张表（mode: 'edit'）。
     editButtonHtml: function (lang) {
       injectStyle();
@@ -568,7 +577,7 @@
       return '<button class="profile-history-entry" type="button" data-profile-action="complete"><span>'
         + esc(text.completeEntry) + '</span><span class="profile-history-arrow">›</span></button>';
     },
-    // opts: { lang, wechat, nickname, nicknameOnly, mode, hideEmail, clientId, request, onAuth, onBack, renderGoogle, copy }
+    // opts: { lang, wechat, nickname, nicknameOnly, mode, forOrder, hideEmail, clientId, request, onAuth, onBack, renderGoogle, copy }
     render: function (body, opts) {
       injectStyle();
       var previous = body.__acct;
