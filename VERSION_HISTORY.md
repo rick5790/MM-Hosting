@@ -4,7 +4,9 @@
 
 ## 当前核验状态
 
-2026-12-31 [PR #114](https://github.com/rick5790/MM-Hosting/pull/114)，分支 `fix/contact-phone` 基于 main `365108c`：联系电话改为 949-278-1060（联系页、拨号链接、首页结构化数据），旧号 408-646-8740 从官网移除。已推送，未合并、未发布。
+2026-12-31 [PR #115](https://github.com/rick5790/MM-Hosting/pull/115)，分支 `feat/order-needs-contact` 基于 main `c69c798`：下单和整糕询单前，账号没有手机号也没有邮箱的先补一个，存好回到原来的确认页，内容不丢；隐私政策去掉「可只填昵称下单」，改为需要留手机号或邮箱，更新日期 12-31。后台同时加了拒收（在 Makkie-Backend 的 `feat/auto-ready-multi-status`），**先合并官网、再合并后台**。弹窗标题「请登录后下单」，同时要昵称（已有的先填好）。已推送，未合并、未发布；iPhone、微信真机未验证。
+
+2026-12-31 [PR #114](https://github.com/rick5790/MM-Hosting/pull/114)，分支 `fix/contact-phone` 基于 main `365108c`：联系电话改为 949-278-1060（联系页、拨号链接、首页结构化数据），旧号 408-646-8740 从官网移除。已合并到 main（`c69c798`），线上页面未逐页核验。
 
 2026-12-27 [PR #113](https://github.com/rick5790/MM-Hosting/pull/113)，分支 `feat/current-orders-until-pickup` 基于 main `b1ff922`：当前订单留到自提日 + 2 天，单独加的手动订单按自提日期归组。2026-12-27 已合并并上线。此前 [PR #111](https://github.com/rick5790/MM-Hosting/pull/111)、[PR #112](https://github.com/rick5790/MM-Hosting/pull/112) 已合并并上线；新年装饰 [PR #109](https://github.com/rick5790/MM-Hosting/pull/109) 仍未合并。
 

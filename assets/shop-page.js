@@ -1233,6 +1233,15 @@
     renderProfileOverlay();
   }
 
+  async function saveNicknameOnline(nickname) {
+    const auth = await siteApiRequest('/api/auth/local-login', {
+      method: 'POST',
+      body: { client_id: getSiteClientId(), profile: { nickname } }
+    });
+    saveSiteAuth(auth);
+    return auth;
+  }
+
   // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
   function renderProfileEditForm() {
     if (!window.MakkieAccountAuth) return;
@@ -1246,14 +1255,7 @@
       lang: getLang() === 'en' ? 'en' : 'zh',
       request: siteApiRequest,
       // 昵称沿用原来「修改昵称」的保存方式。
-      saveNickname: async (nickname) => {
-        const auth = await siteApiRequest('/api/auth/local-login', {
-          method: 'POST',
-          body: { client_id: getSiteClientId(), profile: { nickname } }
-        });
-        saveSiteAuth(auth);
-        return auth;
-      },
+      saveNickname: saveNicknameOnline,
       onAuth: (auth) => {
         saveSiteAuth(auth);
         renderShop();
@@ -1280,6 +1282,31 @@
       onBack: renderProfileOverlay,
       copy: copy()
     });
+  }
+
+  // 下单前没有手机号或邮箱：先补，存好回到确认订单。选的甜品、备注、余额抵扣和优惠券都不动。
+  function askOrderContact() {
+    const back = () => {
+      closeOverlay(profileOverlay, profileOverlayBody);
+      renderOrderConfirmOverlay();
+    };
+    window.MakkieAccountAuth.render(profileOverlayBody, {
+      mode: 'complete',
+      forOrder: true,
+      nickname: getSavedNickname(),
+      saveNickname: saveNicknameOnline,
+      hideEmail: Boolean(state.auth && state.auth.user && state.auth.user.login_type === 'google'),
+      lang: getLang() === 'en' ? 'en' : 'zh',
+      request: siteApiRequest,
+      onAuth: (auth) => {
+        saveSiteAuth(auth);
+        renderShop();
+        back();
+      },
+      onBack: back,
+      copy: copy()
+    });
+    openOverlay(profileOverlay);
   }
 
   function renderProfileLoginForm() {
@@ -2018,6 +2045,10 @@
     }
     const noteInput = document.getElementById('shopOrderNoteInput');
     if (noteInput) state.note = noteInput.value;
+    if (window.MakkieAccountAuth && !window.MakkieAccountAuth.hasContact(state.auth.user)) {
+      askOrderContact();
+      return;
+    }
     const pickup = getPickup();
     const result = await siteApiRequest('/api/orders', {
       method: 'POST',
@@ -2416,7 +2447,10 @@
         renderOrderConfirmOverlay();
       }
       if (confirmAction.dataset.confirmAction === 'submit') {
-        await submitWebOrder().catch((error) => renderOrderSubmitError(error));
+        await submitWebOrder().catch((error) => {
+          if (window.MakkieAccountAuth && window.MakkieAccountAuth.isContactError(error)) askOrderContact();
+          else renderOrderSubmitError(error);
+        });
       }
     }
     if (adminAction) {

@@ -11,7 +11,7 @@
   'use strict';
 
   // 用户勾选同意时对应的隐私政策版本（privacy.html 的「最后更新」日期），随请求交给后台存档。
-  var POLICY_VERSION = '2026-12-19';
+  var POLICY_VERSION = '2026-12-31';
 
   var COPY = {
     zh: {
@@ -25,6 +25,7 @@
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
+      orderTitle: '请登录后下单', orderSave: '保存，继续下单',
       phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
       editTitle: '修改资料', editSub: '请尽量提供完整资料，方便自提和查询哦',
  nickLabel: '昵称', errNickEdit: '请填写昵称',
@@ -43,6 +44,7 @@
       legalTerms: 'Terms & Conditions', legalAfter: '',
       completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
+      orderTitle: 'Please sign in to order', orderSave: 'Save and continue',
       phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
       editTitle: 'Edit profile', editSub: 'Please fill in as much as you can. It makes pickup and order lookup easier.',
  nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
@@ -196,6 +198,7 @@
   }
   var onlyKind = function (opts) {
     if (opts.hideEmail) return 'phone';
+    if (opts.forOrder) return '';
     return wantKind === 'phone' || wantKind === 'email' ? wantKind : '';
   };
 
@@ -235,15 +238,19 @@
     if (state.view === 'complete') {
       var only = onlyKind(opts);
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">'
-        + esc(only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle)) + '</div>'
-        + '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>'
+        + esc(opts.forOrder ? text.orderTitle : (only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle))) + '</div>'
+        + (opts.forOrder ? '' : '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>')
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + contactGroup(text, values, only) + '</div>'
+        + contactGroup(text, values, only)
+        // 下单时昵称也要确认一遍：已有的昵称先填好，能改。
+        + (opts.forOrder ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
+          + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
+        + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
         + '<button class="shop-secondary-button" type="button" data-acct-back>' + esc(text.back) + '</button>'
-        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(text.save) + '</button>'
+        + '<button class="shop-submit-button acct-submit" type="submit">' + esc(opts.forOrder ? text.orderSave : text.save) + '</button>'
         + '</div></form>';
       return;
     }
@@ -315,7 +322,7 @@
       return '';
     }
     if (name === 'phone') return parsePhone(v.phone) ? '' : text.errPhone;
-    if (name === 'nickname') return state.view !== 'main' || v.nickname.trim() ? '' : text.errNick;
+    if (name === 'nickname') return (state.view !== 'main' && !state.opts.forOrder) || v.nickname.trim() ? '' : text.errNick;
     if (name === 'email') return v.email.trim() && validEmail(v.email) ? '' : text.errEmail;
     if (name === 'consent') return v.consent ? '' : text.errConsent;
     return '';
@@ -333,7 +340,7 @@
     var edit = state.view === 'edit';
     var complete = state.view === 'complete';
     var kind = (complete && onlyKind(opts)) || state.values.kind;
-    var names = edit ? ['nickname', 'phone', 'email', 'consent'] : (complete ? [kind, 'consent'] : [kind, 'nickname', 'consent']);
+    var names = edit ? ['nickname', 'phone', 'email', 'consent'] : (complete && !opts.forOrder ? [kind, 'consent'] : [kind, 'nickname', 'consent']);
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -395,6 +402,11 @@
       payload.profile = { nickname: state.values.nickname.trim() };
     }
     Promise.resolve()
+      .then(function () {
+        // 下单补资料时改了昵称：先按原来「修改昵称」的方式存，再存联系方式。
+        var nick = state.values.nickname.trim();
+        if (complete && opts.forOrder && nick !== String(opts.nickname || '').trim()) return opts.saveNickname(nick);
+      })
       .then(function () {
         return opts.request(complete ? '/api/auth/complete-profile' : '/api/auth/identify', { method: 'POST', body: payload });
       })
@@ -541,6 +553,12 @@
 
   root.MakkieAccountAuth = {
     parsePhone: parsePhone,
+    // 下单必须能联系到人：手机号、邮箱至少有一个。以前只填昵称的老账号没有，下单前要补（opts.forOrder）。
+    hasContact: function (user) {
+      return Boolean(user && (String(user.phone || '').trim() || String(user.email || '').trim()));
+    },
+    // 后台拒收没有联系方式的订单时，报错里会带「手机号或邮箱」。
+    isContactError: function (error) { return /手机号或邮箱/.test(String(error && error.message || '')); },
     // 「我的」里唯一的修改入口：一个铅笔图标，点开是昵称 / 手机号 / 邮箱同一张表（mode: 'edit'）。
     editButtonHtml: function (lang) {
       injectStyle();
@@ -568,7 +586,7 @@
       return '<button class="profile-history-entry" type="button" data-profile-action="complete"><span>'
         + esc(text.completeEntry) + '</span><span class="profile-history-arrow">›</span></button>';
     },
-    // opts: { lang, wechat, nickname, nicknameOnly, mode, hideEmail, clientId, request, onAuth, onBack, renderGoogle, copy }
+    // opts: { lang, wechat, nickname, nicknameOnly, mode, forOrder, hideEmail, clientId, request, onAuth, onBack, renderGoogle, copy }
     render: function (body, opts) {
       injectStyle();
       var previous = body.__acct;
@@ -583,6 +601,8 @@
             consent: opts.mode === 'edit' && consentedBefore(opts.user) },
         busy: false
       };
+      // 同一个弹窗先前画过别的表单时，昵称可能是空的：补上现在的昵称。
+      if (opts.forOrder && !body.__acct.values.nickname.trim()) body.__acct.values.nickname = opts.nickname || '';
       bind(body);
       draw(body);
     }
