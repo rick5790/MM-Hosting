@@ -25,7 +25,7 @@
       legalBefore: '我已阅读并同意', legalPrivacy: '隐私政策', legalAnd: '和', legalTerms: '条款与细则', legalAfter: '',
       completeEntry: '完善资料：留手机号或邮箱', completeTitle: '完善资料',
       completeSub: '留一个手机号或邮箱，方便我们认出你的订单、联系取货。账号还是现在这个，订单和余额都不变。',
-      orderTitle: '下单前留个联系方式', orderSub: '手机号或邮箱填一个就行，订单有变动或取货时好联系你。只需填这一次。', orderSave: '保存，继续下单',
+      orderTitle: '请登录后下单', orderSave: '保存，继续下单',
       phoneOnFile: '联系方式', add: '添加', onFile: '已登记',
       editTitle: '修改资料', editSub: '请尽量提供完整资料，方便自提和查询哦',
  nickLabel: '昵称', errNickEdit: '请填写昵称',
@@ -44,7 +44,7 @@
       legalTerms: 'Terms & Conditions', legalAfter: '',
       completeEntry: 'Complete your profile: add a phone or email', completeTitle: 'Complete your profile',
       completeSub: 'Add a phone number or email so we can recognize your orders and reach you about pickup. Your account, orders and balance stay the same.',
-      orderTitle: 'Add a way to reach you', orderSub: 'A phone number or an email is enough, so we can reach you about your order or pickup. You only need to do this once.', orderSave: 'Save and continue',
+      orderTitle: 'Please sign in to order', orderSave: 'Save and continue',
       phoneOnFile: 'Contact', add: 'Add', onFile: 'on file',
       editTitle: 'Edit profile', editSub: 'Please fill in as much as you can. It makes pickup and order lookup easier.',
  nickLabel: 'Nickname', errNickEdit: 'Please enter a nickname',
@@ -239,7 +239,7 @@
       var only = onlyKind(opts);
       body.innerHTML = '<div class="portal-title" id="profileOverlayTitle">'
         + esc(opts.forOrder ? text.orderTitle : (only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle))) + '</div>'
-        + '<div class="portal-sub">' + esc(opts.forOrder ? text.orderSub : (only ? text.addSub : text.completeSub)) + '</div>'
+        + (opts.forOrder ? '' : '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>')
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
         + contactGroup(text, values, only) + '</div>'
         + consentBlock(text, values)
