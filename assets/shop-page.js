@@ -1233,6 +1233,15 @@
     renderProfileOverlay();
   }
 
+  async function saveNicknameOnline(nickname) {
+    const auth = await siteApiRequest('/api/auth/local-login', {
+      method: 'POST',
+      body: { client_id: getSiteClientId(), profile: { nickname } }
+    });
+    saveSiteAuth(auth);
+    return auth;
+  }
+
   // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
   function renderProfileEditForm() {
     if (!window.MakkieAccountAuth) return;
@@ -1246,14 +1255,7 @@
       lang: getLang() === 'en' ? 'en' : 'zh',
       request: siteApiRequest,
       // 昵称沿用原来「修改昵称」的保存方式。
-      saveNickname: async (nickname) => {
-        const auth = await siteApiRequest('/api/auth/local-login', {
-          method: 'POST',
-          body: { client_id: getSiteClientId(), profile: { nickname } }
-        });
-        saveSiteAuth(auth);
-        return auth;
-      },
+      saveNickname: saveNicknameOnline,
       onAuth: (auth) => {
         saveSiteAuth(auth);
         renderShop();
@@ -1291,6 +1293,8 @@
     window.MakkieAccountAuth.render(profileOverlayBody, {
       mode: 'complete',
       forOrder: true,
+      nickname: getSavedNickname(),
+      saveNickname: saveNicknameOnline,
       hideEmail: Boolean(state.auth && state.auth.user && state.auth.user.login_type === 'google'),
       lang: getLang() === 'en' ? 'en' : 'zh',
       request: siteApiRequest,

@@ -241,7 +241,11 @@
         + esc(opts.forOrder ? text.orderTitle : (only === 'email' ? text.addEmailTitle : (only === 'phone' ? text.addPhoneTitle : text.completeTitle))) + '</div>'
         + (opts.forOrder ? '' : '<div class="portal-sub">' + esc(only ? text.addSub : text.completeSub) + '</div>')
         + '<form class="portal-form" data-acct-form novalidate><div class="acct-fields">'
-        + contactGroup(text, values, only) + '</div>'
+        + contactGroup(text, values, only)
+        // 下单时昵称也要确认一遍：已有的昵称先填好，能改。
+        + (opts.forOrder ? field('nickname', host.nickname, '<input class="portal-input" type="text" data-acct-input="nickname" '
+          + 'autocomplete="nickname" placeholder="' + esc(host.nicknamePlaceholder) + '" value="' + esc(values.nickname) + '">') : '')
+        + '</div>'
         + consentBlock(text, values)
         + '<div class="acct-form-error" data-acct-form-error role="alert"></div>'
         + '<div class="portal-actions">'
@@ -318,7 +322,7 @@
       return '';
     }
     if (name === 'phone') return parsePhone(v.phone) ? '' : text.errPhone;
-    if (name === 'nickname') return state.view !== 'main' || v.nickname.trim() ? '' : text.errNick;
+    if (name === 'nickname') return (state.view !== 'main' && !state.opts.forOrder) || v.nickname.trim() ? '' : text.errNick;
     if (name === 'email') return v.email.trim() && validEmail(v.email) ? '' : text.errEmail;
     if (name === 'consent') return v.consent ? '' : text.errConsent;
     return '';
@@ -336,7 +340,7 @@
     var edit = state.view === 'edit';
     var complete = state.view === 'complete';
     var kind = (complete && onlyKind(opts)) || state.values.kind;
-    var names = edit ? ['nickname', 'phone', 'email', 'consent'] : (complete ? [kind, 'consent'] : [kind, 'nickname', 'consent']);
+    var names = edit ? ['nickname', 'phone', 'email', 'consent'] : (complete && !opts.forOrder ? [kind, 'consent'] : [kind, 'nickname', 'consent']);
     var firstBad = '';
     names.forEach(function (name) {
       var message = check(state, name);
@@ -398,6 +402,11 @@
       payload.profile = { nickname: state.values.nickname.trim() };
     }
     Promise.resolve()
+      .then(function () {
+        // 下单补资料时改了昵称：先按原来「修改昵称」的方式存，再存联系方式。
+        var nick = state.values.nickname.trim();
+        if (complete && opts.forOrder && nick !== String(opts.nickname || '').trim()) return opts.saveNickname(nick);
+      })
       .then(function () {
         return opts.request(complete ? '/api/auth/complete-profile' : '/api/auth/identify', { method: 'POST', body: payload });
       })
@@ -592,6 +601,8 @@
             consent: opts.mode === 'edit' && consentedBefore(opts.user) },
         busy: false
       };
+      // 同一个弹窗先前画过别的表单时，昵称可能是空的：补上现在的昵称。
+      if (opts.forOrder && !body.__acct.values.nickname.trim()) body.__acct.values.nickname = opts.nickname || '';
       bind(body);
       draw(body);
     }

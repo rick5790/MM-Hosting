@@ -4598,6 +4598,13 @@ function resumeCakeAfterLogin() {
   return true;
 }
 
+async function saveNicknameOnline(nickname) {
+  return saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
+    method: 'POST',
+    body: { client_id: getSiteClientId(), profile: { nickname } }
+  }));
+}
+
 // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
 function renderProfileEditForm() {
   if (!window.MakkieAccountAuth) return;
@@ -4611,10 +4618,7 @@ function renderProfileEditForm() {
     lang: getUiLang() === 'zh' ? 'zh' : 'en',
     request: siteApiRequest,
     // 昵称沿用原来「修改昵称」的保存方式。
-    saveNickname: async (nickname) => saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
-      method: 'POST',
-      body: { client_id: getSiteClientId(), profile: { nickname } }
-    })),
+    saveNickname: saveNicknameOnline,
     onAuth: (auth) => {
       saveSiteAuth(auth);
       renderShop();
@@ -4652,6 +4656,8 @@ function askOrderContact(resume) {
   window.MakkieAccountAuth.render(profileOverlayBody, {
     mode: 'complete',
     forOrder: true,
+    nickname: getSavedNickname(),
+    saveNickname: saveNicknameOnline,
     hideEmail: Boolean(siteState.auth && siteState.auth.user && siteState.auth.user.login_type === 'google'),
     lang: getUiLang() === 'zh' ? 'zh' : 'en',
     request: siteApiRequest,
