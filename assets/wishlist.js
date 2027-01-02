@@ -404,7 +404,9 @@
     }
     if(openRound!==null){
       const wanted=live.find(activity=>activity.round===openRound);
-      if(wanted && !busy) openActivity(wanted);
+      // 盲盒点开时已经用手上的数据画好了；后台的一样就不重画，免得灯带、画面再闪一次
+      const same=wanted && dialog.open && wanted.type==='slot' && poll?.round===wanted.round && JSON.stringify(poll)===JSON.stringify(wanted);
+      if(wanted && !busy && !same) openActivity(wanted);
       return;
     }
     if(!auto||!live.length||dialog.open||blocked()||busy) return;

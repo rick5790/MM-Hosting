@@ -2,17 +2,18 @@
 // 首页先分两个入口「蛋糕订单 / 甜品订单」，点进去才是各自的列表，左上角返回先回到这两个入口；
 // 下单页没有蛋糕订单，直接是甜品列表。
 // 每个列表默认只显示最近 5 单，点「更多」再多显示 5 单。
-// 每张订单默认收成一行摘要（日期、取货号、状态、金额、几样商品；没付款的才另标「未付款」），点开才看明细；
+// 每张订单默认收成一行摘要（日期、取货号、状态、金额、几样商品；活动单没付款的才另标「未付款」），点开才看明细；
 // 同一期团购的订单归在一个标题下。历史订单已经取完或取消，不再显示地址和地图按钮。
+// 哪些算「当前订单」也在这里定（isCurrent），首页和下单页都用它。
 // 状态标签沿用各页已有的 .my-order-status / .my-order-num-badge 样式。
 (function (root) {
   'use strict';
 
   var COPY = {
-    zh: { round: '团购', items: function (n) { return n + ' 件'; }, paid: '已付款', unpaid: '未付款', pickup: '取货',
+    zh: { round: '团购', pickupOn: '自提', items: function (n) { return n + ' 件'; }, paid: '已付款', unpaid: '未付款', pickup: '取货',
       subtotal: '小计', deposit: '余额抵扣', due: '应付', reason: '取消原因：', other: '更早的订单', transferred: '已转单',
       cakeGroup: '蛋糕订单', dessertGroup: '甜品订单', orders: function (n) { return n + ' 单'; }, empty: '还没有订单', more: '更多' },
-    en: { round: 'Order group date', items: function (n) { return n + (n === 1 ? ' item' : ' items'); }, paid: 'Paid', unpaid: 'Unpaid',
+    en: { round: 'Order group date', pickupOn: 'Pickup', items: function (n) { return n + (n === 1 ? ' item' : ' items'); }, paid: 'Paid', unpaid: 'Unpaid',
       pickup: 'Pickup', subtotal: 'Subtotal', deposit: 'Balance used', due: 'Amount due', reason: 'Cancelled: ',
       other: 'Earlier orders', transferred: 'Transferred',
       cakeGroup: 'Cake Orders', dessertGroup: 'Dessert Orders',
@@ -110,17 +111,62 @@
       + '<span class="oh-total">' + esc(totalText) + '</span>'
       + '<span class="oh-tags"><span class="my-order-num-badge">' + esc(num) + '</span>'
       + '<span class="my-order-status my-order-status--' + esc(info.status) + '">' + esc(transferred ? text.transferred : info.label) + '</span>'
-      // 已付款不再单独标：「已完成」已经说明付过了。只有没付款这种例外才多标一个。
-      + (cancelled || paid ? '' : '<span class="oh-pay">' + esc(text.unpaid) + '</span>')
+      // 付没付款看订单状态就知道（待付款 / 已付款 / 已完成），只有活动单说不出来，没付款才多标一个。
+      + (paid || info.status !== 'activity' ? '' : '<span class="oh-pay">' + esc(text.unpaid) + '</span>')
       + '</span><span class="oh-count">' + esc(text.items(count)) + '</span></summary>'
       + '<div class="oh-body">' + lines + (meta.length ? '<div class="oh-meta">' + meta.join('') + '</div>' : '') + '</div></details>';
   };
 
-  // 团购期：group_id / weekly_order_number 是 YYYYMMDD；没有的归到「更早的订单」。
+  // 自提日 YYYY-MM-DD：自提时间开头就是日期；老订单只写「周六 12:30」的没有，返回空。
+  var pickupDateOf = function (order) {
+    var o = order || {}, pickup = o.pickup || {};
+    var match = [pickup.time, o.pickup_time, o.manual_stats_date || o.manualStatsDate].map(function (value) {
+      return String(value || '').trim().match(/^\d{4}-\d{2}-\d{2}/);
+    }).filter(Boolean)[0];
+    return match ? match[0] : '';
+  };
+
+  // 后端时间没写时区的是 UTC。
+  var utcMs = function (value) {
+    var text = String(value || '').trim().replace(' ', 'T');
+    if (!text) return NaN;
+    return Date.parse(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(text) ? text : text + 'Z');
+  };
+  // 美西的今天，YYYY-MM-DD。只比日期，不拿 24 小时去加，换夏令时也不会差一天。
+  var laToday = function (now) {
+    var parts = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' })
+      .formatToParts(new Date(now)).forEach(function (part) { parts[part.type] = part.value; });
+    return parts.year + '-' + parts.month + '-' + parts.day;
+  };
+
+  // 甜品订单算不算「当前订单」（首页和下单页共用这一条规则）：
+  //   没完成、没取消的一直算，自提日 + 2 天过完（美西零点）才归历史；
+  //   完成或取消后再留 12 小时，和蛋糕订单一样，但不超过上面那个期限；
+  //   认不出自提日的老订单，沿用原来的「下单 12 小时内」。
+  var HOLD_DAYS = 2, HOLD_MS = 12 * 60 * 60 * 1000;
+  var isCurrent = function (order, nowMs) {
+    var now = nowMs == null ? Date.now() : nowMs;
+    var date = pickupDateOf(order);
+    var createdMs = utcMs(order && (order.created_at || order.createdAt));
+    if (!date) return isFinite(createdMs) && now < createdMs + HOLD_MS;
+    var last = new Date(Date.parse(date + 'T00:00:00Z') + HOLD_DAYS * 86400000).toISOString().slice(0, 10);
+    if (laToday(now) > last) return false;
+    var status = String(order.status || 'pending');
+    if (status !== 'cancelled' && status !== 'completed') return true;
+    var endedMs = utcMs((status === 'cancelled' && (order.cancelled_at || order.cancelledAt)) || order.updated_at || order.updatedAt);
+    return isFinite(endedMs) && now < endedMs + HOLD_MS;
+  };
+
+  // 团购期：group_id / weekly_order_number 是 YYYYMMDD。单独加的手动订单没有团购期，按自提日期归组；
+  // 两样都没有的才归到「更早的订单」。sort 只管先后，key 分组（自提日和团购期同一天也不会混在一起）。
   var roundOf = function (order) {
     var raw = String(order.group_id || order.groupId || order.weekly_order_number || order.weeklyOrderNumber || '');
     var match = raw.match(/^(\d{4})(\d{2})(\d{2})$/);
-    return match ? { key: raw, label: match[1] + '/' + match[2] + '/' + match[3] } : { key: '', label: '' };
+    if (match) return { key: raw, sort: raw, label: match[1] + '/' + match[2] + '/' + match[3] };
+    var date = pickupDateOf(order);
+    return date ? { key: 'pickup-' + date, sort: date.replace(/-/g, ''), label: date.replace(/-/g, '/'), pickup: true }
+      : { key: '', sort: '', label: '' };
   };
 
   // 蛋糕订单：和甜品同一种收起的摘要卡。item 由页面整理好：
@@ -197,9 +243,9 @@
       byKey[round.key].orders.push(order);
       if (helpers.statusInfo(order).status !== 'cancelled') byKey[round.key].total += Math.max(0, Number(order.total_amount) || 0);
     });
-    groups.sort(function (a, b) { return a.round.key < b.round.key ? 1 : (a.round.key > b.round.key ? -1 : 0); });
+    groups.sort(function (a, b) { return a.round.sort < b.round.sort ? 1 : (a.round.sort > b.round.sort ? -1 : 0); });
     return groups.map(function (group) {
-      var title = group.round.key ? text.round + ' ' + group.round.label : text.other;
+      var title = group.round.key ? (group.round.pickup ? text.pickupOn : text.round) + ' ' + group.round.label : text.other;
       return '<section class="oh-group"><div class="oh-group-title"><strong>' + helpers.escapeHtml(title) + '</strong><span>'
         + helpers.escapeHtml(helpers.formatMoney(group.total)) + '</span></div>'
         + group.orders.map(function (order) { return card(order, helpers); }).join('') + '</section>';
@@ -218,6 +264,7 @@
   };
 
   root.MakkieOrderHistory = {
+    isCurrent: isCurrent,
     // cakes：蛋糕订单的摘要（见 cakeCard）。传了（哪怕是空数组）就先显示「蛋糕订单 / 甜品订单」两个入口；
     // 不传就直接是甜品列表。
     render: function (orders, helpers, cakes) {

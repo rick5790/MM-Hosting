@@ -37,7 +37,7 @@ const context = vm.createContext({
   escapeHtml,
   formatOrderDate: () => '2026/11/18',
   formatMoney: (amount) => `$${amount}`,
-  siteState: { auth: { user: { id: 1, nickname: 'Test customer' } } },
+  siteState: { auth: { user: { id: 1, nickname: 'Test customer', phone: '6265550100' } } },
   siteApiRequest: async (url, options) => { requests.push({ url, options }); return { unavailable_dates: [] }; },
   loadMyOrders() {},
   openOverlay() { overlay.hidden = false; },
@@ -47,6 +47,12 @@ const context = vm.createContext({
   confirm: (message) => { confirmations.push(message); return true; }
 });
 vm.runInContext(html.slice(start, end), context);
+// 下单前查联系方式用的是真代码：联系方式判断在 account-auth.js，补填入口在 index.html。
+vm.runInContext(fs.readFileSync(new URL('../../assets/account-auth.js', import.meta.url), 'utf8'), context);
+const contactStart = html.indexOf('function orderNeedsContact()');
+vm.runInContext(html.slice(contactStart, html.indexOf('function renderProfileLoginForm()', contactStart)), context);
+const contactAsks = [];
+context.askOrderContact = (resume) => contactAsks.push(resume);
 vm.runInContext("cakeLaToday = () => '2026-11-18';", context);
 const catalog = vm.runInContext('CAKE_CATALOG', context);
 const flow = vm.runInContext('cakeFlow', context);
@@ -198,6 +204,16 @@ context.siteApiRequest = (url, options) => {
   submissions += 1;
   return new Promise((resolve) => { resolveSubmit = resolve; });
 };
+// 没有手机号和邮箱：先补填，不提交，也不进入提交中；补好回到确认页，选的内容都在。
+context.siteState.auth.user.phone = '';
+await context.submitCakeOrder(button);
+assert.equal(submissions, 0, 'Customers without a phone or email must be asked first');
+assert.equal(contactAsks.length, 1);
+assert.equal(flow.submitting, false);
+contactAsks[0]();
+assert.equal(flow.step, 'review');
+assert.equal(flow.notes, '保留原文 <please>');
+context.siteState.auth.user.phone = '6265550100';
 const submitting = context.submitCakeOrder(button);
 assert.equal(button.textContent, 'Submitting…');
 assert.equal(flow.submitting, true);

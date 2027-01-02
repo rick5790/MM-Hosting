@@ -30,8 +30,8 @@
 <meta name="twitter:image" content="https://www.makkiemua.com/assets/images/brand/Makkie_Mua_Text_Original.png">
 <script src="assets/analytics.js?v=20261216-ga4-funnel"></script>
 <script src="assets/page-lock.js?v=20261222-lock"></script>
-<script src="assets/account-auth.js?v=20261222-autofill"></script>
-<script src="assets/order-history.js?v=20261220-two-groups"></script>
+<script src="assets/account-auth.js?v=20261231-contact"></script>
+<script src="assets/order-history.js?v=20261227-until-pickup"></script>
 <script src="assets/tasting-book.js?v=20261220-eaten-ticks"></script>
 <link rel="stylesheet" href="assets/collection-redesign.css?v=20261220-eaten-ticks2">
 <script src="assets/collection-redesign.js?v=20261220-eaten-ticks" defer></script>
@@ -66,7 +66,7 @@
       ],
       "description": "Handmade creative desserts for Los Angeles and Orange County, including Basque cheesecakes, Makkie cookies, chiffon sandwiches, rice puddings, and pudding milk cakes.",
       "email": "mailto:makkiemua@gmail.com",
-      "telephone": "+1-408-646-8740",
+      "telephone": "+1-949-278-1060",
       "sameAs": [
         "https://www.instagram.com/makkiemua/"
       ],
@@ -85,7 +85,7 @@
           "@type": "ContactPoint",
           "contactType": "customer service",
           "email": "makkiemua@gmail.com",
-          "telephone": "+1-408-646-8740",
+          "telephone": "+1-949-278-1060",
           "availableLanguage": ["Chinese", "English"]
         }
       ],
@@ -123,6 +123,9 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);-webk
 
 nav{display:flex;align-items:center;gap:1rem;padding:0 1rem;background-color:transparent;border-bottom:1px solid transparent;position:fixed;top:0;left:0;right:0;z-index:120;min-height:68px;overflow:visible;touch-action:pan-y;transform:translateZ(0);backface-visibility:hidden;transition:background-color .25s cubic-bezier(.22,1,.36,1),border-color .25s cubic-bezier(.22,1,.36,1);}
 nav.is-engaged{background-color:var(--dark);border-bottom-color:rgba(255,255,255,.06);}
+/* 承重 · 勿删：有些 App 的内置浏览器把标题栏叠在网页上，导航条被推到标题栏下面，页面却仍从标题栏后面滑过，
+   会从导航条上方透出来。这一截跟导航条同色往上接，挡住它；普通浏览器里在屏幕外，看不见。FIX-20261225-01 */
+nav::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:200px;background-color:inherit;pointer-events:none;}
 .nav-menu{display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(245,237,224,.06);color:var(--bg);cursor:pointer;flex:0 0 auto;}
 .nav-menu-lines,.nav-menu-lines::before,.nav-menu-lines::after{display:block;position:relative;width:18px;height:2px;border-radius:999px;background:currentColor;transition:transform .22s ease,opacity .18s ease;}
 .nav-menu-lines::before,.nav-menu-lines::after{content:'';position:absolute;left:0;}
@@ -4073,8 +4076,10 @@ function loadOrderSeen() {
 function saveOrderSeen(map) {
   try { localStorage.setItem(ORDER_SEEN_KEY, JSON.stringify(map)); } catch (e) {}
 }
-// 当前订单 = 下单后 12 小时内；超过后自动归入历史订单，不改变订单状态。
+// 当前订单：留到自提日 + 2 天过完，完成或取消的再留 12 小时；规则在 assets/order-history.js 的 isCurrent。
+// 那个脚本没加载时，退回「下单 12 小时内」。只决定显示在哪一栏，不改变订单状态。
 function isThisWeek(order) {
+  if (window.MakkieOrderHistory && window.MakkieOrderHistory.isCurrent) return window.MakkieOrderHistory.isCurrent(order);
   const createdMs = parseUtcTimestamp(order && (order.created_at || order.createdAt));
   return Number.isFinite(createdMs) && Date.now() < createdMs + 12 * 60 * 60 * 1000;
 }
@@ -4594,6 +4599,13 @@ function resumeCakeAfterLogin() {
   return true;
 }
 
+async function saveNicknameOnline(nickname) {
+  return saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
+    method: 'POST',
+    body: { client_id: getSiteClientId(), profile: { nickname } }
+  }));
+}
+
 // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
 function renderProfileEditForm() {
   if (!window.MakkieAccountAuth) return;
@@ -4607,10 +4619,7 @@ function renderProfileEditForm() {
     lang: getUiLang() === 'zh' ? 'zh' : 'en',
     request: siteApiRequest,
     // 昵称沿用原来「修改昵称」的保存方式。
-    saveNickname: async (nickname) => saveSiteAuth(await siteApiRequest('/api/auth/local-login', {
-      method: 'POST',
-      body: { client_id: getSiteClientId(), profile: { nickname } }
-    })),
+    saveNickname: saveNicknameOnline,
     onAuth: (auth) => {
       saveSiteAuth(auth);
       renderShop();
@@ -4637,6 +4646,41 @@ function renderProfileCompleteForm() {
     onBack: renderProfileOverlay,
     copy: getOrderCopy()
   });
+}
+
+// 下单前没有手机号或邮箱：先补，存好回到原来那一步（resume）。
+function askOrderContact(resume) {
+  const back = () => {
+    closeOverlay(profileOverlay, profileOverlayBody);
+    resume();
+  };
+  window.MakkieAccountAuth.render(profileOverlayBody, {
+    mode: 'complete',
+    forOrder: true,
+    nickname: getSavedNickname(),
+    saveNickname: saveNicknameOnline,
+    hideEmail: Boolean(siteState.auth && siteState.auth.user && siteState.auth.user.login_type === 'google'),
+    lang: getUiLang() === 'zh' ? 'zh' : 'en',
+    request: siteApiRequest,
+    onAuth: (auth) => {
+      saveSiteAuth(auth);
+      renderShop();
+      back();
+    },
+    onBack: back,
+    copy: getOrderCopy()
+  });
+  openOverlay(profileOverlay);
+}
+
+function orderNeedsContact() {
+  return Boolean(window.MakkieAccountAuth && !window.MakkieAccountAuth.hasContact(siteState.auth && siteState.auth.user));
+}
+
+function backToCakeReview() {
+  cakeFlow.step = 'review';
+  renderCakeStep();
+  openOverlay(cakeOverlay);
 }
 
 function renderProfileLoginForm() {
@@ -4900,6 +4944,8 @@ function renderOrderCard(order, allowCancel) {
   const info = getOrderStatusInfo(order);
   const cancelled = info.status === 'cancelled';
   const paid = String(order.payment_status || order.paymentStatus || 'non_paid') === 'paid';
+  // 订单状态已经说了付没付款的（待付款、超时未付款、已付款），左下角不再重复写一遍。
+  const payLabel = paid ? (info.status === 'paid' ? '' : c.paymentPaid) : (['cancelled', 'activity'].includes(info.status) ? c.paymentUnpaid : '');
   const num = order.groupOrderNumberText || (order.orderNumber ? `${order.orderNumber}` : `${order.id}`);
   const dateText = formatOrderDate(order.created_at || order.createdAt);
   const nickname = order.userNickname || order.customer_name || getSavedNickname();
@@ -5024,7 +5070,7 @@ function renderOrderCard(order, allowCancel) {
       ${updatedHtml}
       ${cancelReasonHtml}
       <div class="my-order-foot">
-        <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(paid ? c.paymentPaid : c.paymentUnpaid)}</span>
+        <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(payLabel)}</span>
         <span class="my-order-total">${escapeHtml(totalText)}</span>
       </div>
       ${cancelHtml}
@@ -5289,6 +5335,10 @@ async function submitWebOrder() {
   }
   const noteInput = document.getElementById('orderNoteInput');
   if (noteInput) siteState.note = noteInput.value;
+  if (orderNeedsContact()) {
+    askOrderContact(renderOrderReviewOverlay);
+    return;
+  }
   const pickup = getPickup();
   const nickname = siteState.auth && siteState.auth.user ? (siteState.auth.user.profile?.nickname || siteState.auth.user.nickname || '') : '';
   const result = await siteApiRequest('/api/orders', {
@@ -5820,7 +5870,10 @@ document.addEventListener('click', async (event) => {
       renderOrderReviewOverlay();
     }
     if (reviewAction.dataset.reviewAction === 'submit') {
-      await submitWebOrder().catch((error) => renderOrderSubmitError(error));
+      await submitWebOrder().catch((error) => {
+        if (window.MakkieAccountAuth?.isContactError(error)) askOrderContact(renderOrderReviewOverlay);
+        else renderOrderSubmitError(error);
+      });
     }
   }
   if (submitErrorClose) {
@@ -6818,6 +6871,10 @@ async function submitCakeOrder(button) {
   if (!cake || !cakeFlow.selected) return;
   const notesEl = document.getElementById('cakeNotes');
   if (notesEl) cakeFlow.notes = notesEl.value;
+  if (orderNeedsContact()) {
+    askOrderContact(backToCakeReview);
+    return;
+  }
   const nickname = (siteState.auth.user.profile && siteState.auth.user.profile.nickname) || siteState.auth.user.nickname || '';
   cakeFlow.submitting = true;
   if (button) { button.disabled = true; button.textContent = getCakeCopy().submitting; }
@@ -6845,7 +6902,8 @@ async function submitCakeOrder(button) {
       loadCakeUnavailableDates();
       renderCakeStep();
     }
-    alert(cakeErrorMessage(error, getCakeCopy().submitFailed));
+    if (window.MakkieAccountAuth?.isContactError(error)) askOrderContact(backToCakeReview);
+    else alert(cakeErrorMessage(error, getCakeCopy().submitFailed));
   } finally {
     cakeFlow.submitting = false;
   }
@@ -7821,7 +7879,7 @@ document.addEventListener('makkie:collectionready', () => {
 applyBilingualLanguage(bilingualLanguage);
 </script>
 <script src="assets/coupons.js?v=20261224-ticket"></script>
-<script src="assets/slot-machine.js?v=20261224-hold-1min"></script>
-<script src="assets/wishlist.js?v=20261224-soldout"></script>
+<script src="assets/slot-machine.js?v=20261224-soldout-first"></script>
+<script src="assets/wishlist.js?v=20261224-soldout-first"></script>
 </body>
 </html>

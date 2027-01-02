@@ -119,8 +119,10 @@
   function saveOrderSeen(map) {
     try { localStorage.setItem(ORDER_SEEN_KEY, JSON.stringify(map)); } catch (e) {}
   }
-  // 当前订单 = 下单后 12 小时内；超过后自动归入历史订单，不改变订单状态。
+  // 当前订单：留到自提日 + 2 天过完，完成或取消的再留 12 小时；规则在 assets/order-history.js 的 isCurrent。
+  // 那个脚本没加载时，退回「下单 12 小时内」。只决定显示在哪一栏，不改变订单状态。
   function isThisWeek(order) {
+    if (window.MakkieOrderHistory && window.MakkieOrderHistory.isCurrent) return window.MakkieOrderHistory.isCurrent(order);
     const createdMs = parseUtcTimestamp(order && (order.created_at || order.createdAt));
     return Number.isFinite(createdMs) && Date.now() < createdMs + 12 * 60 * 60 * 1000;
   }
@@ -1231,6 +1233,15 @@
     renderProfileOverlay();
   }
 
+  async function saveNicknameOnline(nickname) {
+    const auth = await siteApiRequest('/api/auth/local-login', {
+      method: 'POST',
+      body: { client_id: getSiteClientId(), profile: { nickname } }
+    });
+    saveSiteAuth(auth);
+    return auth;
+  }
+
   // 修改资料：昵称、手机号、邮箱同一张表（assets/account-auth.js 的 mode: 'edit'）。
   function renderProfileEditForm() {
     if (!window.MakkieAccountAuth) return;
@@ -1244,14 +1255,7 @@
       lang: getLang() === 'en' ? 'en' : 'zh',
       request: siteApiRequest,
       // 昵称沿用原来「修改昵称」的保存方式。
-      saveNickname: async (nickname) => {
-        const auth = await siteApiRequest('/api/auth/local-login', {
-          method: 'POST',
-          body: { client_id: getSiteClientId(), profile: { nickname } }
-        });
-        saveSiteAuth(auth);
-        return auth;
-      },
+      saveNickname: saveNicknameOnline,
       onAuth: (auth) => {
         saveSiteAuth(auth);
         renderShop();
@@ -1278,6 +1282,31 @@
       onBack: renderProfileOverlay,
       copy: copy()
     });
+  }
+
+  // 下单前没有手机号或邮箱：先补，存好回到确认订单。选的甜品、备注、余额抵扣和优惠券都不动。
+  function askOrderContact() {
+    const back = () => {
+      closeOverlay(profileOverlay, profileOverlayBody);
+      renderOrderConfirmOverlay();
+    };
+    window.MakkieAccountAuth.render(profileOverlayBody, {
+      mode: 'complete',
+      forOrder: true,
+      nickname: getSavedNickname(),
+      saveNickname: saveNicknameOnline,
+      hideEmail: Boolean(state.auth && state.auth.user && state.auth.user.login_type === 'google'),
+      lang: getLang() === 'en' ? 'en' : 'zh',
+      request: siteApiRequest,
+      onAuth: (auth) => {
+        saveSiteAuth(auth);
+        renderShop();
+        back();
+      },
+      onBack: back,
+      copy: copy()
+    });
+    openOverlay(profileOverlay);
   }
 
   function renderProfileLoginForm() {
@@ -1401,6 +1430,8 @@
     const info = getOrderStatusInfo(order);
     const cancelled = info.status === 'cancelled';
     const paid = String(order.payment_status || order.paymentStatus || 'non_paid') === 'paid';
+    // 订单状态已经说了付没付款的（待付款、超时未付款、已付款），左下角不再重复写一遍。
+    const payLabel = paid ? (info.status === 'paid' ? '' : c.paymentPaid) : (['cancelled', 'activity'].includes(info.status) ? c.paymentUnpaid : '');
     const num = order.groupOrderNumberText || (order.orderNumber ? `${order.orderNumber}` : `${order.id}`);
     const dateText = formatOrderDate(order.created_at || order.createdAt);
     const nickname = order.userNickname || order.customer_name || getSavedNickname();
@@ -1519,7 +1550,7 @@
         ${updatedHtml}
         ${cancelReasonHtml}
         <div class="my-order-foot">
-          <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(paid ? c.paymentPaid : c.paymentUnpaid)}</span>
+          <span class="my-order-pay ${paid ? 'is-paid' : ''}">${escapeHtml(payLabel)}</span>
           <span class="my-order-total">${escapeHtml(totalText)}</span>
         </div>
         ${cancelHtml}
@@ -2014,6 +2045,10 @@
     }
     const noteInput = document.getElementById('shopOrderNoteInput');
     if (noteInput) state.note = noteInput.value;
+    if (window.MakkieAccountAuth && !window.MakkieAccountAuth.hasContact(state.auth.user)) {
+      askOrderContact();
+      return;
+    }
     const pickup = getPickup();
     const result = await siteApiRequest('/api/orders', {
       method: 'POST',
@@ -2412,7 +2447,10 @@
         renderOrderConfirmOverlay();
       }
       if (confirmAction.dataset.confirmAction === 'submit') {
-        await submitWebOrder().catch((error) => renderOrderSubmitError(error));
+        await submitWebOrder().catch((error) => {
+          if (window.MakkieAccountAuth && window.MakkieAccountAuth.isContactError(error)) askOrderContact();
+          else renderOrderSubmitError(error);
+        });
       }
     }
     if (adminAction) {

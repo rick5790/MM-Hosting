@@ -383,6 +383,7 @@
     function showSoldOut() {
       const own = poll.soldOutText || {}, lang = t('zh', 'en');
       poll.soldOut = true;   // 首屏入口跟着换成「已抽完」
+      if (machine.classList.contains('is-soldout')) return;   // 已经是抽完的样子：不重画
       setSpinEnabled(false);
       main.hidden = true;
       terms.hidden = true;
@@ -392,6 +393,17 @@
       machine.classList.add('is-soldout');
       actions.querySelector('[data-slot-shop]')?.remove();
       actions.insertAdjacentHTML('beforeend', `<a class="slot-button slot-button--primary slot-shop-link" data-slot-shop href="shop.html">${escapeHtml(t('去看看甜品', 'See our desserts'))}</a>`);
+    }
+    // 先按「已抽完」画了，后台却说还有名额（后台加了奖），或这个人其实有券：换回来
+    function clearSoldOut() {
+      if (!machine.classList.contains('is-soldout')) return;
+      poll.soldOut = false;
+      machine.classList.remove('is-soldout');
+      actions.querySelector('[data-slot-shop]')?.remove();
+      setCongrats(false);
+      setStatus('');
+      main.hidden = false;
+      terms.hidden = false;
     }
     // 点开就先留一个名额，免得几个人抢最后一个。留多久由后台定（1 分钟），到时间就让给别人，不续；
     // 没摇就关掉时放回去。后台还没有这个接口时退回只问还剩几个
@@ -409,6 +421,9 @@
     }
 
     function showCard(coupon, claimed, note) {
+      const gone = poll.soldOut;
+      clearSoldOut();
+      poll.soldOut = gone;   // 看自己的券不影响首屏入口
       if (isBlank(coupon)) {
         // 没中奖：标题不换成「恭喜」
         result.innerHTML = blankHtml(coupon, testing);
@@ -459,6 +474,7 @@
         const state = await reserve().catch(() => siteApiRequest(`/api/slot/state?round=${encodeURIComponent(round)}&device=${encodeURIComponent(deviceId())}${testQuery}`));
         if (disposed) return;
         if (!state.remaining) return showSoldOut();
+        clearSoldOut();
         if (!state.left) { main.hidden = true; terms.hidden = true; return setStatus(t('这期活动你已经抽过了。', 'You have already had your spin this round.')); }
         if (state.waiting) {
           // 剩下的都被正开着弹窗的人留着：先等着，有人放回来就能摇
@@ -473,7 +489,7 @@
         setStatus('');
         setSpinEnabled(true);
       } catch (error) {
-        if (!disposed) { main.hidden = true; setStatus(error.message); }
+        if (!disposed && !machine.classList.contains('is-soldout')) { main.hidden = true; setStatus(error.message); }
       }
     }
 
@@ -641,6 +657,9 @@
     document.addEventListener('makkie:slot-soldout', onSoldOut);
     dialog.addEventListener('close', stopSound);
     dialog.addEventListener('close', letGo);
+    // 点开之前就知道抽完了：第一眼就是抽完的样子，不先露出「摇一下」再跳。这台设备有抽奖结果的，照旧先看结果
+    if (poll.soldOut && (testing || !store.get(resultKey(round)))) showSoldOut();
+    setSpinEnabled(false);   // 问到还能摇才亮，不先亮一下再变灰
     // 弹窗是先放内容再打开的：等它打开了再去留名额
     setTimeout(init, 0);
     return () => {
