@@ -4,6 +4,8 @@
 
 ## 当前核验状态
 
+2027-01-01 新年装饰 [PR #109](https://github.com/rick5790/MM-Hosting/pull/109) 分支 `feat/cny-2027-decor` 并入 main `1005f1c`（#111–#115），并加上小人视频修复：跨年、农历新年两版透明处底下的黑色换成米色，iPhone / Safari 上不再有毛边和黑块（FIX-20270101-01）；万圣节、中秋两版未修。已推送，未合并、未发布。本地 CI 和抠图模拟通过；真 iPhone、Safari、微信未验证。
+
 2026-12-31 [PR #115](https://github.com/rick5790/MM-Hosting/pull/115)，分支 `feat/order-needs-contact` 基于 main `c69c798`：下单和整糕询单前，账号没有手机号也没有邮箱的先补一个，存好回到原来的确认页，内容不丢；隐私政策去掉「可只填昵称下单」，改为需要留手机号或邮箱，更新日期 12-31。后台同时加了拒收（在 Makkie-Backend 的 `feat/auto-ready-multi-status`），**先合并官网、再合并后台**。弹窗标题「请登录后下单」，同时要昵称（已有的先填好）。2026-12-31 已合并到 main（`1005f1c`）并上线，线上文件已核对；iPhone、微信真机未验证。
 
 2026-12-31 [PR #114](https://github.com/rick5790/MM-Hosting/pull/114)，分支 `fix/contact-phone` 基于 main `365108c`：联系电话改为 949-278-1060（联系页、拨号链接、首页结构化数据），旧号 408-646-8740 从官网移除。已合并到 main（`c69c798`），线上页面未逐页核验。

@@ -1,0 +1,8 @@
+# 首页小人视频：已用 scripts/mascots/check-under-alpha.py 查过「Safari 丢透明通道时能不能抠干净」的登记。
+# 每行：git hash-object 的结果  文件名  结论。换视频后重新检查并更新这里，否则 check-invariants.sh 不通过。
+9090a17de091243f8c28dc76b2bb0f04f5be6fce  default/makkie-waving-fixed.webm  干净
+21b2eff063756be0f07469153627a525ac47661d  seasonal/makkie-christmas.webm  干净
+ddef5047e7c1debcf5fea19962d65ffdfd442b14  seasonal/makkie-new-year.webm  干净
+96db891ce6b46e7a9d5cebd4f78e055d9ee6e3ef  seasonal/makkie-cny-2027.webm  基本干净：飘的小花浅粉花瓣会被抠成空心，小人和灯笼完整
+d1cc17b2aa4c1253d780c4025c34c2e41f1f7b2c  seasonal/makkie-halloween.webm  待修：底下是黑色，描边有毛边；换米色会把白色小鬼抠掉，要等改成带真透明的做法
+5e7d0053ca713862e582d22683629943276a3dcf  seasonal/makkie-mid-autumn-2026.webm  待修：同上，换米色会把月亮、云和白帽子抠掉
