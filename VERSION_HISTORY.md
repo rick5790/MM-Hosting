@@ -4,13 +4,17 @@
 
 ## 当前核验状态
 
-2026-12-31 [PR #115](https://github.com/rick5790/MM-Hosting/pull/115)，分支 `feat/order-needs-contact` 基于 main `c69c798`：下单和整糕询单前，账号没有手机号也没有邮箱的先补一个，存好回到原来的确认页，内容不丢；隐私政策去掉「可只填昵称下单」，改为需要留手机号或邮箱，更新日期 12-31。后台同时加了拒收（在 Makkie-Backend 的 `feat/auto-ready-multi-status`），**先合并官网、再合并后台**。弹窗标题「请登录后下单」，同时要昵称（已有的先填好）。已推送，未合并、未发布；iPhone、微信真机未验证。
+2027-01-01 新年装饰 [PR #109](https://github.com/rick5790/MM-Hosting/pull/109) 分支 `feat/cny-2027-decor` 并入 main `1005f1c`（#111–#115），并加上小人视频修复：跨年、农历新年两版透明处底下的黑色换成米色，iPhone / Safari 上不再有毛边和黑块（FIX-20270101-01）；万圣节、中秋两版未修。已推送，未合并、未发布。本地 CI 和抠图模拟通过；真 iPhone、Safari、微信未验证。
+
+2026-12-31 [PR #115](https://github.com/rick5790/MM-Hosting/pull/115)，分支 `feat/order-needs-contact` 基于 main `c69c798`：下单和整糕询单前，账号没有手机号也没有邮箱的先补一个，存好回到原来的确认页，内容不丢；隐私政策去掉「可只填昵称下单」，改为需要留手机号或邮箱，更新日期 12-31。后台同时加了拒收（在 Makkie-Backend 的 `feat/auto-ready-multi-status`），**先合并官网、再合并后台**。弹窗标题「请登录后下单」，同时要昵称（已有的先填好）。2026-12-31 已合并到 main（`1005f1c`）并上线，线上文件已核对；iPhone、微信真机未验证。
 
 2026-12-31 [PR #114](https://github.com/rick5790/MM-Hosting/pull/114)，分支 `fix/contact-phone` 基于 main `365108c`：联系电话改为 949-278-1060（联系页、拨号链接、首页结构化数据），旧号 408-646-8740 从官网移除。已合并到 main（`c69c798`），线上页面未逐页核验。
 
 2026-12-27 [PR #113](https://github.com/rick5790/MM-Hosting/pull/113)，分支 `feat/current-orders-until-pickup` 基于 main `b1ff922`：当前订单留到自提日 + 2 天，单独加的手动订单按自提日期归组。2026-12-27 已合并并上线。此前 [PR #111](https://github.com/rick5790/MM-Hosting/pull/111)、[PR #112](https://github.com/rick5790/MM-Hosting/pull/112) 已合并并上线；新年装饰 [PR #109](https://github.com/rick5790/MM-Hosting/pull/109) 仍未合并。
 
-2026-12-24 [PR #108](https://github.com/rick5790/MM-Hosting/pull/108) 已合并并上线。分支 `feat/slot-hold-1min` 基于 main `8c01046` 推送并单独开 PR（用户要求和新年装饰 PR #109 分开），未合并、未发布：盲盒名额只留 1 分钟、不再续；等待文字改短；抽完后首屏入口和开着的弹窗自动换成「已抽完」。1 分钟由后台分支 `feat/slot-hold-count` 决定，那边合并发布后才生效。本地 CI、两位顾客抢最后一个名额的 Chrome 模拟通过；真 iPhone、微信未验证。
+2026-12-24 [PR #108](https://github.com/rick5790/MM-Hosting/pull/108) 已合并并上线（main `8c01046`，Pages 部署成功，线上 9 个页面缓存标签已核对）。随后分支 `feat/cny-2027-decor` 推送并开 [PR #109](https://github.com/rick5790/MM-Hosting/pull/109)，已并入含 #110 的 main，未合并、未发布：2027 羊年新年装饰，只在 2027-01-27 到 02-20（洛杉矶时间）显示，新年版小人的结束日由 02-11 延到 02-20 元宵节；预览用 `?mascot=cny`。本地 CI 和 Chrome 桌面、390px 模拟通过；真 iPhone、Safari、微信、Duo，以及新年期间有真实菜单的下单页未验证。
+
+2026-12-24 分支 `feat/slot-hold-1min` 单独开 [PR #110](https://github.com/rick5790/MM-Hosting/pull/110)（用户要求和新年装饰 PR #109 分开），已合并并上线（main `76d100d`，线上文件已核对）：盲盒名额只留 1 分钟、不再续；等待文字改短；抽完后首屏入口和开着的弹窗自动换成「已抽完」。1 分钟由后台决定，Makkie-Backend PR #23 已合并并上线。本地 CI、两位顾客抢最后一个名额的 Chrome 模拟通过；真 iPhone、微信未验证。
 
 2026-12-24 [PR #107](https://github.com/rick5790/MM-Hosting/pull/107) 已合并并上线（线上 `shop.html` 已是新缓存标签）。随后分支 `feat/snow-until-jan10` 基于该 main 推送并开 PR，未合并、未发布：下雪和积雪每年 12/15 到次年 1/10，圣诞帽小人和圣诞树装饰仍到 12/25。本地 CI 通过；真 iPhone、微信未验证。
 

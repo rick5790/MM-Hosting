@@ -141,6 +141,17 @@ do
   fi
 done
 
+# Safari / iPhone 丢掉 WebM 透明通道时，首页靠「从边缘抠掉底色」补救；视频透明处底下藏的颜色不对
+# （跨年版曾是黑色）就会抠出毛边和黑块，而且桌面 Chrome 完全看不出来。每个视频换过之后都要用
+# scripts/mascots/check-under-alpha.py 查一遍并登记。
+for asset in assets/videos/mascots/default/*.webm assets/videos/mascots/seasonal/*.webm; do
+  [ -f "$asset" ] || continue
+  if ! grep -q "^$(git hash-object "$asset") " scripts/mascots/under-alpha-checked.txt; then
+    printf '✗ %s\n  这个小人视频换过但没登记：先跑 scripts/mascots/check-under-alpha.py，确认 Safari 上不会抠出毛边或黑块\n\n' "$asset"
+    fail=1
+  fi
+done
+
 if [ -e assets/videos/mascots/default/makkie-waving-clean.webm ]; then
   printf '✗ assets/videos/mascots/default/makkie-waving-clean.webm\n  旧版挥手动画仍在仓库中，容易被误引用并增加发布体积\n\n'
   fail=1
